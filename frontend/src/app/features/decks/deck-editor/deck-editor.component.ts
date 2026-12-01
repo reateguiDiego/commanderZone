@@ -19,18 +19,16 @@ import { Deck } from '../../../core/models/deck.model';
 import { CardAutocompleteComponent } from '../../../shared/components/card-autocomplete/card-autocomplete.component';
 import { ManaSymbolsComponent } from '../../../shared/mana/mana-symbols/mana-symbols.component';
 import { AppModalComponent } from '../../../shared/ui/app-modal/app-modal.component';
-import { BracketPillComponent } from '../../../shared/ui/bracket-pill/bracket-pill.component';
 import { DeckCardImageCache } from '../data-access/deck-card-image-cache.service';
 import { DeckEditorStore } from '../data-access/deck-editor.store';
-import { type DeckEditorTab } from '../models/deck-editor.models';
+import { type DeckCosmeticsSectionState, type DeckCosmeticsUpdate, type DeckEditorTab } from '../models/deck-editor.models';
 import { DeckAnalysisPanelComponent } from './deck-analysis-panel/deck-analysis-panel.component';
-import { DeckCardMenuComponent } from './deck-card-menu/deck-card-menu.component';
 import { DeckCardSpoilerViewComponent } from './deck-card-spoiler-view/deck-card-spoiler-view.component';
 import { DeckCardTextViewComponent } from './deck-card-text-view/deck-card-text-view.component';
-import { runDeckFaceToggleAnimation } from './deck-face-toggle-animation';
+import { DeckCosmeticSelectionModalComponent } from '../components/deck-cosmetic-selection-modal/deck-cosmetic-selection-modal.component';
+import { type DeckCosmeticSelectionKind } from '../components/deck-cosmetic-selection/deck-cosmetic-selection.component';
 import { CzButtonDirective } from '../../../shared/ui/button/button.directive';
 import { GlobalLoaderComponent } from '../../../shared/ui/global-loader/global-loader.component';
-import { GameChangerIconComponent } from '../../../shared/ui/game-changer-icon/game-changer-icon.component';
 import { TabListComponent, type TabListItem } from '../../../shared/ui/tab-list/tab-list.component';
 import { TooltipComponent } from '../../../shared/ui/tooltip/tooltip.component';
 import { CardFaceImageComponent } from '../../../shared/components/card-face-image/card-face-image.component';
@@ -38,6 +36,8 @@ import { DECK_VIEW_STORE } from './deck-view-store.token';
 import { DECK_ANALYSIS_STORE } from './deck-analysis-panel/deck-analysis-store.token';
 import { deckEditorIdentifier } from '../utils/deck-route';
 import { PreloadCardAlternateFaceDirective } from '../../../shared/directives/preload-card-alternate-face.directive';
+import { deckCommanders } from '../../../shared/utils/deck-commander';
+import { bestCardArtImage } from '../../../shared/utils/card-image';
 
 @Component({
   selector: 'app-deck-editor',
@@ -50,13 +50,11 @@ import { PreloadCardAlternateFaceDirective } from '../../../shared/directives/pr
     CardAutocompleteComponent,
     ManaSymbolsComponent,
     DeckAnalysisPanelComponent,
-    DeckCardMenuComponent,
     DeckCardSpoilerViewComponent,
     DeckCardTextViewComponent,
-    BracketPillComponent,
+    DeckCosmeticSelectionModalComponent,
     CzButtonDirective,
     GlobalLoaderComponent,
-    GameChangerIconComponent,
     TabListComponent,
     TooltipComponent,
     CardFaceImageComponent,
@@ -74,7 +72,26 @@ import { PreloadCardAlternateFaceDirective } from '../../../shared/directives/pr
 })
 export class DeckEditorComponent implements OnDestroy {
   readonly store = inject(DeckEditorStore);
+  readonly deckCosmeticsSection = computed<DeckCosmeticsSectionState | null>(() => {
+    const deck = this.store.deck();
+    return deck
+      ? {
+          backgroundName: deck.backgroundName ?? null,
+          sleevesName: deck.sleevesName ?? null,
+          saving: this.store.deckCosmeticsUpdating(),
+        }
+      : null;
+  }, {
+    equal: (previous, current) => previous === current || (
+      previous !== null
+      && current !== null
+      && previous.backgroundName === current.backgroundName
+      && previous.sleevesName === current.sleevesName
+      && previous.saving === current.saving
+    ),
+  });
   readonly actionError = signal<string | null>(null);
+  readonly activeCosmeticEditor = signal<DeckCosmeticSelectionKind | null>(null);
   readonly shareCopied = signal(false);
   readonly viewModeTabItems: readonly TabListItem[] = [
     { id: 'text', label: 'shared.text.text', icon: 'list' },
@@ -91,7 +108,6 @@ export class DeckEditorComponent implements OnDestroy {
             } satisfies TabListItem,
           ]
         : []),
-      { id: 'considering', label: 'shared.text.considering', icon: 'layers-3' },
       { id: 'validation', label: 'deckBuilder.deckEditor.validation', icon: 'shield-check' },
     ];
 
@@ -156,10 +172,24 @@ export class DeckEditorComponent implements OnDestroy {
         return;
       }
 
+      const commanders = deckCommanders(deck).slice(0, 2);
+      const primaryCommanderArt = commanderArtBackground(commanders[0]);
+      const secondaryCommanderArt = commanderArtBackground(commanders[1]);
+
       this.pageHeader.set(
         {
           context: 'deck-editor',
           title: deck.name,
+          commanderArt: primaryCommanderArt
+            ? {
+                primaryBackground: primaryCommanderArt,
+                secondaryBackground: secondaryCommanderArt,
+              }
+            : null,
+          commanderNames: commanders
+            .map((commander) => commander.name.trim())
+            .filter((name) => name.length > 0),
+          bracket: this.store.visibleBracket(),
           heroRule: true,
           titleWarning: this.store.hasDeckIssues()
             ? {
@@ -172,6 +202,12 @@ export class DeckEditorComponent implements OnDestroy {
           deckMetrics: {
             likes: deck.likes ?? 0,
             copies: deck.copies ?? 0,
+          },
+          deckVisibility: deck.visibility ?? 'private',
+          deckMetadataUpdating: this.store.deckMetadataUpdating(),
+          deckMetadataActions: {
+            updateName: (name) => this.runMetadataAction(() => this.store.updateDeckName(deck.id, name)),
+            toggleVisibility: () => this.runMetadataAction(() => this.store.toggleDeckVisibility(deck.id)),
           },
           actions: [
             this.backToDecksAction(),
@@ -282,23 +318,23 @@ export class DeckEditorComponent implements OnDestroy {
     };
   }
 
-  showCardPreview(event: MouseEvent, card: Card): void {
-    this.store.showCardPreview(event, card);
-  }
-
-  hideCardPreview(): void {
-    this.store.hideCardPreview();
-  }
-
   isBattlePreviewCard(card: Card): boolean {
     return (this.store.displayCardTypeLine(card) ?? '').trim().toLowerCase().startsWith('battle');
   }
 
-  toggleCardFace(event: MouseEvent, card: Card): void {
-    event.preventDefault();
-    event.stopPropagation();
-    this.store.toggleCardFace(event, card);
-    runDeckFaceToggleAnimation(event.currentTarget, 'text-preview');
+  saveDeckCosmetics(cosmetics: DeckCosmeticsUpdate): void {
+    const deck = this.store.deck();
+    if (!deck) {
+      return;
+    }
+
+    void this.runMetadataAction(() => this.store.updateDeckCosmetics(deck.id, cosmetics));
+  }
+
+  openDeckCosmeticEditor(kind: DeckCosmeticSelectionKind): void {
+    if (!this.store.deckCosmeticsUpdating()) {
+      this.activeCosmeticEditor.set(kind);
+    }
   }
 
   ngOnDestroy(): void {
@@ -317,6 +353,16 @@ export class DeckEditorComponent implements OnDestroy {
 
   private closeTransientOverlays(): void {
     this.ngZone.run(() => this.store.closeTransientOverlays());
+  }
+
+  private async runMetadataAction(action: () => Promise<boolean>): Promise<boolean> {
+    this.actionError.set(null);
+    const updated = await action();
+    if (!updated && this.store.metadataActionError()) {
+      this.actionError.set(this.store.metadataActionError());
+    }
+
+    return updated;
   }
 
   private closeTransientUi(): void {
@@ -394,10 +440,14 @@ export class DeckEditorComponent implements OnDestroy {
   }
 }
 
+function commanderArtBackground(card: Card | undefined): string | null {
+  const imageUrl = bestCardArtImage(card);
+  return imageUrl ? `url("${imageUrl}")` : null;
+}
+
 function isDeckEditorTab(tab: string): tab is DeckEditorTab {
   return (
     tab === 'analysis' ||
-    tab === 'considering' ||
     tab === 'validation' ||
     tab === 'missing' ||
     tab === 'history'

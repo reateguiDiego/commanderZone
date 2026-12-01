@@ -1,0 +1,22 @@
+<app-tooltip [text]="(tooltipKey() ?? labelKey()) | runtimeTranslate">
+  <span
+    class="visibility-pill"
+    [class.public]="visibility() === 'public'"
+    [attr.aria-label]="labelKey() | runtimeTranslate"
+  >
+    <span class="visibility-pill-icon" aria-hidden="true">
+      <lucide-icon class="visibility-pill-icon-public" name="globe" size="13" />
+      <lucide-icon class="visibility-pill-icon-private" name="lock" size="13" />
+    </span>
+    <span class="visibility-pill-label">
+      <span
+        class="visibility-pill-label-value visibility-pill-label-value-public"
+        [attr.aria-hidden]="visibility() !== 'public'"
+      >{{ 'shared.text.public' | runtimeTranslate }}</span>
+      <span
+        class="visibility-pill-label-value visibility-pill-label-value-private"
+        [attr.aria-hidden]="visibility() !== 'private'"
+      >{{ 'shared.text.private' | runtimeTranslate }}</span>
+    </span>
+  </span>
+</app-tooltip>

@@ -251,6 +251,7 @@
       "availablePercentage": "{{ percent }}% available",
       "symbolsInCosts": "{{ count }} symbols in costs",
       "colorNeedsPercentage": "{{ percent }}% of color needs",
+      "deckCountSingular": "{{ count }} deck",
       "deckCount": "{{ count }} decks",
       "playerCount": "{{ count }} players",
       "fixed": "Fixed",
@@ -1484,6 +1485,8 @@
       "unknownType": "Tipo desconocido"
     },
     "deckEditor": {
+      "changeMade": "Cambio realizado",
+      "viewMode": "Modo de vista:",
       "addCardsByName": "Añadir cartas por nombre",
       "searchAnotherCardName": "Buscar otro nombre de carta",
       "deckEditorSections": "Secciones del editor de mazos",
@@ -1512,6 +1515,7 @@
       "noLocalHistoryForThisDeckYet": "Aún no hay historial local para este mazo.",
       "noCards": "Sin cartas",
       "saveName": "Guardar nombre",
+      "clickToChangeTooltip": "Haz clic para cambiar",
       "plainTextDecklist": "Lista de mazo en texto plano",
       "loadFile": "Cargar archivo",
       "lastImport": "Última importación",
@@ -1553,6 +1557,12 @@
       "example1SolRingVoc168": "Ejemplo: 1 Sol Ring (COV) 168",
       "jeskaiBrewsTesting": "Jeskai, ideas, pruebas...",
       "renameFolder": "Cambiar nombre de carpeta",
+      "editFolder": "Editar carpeta",
+      "duplicateDeck": "Duplicar mazo",
+      "duplicateDeckConfirmation": "¿Quieres duplicar el mazo {{ name }}?",
+      "duplicateDeckCopySuffix": "copia",
+      "duplicatingDeck": "Duplicando mazo...",
+      "deckNameAlreadyExists": "Ya existe un mazo con ese nombre.",
       "deleteFolder": "Eliminar carpeta",
       "editDeck": "Editar mazo",
       "deleteDeck": "Eliminar mazo",
@@ -1585,6 +1595,7 @@
         "nameDesc": "Nombre (Z-A)"
       },
       "cosmetics": {
+        "sectionTitle": "Cosméticos",
         "playmatOptions": "Opciones de tapete",
         "playmatTiers": "Niveles de tapete",
         "selectPlaymat": "Seleccionar tapete {{ name }}",

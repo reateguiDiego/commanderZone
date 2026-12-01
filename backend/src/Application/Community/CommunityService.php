@@ -6,6 +6,8 @@ use App\Application\Card\CardLocalizationService;
 use App\Application\Card\CommanderCandidateSql;
 use App\Application\Deck\DeckFormatCatalog;
 use App\Application\Deck\DeckBracketLabelProvider;
+use App\Application\Deck\DeckCopyService;
+use App\Application\Deck\DeckSnapshotCopier;
 use App\Domain\Card\Card;
 use App\Domain\Deck\Deck;
 use App\Domain\Deck\DeckCard;
@@ -36,6 +38,8 @@ final class CommunityService
         private readonly EntityManagerInterface $entityManager,
         private readonly CardLocalizationService $localization,
         private readonly DeckBracketLabelProvider $bracketLabels,
+        private readonly DeckCopyService $deckCopyService,
+        private readonly DeckSnapshotCopier $snapshotCopier,
         private readonly CommunityCache $cache,
         #[Autowire('%kernel.environment%')]
         private readonly string $environment,
@@ -214,17 +218,7 @@ SQL,
         }
         $this->assertViewerIsNotDeckOwner($source, $viewer, 'copy');
 
-        $copy = new Deck($viewer, $source->name(), $source->creatorUser());
-        $copy->setFormat($source->format());
-        $copy->setVisibility(Deck::VISIBILITY_PRIVATE);
-        foreach ($source->cards() as $sourceCard) {
-            if (!$sourceCard instanceof DeckCard) {
-                continue;
-            }
-
-            $copy->addOrIncrementCard($sourceCard->card(), $sourceCard->quantity(), $sourceCard->section());
-        }
-        $copy->markValidationResult(true);
+        $copy = $this->deckCopyService->createCommunityCopy($source, $viewer);
         $this->ensureUniqueSlug($copy);
 
         $connection = $this->entityManager->getConnection();
@@ -232,6 +226,7 @@ SQL,
         try {
             $this->entityManager->persist($copy);
             $this->entityManager->flush();
+            $this->snapshotCopier->copy($source->id(), $copy->id());
             $connection->executeStatement(
                 'UPDATE deck SET copies = copies + 1 WHERE id = :deckId',
                 ['deckId' => $source->id()],
@@ -849,7 +844,7 @@ SQL,
             $summaries[] = $this->mapDeckSummaryFromArray($grouped[$deckId]);
         }
 
-        $cachedBracketLabels = $this->bracketLabels->labelsByDeckIds($deckIds);
+        $cachedBracketLabels = $this->bracketLabels->labelsByDeckIds($deckIds, true);
 
         return array_map(
             static function (array $summary) use ($cachedBracketLabels): array {

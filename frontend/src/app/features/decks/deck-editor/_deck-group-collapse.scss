@@ -1,0 +1,42 @@
+$collapse-duration: 280ms;
+$fade-duration: 190ms;
+$collapse-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+
+@mixin body-transition($body-selector, $inner-selector) {
+  #{$body-selector} {
+    display: grid;
+    grid-template-rows: 1fr;
+    opacity: 1;
+    visibility: visible;
+    transition:
+      grid-template-rows $collapse-duration $collapse-ease,
+      opacity $fade-duration ease,
+      visibility 0s linear 0s;
+  }
+
+  #{$body-selector}.collapsed {
+    grid-template-rows: 0fr;
+    opacity: 0;
+    pointer-events: none;
+    visibility: hidden;
+    transition:
+      grid-template-rows $collapse-duration $collapse-ease,
+      opacity $fade-duration ease,
+      visibility 0s linear $collapse-duration;
+  }
+
+  #{$inner-selector} {
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  #{$body-selector}:not(.collapsed) #{$inner-selector} {
+    overflow: visible;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    #{$body-selector} {
+      transition: none;
+    }
+  }
+}

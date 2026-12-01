@@ -3,6 +3,7 @@
     class="deck-list-row deck-row-clickable deck-list-row-link"
     [class.has-commander-art]="hasCommanderArt()"
     [class.has-dual-commander-art]="hasDualCommanderArt()"
+    [class.is-invalid]="deck().valid === false"
     [style.--deck-commander-art]="commanderBackground()"
     [style.--deck-secondary-commander-art]="secondaryCommanderBackground()"
     [attr.href]="href"
@@ -13,18 +14,40 @@
 } @else {
   <article
     class="deck-list-row deck-row-clickable"
+    [class.deck-list-row--actions-top]="actionsAtTop()"
     [class.has-commander-art]="hasCommanderArt()"
     [class.has-dual-commander-art]="hasDualCommanderArt()"
+    [class.is-invalid]="deck().valid === false"
     [style.--deck-commander-art]="commanderBackground()"
     [style.--deck-secondary-commander-art]="secondaryCommanderBackground()"
-    role="link"
+    [attr.role]="canShowActions() ? 'group' : 'link'"
     tabindex="0"
+    [attr.aria-label]="canShowActions() ? deck().name : null"
     (click)="open($event)"
     (keydown.enter)="open($event)"
   >
     <ng-container [ngTemplateOutlet]="deckCardContent" />
   </article>
 }
+
+<ng-template #deckCardMetricItems>
+  <span
+    class="deck-card-metric deck-card-metric-likes metric-likes"
+    [class.community-deck-metric]="metricsMode() === 'community'"
+    [attr.aria-label]="'community.deckCard.likes' | runtimeTranslate: { count: likes() }"
+  >
+    <lucide-icon name="heart" size="14" aria-hidden="true" />
+    <span>{{ likes() }}</span>
+  </span>
+  <span
+    class="deck-card-metric deck-card-metric-copies metric-copies"
+    [class.community-deck-metric]="metricsMode() === 'community'"
+    [attr.aria-label]="'community.deckCard.copies' | runtimeTranslate: { count: copies() }"
+  >
+    <lucide-icon name="copy" size="14" aria-hidden="true" />
+    <span>{{ copies() }}</span>
+  </span>
+</ng-template>
 
 <ng-template #deckCardContent>
   @if (hasDualCommanderArt()) {
@@ -34,50 +57,85 @@
     </div>
   }
 
-  <div class="deck-card-topline">
-    <strong>{{ deck().name }}</strong>
-    @if (visibleColorIdentity(); as colors) {
-      <app-mana-symbols class="deck-commander-colors" [symbols]="colors" fallback="" size="small" />
-    }
+  <div class="deck-card-info">
+    <div class="deck-card-topline">
+      <strong>{{ deck().name }}</strong>
+      @if (visibleColorIdentity(); as colors) {
+        <app-mana-symbols class="deck-commander-colors" [symbols]="colors" fallback="" size="small" />
+      }
+    </div>
+
+    <div class="deck-card-footer" [class.has-actions]="canShowActions()">
+      <div class="deck-card-badges">
+        <app-bracket-label-pill [bracket]="visibleBracket()" />
+        @if (shouldShowVisibility()) {
+          <app-deck-visibility-pill [visibility]="deck().visibility ?? 'private'" />
+        }
+      </div>
+
+      @if (hasVisibleMetrics() && metricsMode() !== 'community') {
+        <div class="deck-card-metrics" [class.owner-metrics]="metricsMode() === 'owner'">
+          <ng-container [ngTemplateOutlet]="deckCardMetricItems" />
+        </div>
+      }
+    </div>
   </div>
 
-  @if (showMetrics()) {
-    <div class="deck-card-metrics" [class.owner-metrics]="metricsMode() === 'owner'">
-      <span class="deck-card-metric deck-card-metric-likes" [attr.aria-label]="'community.deckCard.likes' | runtimeTranslate: { count: likes() }">
-        <lucide-icon name="heart" size="14" aria-hidden="true" />
-        <span>{{ likes() }}</span>
-      </span>
-      <span class="deck-card-metric deck-card-metric-copies" [attr.aria-label]="'community.deckCard.copies' | runtimeTranslate: { count: copies() }">
-        <lucide-icon name="copy" size="14" aria-hidden="true" />
-        <span>{{ copies() }}</span>
-      </span>
+  @if (hasVisibleMetrics() && metricsMode() === 'community') {
+    <div class="deck-card-community-metrics community-deck-metrics">
+      <div class="deck-card-metrics community-metrics">
+        <ng-container [ngTemplateOutlet]="deckCardMetricItems" />
+      </div>
     </div>
   }
 
-  <div class="deck-card-footer">
-    <div class="deck-card-badges">
-      <app-bracket-label-pill [bracket]="visibleBracket()" />
-      @if (showVisibility()) {
-        <app-tooltip [text]="visibilityLabelKey(deck().visibility) | runtimeTranslate">
-          <span
-            class="visibility-pill"
-            [class.public]="deck().visibility === 'public'"
-            [attr.aria-label]="visibilityLabelKey(deck().visibility) | runtimeTranslate"
-          >
-            <lucide-icon [name]="visibilityIcon(deck().visibility)" size="13" aria-hidden="true" />
-            <span class="visibility-pill-label">{{ visibilityPillLabelKey(deck().visibility) | runtimeTranslate }}</span>
-          </span>
-        </app-tooltip>
+  @if (canShowActions()) {
+    <div
+      class="deck-card-actions"
+      (click)="$event.stopPropagation()"
+      (keydown)="handleActionsKeydown($event)"
+      (focusout)="closeActionsMenuOnFocusExit($event)"
+    >
+      <button
+        class="deck-card-actions-trigger"
+        type="button"
+        aria-haspopup="menu"
+        [attr.aria-label]="'shared.extraActions.open' | runtimeTranslate"
+        [attr.aria-expanded]="actionsMenuOpen()"
+        (click)="toggleActionsMenu($event)"
+      >
+        <lucide-icon name="ellipsis-vertical" size="18" aria-hidden="true" />
+      </button>
+
+      @if (actionsMenuOpen()) {
+        <div class="deck-card-actions-menu" role="menu" [attr.aria-label]="'shared.extraActions.menu' | runtimeTranslate">
+          <button type="button" role="menuitem" (click)="selectEditDeck($event)">
+            <lucide-icon name="pencil" size="15" aria-hidden="true" />
+            <span>{{ 'deckBuilder.deckList.editDeck' | runtimeTranslate }}</span>
+          </button>
+          <button type="button" role="menuitem" (click)="selectDuplicateDeck($event)">
+            <lucide-icon name="copy" size="15" aria-hidden="true" />
+            <span>{{ 'deckBuilder.deckList.duplicateDeck' | runtimeTranslate }}</span>
+          </button>
+          <button class="danger" type="button" role="menuitem" (click)="selectDeleteDeck($event)">
+            <lucide-icon name="trash-2" size="15" aria-hidden="true" />
+            <span>{{ 'deckBuilder.deckList.deleteDeck' | runtimeTranslate }}</span>
+          </button>
+        </div>
       }
     </div>
-    @if (hasIssues()) {
-      <div class="deck-card-status">
-        <app-tooltip [text]="issueTooltip()">
-          <span class="deck-list-warning" [attr.aria-label]="'shared.text.deckWarnings' | runtimeTranslate">
-            <lucide-icon name="triangle-alert" size="16" />
-          </span>
-        </app-tooltip>
-      </div>
-    }
-  </div>
+  }
+
+  @if (hasIssues()) {
+    <div class="deck-card-status">
+      <app-tooltip [text]="issueTooltip()">
+        <span class="deck-list-warning" [attr.aria-label]="'shared.text.deckWarnings' | runtimeTranslate">
+          <lucide-icon name="triangle-alert" size="16" />
+        </span>
+      </app-tooltip>
+      @if (deck().valid === false) {
+        <span class="deck-card-status-label">{{ 'shared.text.invalidDeck' | runtimeTranslate }}</span>
+      }
+    </div>
+  }
 </ng-template>

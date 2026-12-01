@@ -6,39 +6,45 @@
       <app-hero-rule />
     </div>
 
-    <div class="deck-stats" [attr.aria-label]="'deckBuilder.deckList.stats.summary' | runtimeTranslate">
+    <div
+      class="deck-stats"
+      [class.has-color-distribution]="store.manaColorStats().length > 0"
+      [attr.aria-label]="'deckBuilder.deckList.stats.summary' | runtimeTranslate"
+    >
       <article class="deck-stat deck-stat--summary">
-        <div class="deck-stat-summary-item">
+        <div class="deck-stat-summary-item deck-stat-summary-item--total">
           <div class="deck-stat-summary-metric">
             <lucide-icon name="layers-3" size="18" />
             <strong>{{ store.totalDeckCount() }}</strong>
           </div>
-          <span>{{ 'deckBuilder.deckList.stats.total' | runtimeTranslate }}</span>
+          <span>{{ 'shared.text.decks' | runtimeTranslate }}</span>
         </div>
-        <div class="deck-stat-summary-item">
-          <div class="deck-stat-summary-metric">
-            <lucide-icon name="globe" size="18" />
-            <strong>{{ store.publicDeckCount() }}</strong>
-          </div>
+        <div class="deck-stat-summary-item deck-stat-summary-item--visibility">
+          <lucide-icon name="globe" size="18" />
+          <strong>{{ store.publicDeckCount() }}</strong>
           <span>{{ 'shared.text.public' | runtimeTranslate }}</span>
         </div>
-        <div class="deck-stat-summary-item">
-          <div class="deck-stat-summary-metric">
-            <lucide-icon name="lock" size="18" />
-            <strong>{{ store.privateDeckCount() }}</strong>
-          </div>
+        <div class="deck-stat-summary-item deck-stat-summary-item--visibility">
+          <lucide-icon name="lock" size="18" />
+          <strong>{{ store.privateDeckCount() }}</strong>
           <span>{{ 'shared.text.private' | runtimeTranslate }}</span>
         </div>
       </article>
       @if (store.manaColorStats().length > 0) {
-        <article class="deck-stat deck-stat--mana" [attr.aria-label]="'deckBuilder.deckList.stats.colorDistribution' | runtimeTranslate">
-          @for (stat of store.manaColorStats(); track stat.color) {
-            <div class="deck-stat-mana-item">
-              <app-mana-symbols [symbols]="[stat.color]" size="small" />
-              <strong>{{ stat.percentage }}%</strong>
-            </div>
-          }
-        </article>
+        <details class="deck-stat deck-stat--mana" [open]="!deviceProfile.isMobileLayout()">
+          <summary class="deck-stat-mana-heading" [attr.tabindex]="deviceProfile.isMobileLayout() ? 0 : -1">
+            <span>{{ 'deckBuilder.deckList.stats.colorDistribution' | runtimeTranslate }}</span>
+            <lucide-icon name="chevron-down" size="16" aria-hidden="true" />
+          </summary>
+          <div class="deck-stat-mana-grid">
+            @for (stat of store.manaColorStats(); track stat.color) {
+              <div class="deck-stat-mana-item">
+                <app-mana-symbols [symbols]="[stat.color]" size="small" />
+                <strong>{{ stat.percentage }}%</strong>
+              </div>
+            }
+          </div>
+        </details>
       }
     </div>
   </header>
@@ -59,7 +65,7 @@
       </div>
 
       <div class="deck-filters" [class.search-open]="searchPanelOpen()">
-        <app-tooltip [text]="'shared.text.searchDecks' | runtimeTranslate">
+        <app-tooltip class="deck-search-tooltip" [text]="'shared.text.searchDecks' | runtimeTranslate">
           <button
             czButton="icon"
             class="icon-button deck-search-toggle"
@@ -122,41 +128,76 @@
             @for (item of store.visibleRootItems(); track item.id) {
               @switch (item.kind) {
                 @case ('folder') {
+                  @let folderDeckCount = store.folderDeckCount(item.folder.id);
                   <article
                     class="deck-list-row folder-list-row deck-row-clickable"
+                    [class.deck-list-row--actions-top]="!deviceProfile.hasHover()"
+                    [class.folder-list-row--actions-active]="activeFolderActionsId() === item.folder.id && !deviceProfile.hasHover()"
                     role="button"
                     tabindex="0"
                     (click)="store.enterFolder(item.folder.id)"
                     (keydown.enter)="store.enterFolder(item.folder.id)"
                   >
-                    <div class="deck-card-topline">
-                      <strong>{{ item.folder.name }}</strong>
-                      <span class="folder-deck-count">{{ 'common.ui.deckCount' | runtimeTranslate: { count: store.folderDeckCount(item.folder.id) } }}</span>
+                    <img
+                      class="folder-list-art folder-list-art--closed"
+                      [src]="themeAssets.czFolderUrl()"
+                      width="640"
+                      height="360"
+                      loading="eager"
+                      decoding="async"
+                      alt=""
+                      aria-hidden="true"
+                    />
+                    <img
+                      class="folder-list-art folder-list-art--opened"
+                      [src]="themeAssets.czFolderOpenedUrl()"
+                      width="640"
+                      height="360"
+                      loading="eager"
+                      decoding="async"
+                      alt=""
+                      aria-hidden="true"
+                    />
+                    <div class="deck-card-info">
+                      <div class="deck-card-topline">
+                        <strong>{{ item.folder.name }}</strong>
+                        <span class="folder-deck-count">{{ (folderDeckCount === 1 ? 'common.ui.deckCountSingular' : 'common.ui.deckCount') | runtimeTranslate: { count: folderDeckCount } }}</span>
+                      </div>
+
+                      <div class="deck-card-footer">
+                        <app-deck-visibility-pill [visibility]="item.folder.visibility ?? 'private'" />
+                      </div>
                     </div>
 
-                    <div class="deck-card-footer">
-                      <app-tooltip [text]="visibilityLabelKey(item.folder.visibility) | runtimeTranslate">
-                        <span
-                          class="visibility-pill"
-                          [class.public]="item.folder.visibility === 'public'"
-                          [attr.aria-label]="visibilityLabelKey(item.folder.visibility) | runtimeTranslate"
-                        >
-                          <lucide-icon [name]="visibilityIcon(item.folder.visibility)" size="13" aria-hidden="true" />
-                          <span class="visibility-pill-label">{{ visibilityPillLabelKey(item.folder.visibility) | runtimeTranslate }}</span>
-                        </span>
-                      </app-tooltip>
-                      <div class="deck-row-actions" (pointerdown)="suppressRowActionPointer($event)" (mousedown)="suppressRowActionMouseDown($event)" (pointerup)="$event.stopPropagation()" (click)="$event.stopPropagation()">
-                        <app-tooltip [text]="'deckBuilder.deckList.renameFolder' | runtimeTranslate">
-                          <button czButton="icon" class="icon-button" type="button" (click)="suppressRowActionClick($event); store.openRenameFolderModal(item.folder)">
-                            <lucide-icon name="pencil" size="15" />
+                    <div
+                      class="folder-card-actions"
+                      (click)="$event.stopPropagation()"
+                      (keydown)="handleFolderActionsKeydown(item.folder.id, $event)"
+                      (focusout)="closeFolderActionsMenuOnFocusExit($event)"
+                    >
+                      <button
+                        class="deck-card-actions-trigger"
+                        type="button"
+                        aria-haspopup="menu"
+                        [attr.aria-label]="'shared.extraActions.open' | runtimeTranslate"
+                        [attr.aria-expanded]="activeFolderActionsId() === item.folder.id"
+                        (click)="toggleFolderActionsMenu(item.folder.id, $event)"
+                      >
+                        <lucide-icon name="ellipsis-vertical" size="18" aria-hidden="true" />
+                      </button>
+
+                      @if (activeFolderActionsId() === item.folder.id) {
+                        <div class="deck-card-actions-menu" role="menu" [attr.aria-label]="'shared.extraActions.menu' | runtimeTranslate">
+                          <button type="button" role="menuitem" (click)="selectRenameFolder(item.folder, $event)">
+                            <lucide-icon name="pencil" size="15" aria-hidden="true" />
+                            <span>{{ 'deckBuilder.deckList.editFolder' | runtimeTranslate }}</span>
                           </button>
-                        </app-tooltip>
-                        <app-tooltip [text]="'deckBuilder.deckList.deleteFolder' | runtimeTranslate">
-                          <button czButton="icon" czButtonTone="danger" class="icon-button danger" type="button" (click)="suppressRowActionClick($event); store.deleteFolder(item.folder)">
-                            <lucide-icon name="trash-2" size="15" />
+                          <button class="danger" type="button" role="menuitem" (click)="selectDeleteFolder(item.folder, $event)">
+                            <lucide-icon name="trash-2" size="15" aria-hidden="true" />
+                            <span>{{ 'deckBuilder.deckList.deleteFolder' | runtimeTranslate }}</span>
                           </button>
-                        </app-tooltip>
-                      </div>
+                        </div>
+                      }
                     </div>
                   </article>
                 }
@@ -170,23 +211,15 @@
                       [hasCommanderArt]="store.deckCommanderImage(item.deck) !== null"
                       [hasDualCommanderArt]="store.hasDualCommanderArt(item.deck)"
                       [hasIssues]="store.deckHasIssues(item.deck)"
-                    [issueTooltip]="store.deckIssueTooltip(item.deck)"
-                    [bracket]="item.deck.bracket ?? null"
+                      [issueTooltip]="store.deckIssueTooltip(item.deck)"
+                      [bracket]="item.deck.bracket ?? null"
                       metricsMode="owner"
+                      [showActions]="true"
                       (openDeck)="store.openDeck(item.deck)"
+                      (editDeck)="openDeckEditModal(item.deck)"
+                      (duplicateDeck)="openDuplicateDeckModal(item.deck)"
+                      (deleteDeck)="store.deleteDeck(item.deck)"
                     />
-                    <div class="deck-row-actions" (pointerdown)="suppressRowActionPointer($event)" (mousedown)="suppressRowActionMouseDown($event)" (pointerup)="$event.stopPropagation()" (click)="$event.stopPropagation()">
-                      <app-tooltip [text]="'deckBuilder.deckList.editDeck' | runtimeTranslate">
-                        <button czButton="icon" class="icon-button" type="button" (click)="suppressRowActionClick($event); openDeckEditModal(item.deck)">
-                          <lucide-icon name="pencil" size="16" />
-                        </button>
-                      </app-tooltip>
-                      <app-tooltip [text]="'deckBuilder.deckList.deleteDeck' | runtimeTranslate">
-                        <button czButton="icon" czButtonTone="danger" class="icon-button danger" type="button" (click)="suppressRowActionClick($event); store.deleteDeck(item.deck)">
-                          <lucide-icon name="trash-2" size="16" />
-                        </button>
-                      </app-tooltip>
-                    </div>
                   </article>
                 }
               }
@@ -202,7 +235,7 @@
             <app-back-button (pressed)="store.leaveFolder()" />
             <div class="folder-heading">
               <div class="folder-icon-wrap">
-                <lucide-icon name="folder" size="20" />
+                <img class="folder-heading-art" [src]="themeAssets.czFolderUrl()" width="640" height="360" alt="" aria-hidden="true" />
                 <div class="folder-title-copy">
                   <h2>{{ currentFolder.name }}</h2>
                   <app-hero-rule />
@@ -238,20 +271,12 @@
                     [issueTooltip]="store.deckIssueTooltip(deck)"
                     [bracket]="deck.bracket ?? null"
                     metricsMode="owner"
+                    [showActions]="true"
                     (openDeck)="store.openDeck(deck)"
+                    (editDeck)="openDeckEditModal(deck)"
+                    (duplicateDeck)="openDuplicateDeckModal(deck)"
+                    (deleteDeck)="store.deleteDeck(deck)"
                   />
-                  <div class="deck-row-actions" (pointerdown)="suppressRowActionPointer($event)" (mousedown)="suppressRowActionMouseDown($event)" (pointerup)="$event.stopPropagation()" (click)="$event.stopPropagation()">
-                    <app-tooltip [text]="'deckBuilder.deckList.editDeck' | runtimeTranslate">
-                      <button czButton="icon" class="icon-button" type="button" (click)="suppressRowActionClick($event); openDeckEditModal(deck)">
-                        <lucide-icon name="pencil" size="16" />
-                      </button>
-                    </app-tooltip>
-                    <app-tooltip [text]="'deckBuilder.deckList.deleteDeck' | runtimeTranslate">
-                      <button czButton="icon" czButtonTone="danger" class="icon-button danger" type="button" (click)="suppressRowActionClick($event); store.deleteDeck(deck)">
-                        <lucide-icon name="trash-2" size="16" />
-                      </button>
-                    </app-tooltip>
-                  </div>
                 </article>
               }
             </div>
@@ -273,6 +298,8 @@
     [class.create-deck-modal--form]="activeCosmeticEditor() === null"
     [open]="store.createModalOpen()"
     [title]="createModalTitle()"
+    [message]="store.duplicateMode() ? 'deckBuilder.deckList.duplicateDeckConfirmation' : ''"
+    [messageParams]="store.duplicateDeckMessageParams()"
     [primaryLabel]="store.createPrimaryLabel()"
     [primaryDisabled]="store.isCreatePrimaryDisabled()"
     [showPrimary]="activeCosmeticEditor() === null"
@@ -284,17 +311,19 @@
     (secondary)="cancelCreateFlow()"
   >
     @if (createPlaymatEditorOpen()) {
-      <app-create-playmat-spoiler
-        [selectedPlaymatPath]="draftPlaymatPath()"
-        [initialPlaymatPath]="selectedPlaymatPath()"
-        (playmatSelected)="selectDraftPlaymat($event)"
+      <app-deck-cosmetic-selection
+        kind="playmat"
+        [selectedPath]="draftPlaymatPath()"
+        [initialPath]="selectedPlaymatPath()"
+        (pathChange)="selectDraftPlaymat($event)"
         (save)="savePlaymatSelection()"
       />
     } @else if (createSleeveEditorOpen()) {
-      <app-create-sleeve-spoiler
-        [selectedSleevePath]="draftSleevePath()"
-        [initialSleevePath]="selectedSleevePath()"
-        (sleeveSelected)="selectDraftSleeve($event)"
+      <app-deck-cosmetic-selection
+        kind="sleeve"
+        [selectedPath]="draftSleevePath()"
+        [initialPath]="selectedSleevePath()"
+        (pathChange)="selectDraftSleeve($event)"
         (save)="saveSleeveSelection()"
       />
     } @else {
@@ -325,19 +354,25 @@
                 required
                 [maxlength]="store.maxDeckNameLength"
                 [(ngModel)]="store.newDeckName"
+                (ngModelChange)="store.clearDuplicateNameTaken()"
               />
               <small class="field-hint create-deck-name-count-hint" [class.error-text]="store.isNewDeckNameTooLong()">
                 {{ createDeckNameCountHint() }}
               </small>
+              @if (store.duplicateNameTaken()) {
+                <small class="field-hint error-text">{{ 'deckBuilder.deckList.deckNameAlreadyExists' | runtimeTranslate }}</small>
+              }
             </label>
 
-            <app-compact-checkbox
-              class="create-empty-checkbox"
-              name="createEmptyDeck"
-              [checked]="store.newDeckCreateEmpty"
-              [label]="'deckBuilder.deckList.createEmptyDeck' | runtimeTranslate"
-              (checkedChange)="store.setNewDeckCreateEmpty($event)"
-            />
+            @if (!store.duplicateMode()) {
+              <app-compact-checkbox
+                class="create-empty-checkbox"
+                name="createEmptyDeck"
+                [checked]="store.newDeckCreateEmpty"
+                [label]="'deckBuilder.deckList.createEmptyDeck' | runtimeTranslate"
+                (checkedChange)="store.setNewDeckCreateEmpty($event)"
+              />
+            }
           </div>
 
           <div class="create-meta-row" [class.has-folder]="store.folders().length > 0">
@@ -346,6 +381,7 @@
               [formats]="store.formats()"
               [required]="true"
               [value]="store.newDeckFormatId"
+              [disabled]="store.duplicateMode()"
               (valueChange)="store.newDeckFormatId = $event; store.onFormatChange()"
             />
 
@@ -573,17 +609,19 @@
     (secondary)="store.closeDeckEditModal()"
   >
     @if (editPlaymatEditorOpen()) {
-      <app-create-playmat-spoiler
-        [selectedPlaymatPath]="editDraftPlaymatPath()"
-        [initialPlaymatPath]="editSelectedPlaymatPath()"
-        (playmatSelected)="selectDraftPlaymat($event)"
+      <app-deck-cosmetic-selection
+        kind="playmat"
+        [selectedPath]="editDraftPlaymatPath()"
+        [initialPath]="editSelectedPlaymatPath()"
+        (pathChange)="selectDraftPlaymat($event)"
         (save)="savePlaymatSelection()"
       />
     } @else if (editSleeveEditorOpen()) {
-      <app-create-sleeve-spoiler
-        [selectedSleevePath]="editDraftSleevePath()"
-        [initialSleevePath]="editSelectedSleevePath()"
-        (sleeveSelected)="selectDraftSleeve($event)"
+      <app-deck-cosmetic-selection
+        kind="sleeve"
+        [selectedPath]="editDraftSleevePath()"
+        [initialPath]="editSelectedSleevePath()"
+        (pathChange)="selectDraftSleeve($event)"
         (save)="saveSleeveSelection()"
       />
     } @else {

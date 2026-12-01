@@ -237,11 +237,12 @@ describe('DashboardPageContextComponent', () => {
     expect(requiredKeys.every((key) => RUNTIME_TRANSLATION_FALLBACKS[key])).toBe(true);
   });
 
-  it('renders deck editor owner metrics inside the actions row', () => {
+  it('renders deck editor owner metrics beside the commander names', () => {
     const fixture = TestBed.createComponent(DashboardPageContextComponent);
     fixture.componentRef.setInput('header', {
       title: 'Deck editor',
       context: 'deck-editor',
+      commanderNames: ['Tuvasa the Sunlit'],
       deckMetrics: {
         likes: 8,
         copies: 3,
@@ -264,7 +265,7 @@ describe('DashboardPageContextComponent', () => {
     });
     fixture.detectChanges();
 
-    const metrics = fixture.nativeElement.querySelector('.page-header-navigation-row .page-header-detail-row.has-actions .deck-card-metrics.owner-metrics') as HTMLElement | null;
+    const metrics = fixture.nativeElement.querySelector('.page-header-commander-meta .deck-card-metrics.owner-metrics') as HTMLElement | null;
     expect(metrics).not.toBeNull();
     expect(metrics?.textContent).toContain('8');
     expect(metrics?.textContent).toContain('3');

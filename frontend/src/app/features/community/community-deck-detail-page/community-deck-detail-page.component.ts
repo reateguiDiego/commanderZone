@@ -7,17 +7,17 @@ import { AuthStore } from '../../../core/auth/auth.store';
 import { CommunityApi } from '../../../core/api/community.api';
 import { RuntimeTranslatePipe } from '../../../core/localization/runtime-translate.pipe';
 import { Card } from '../../../core/models/card.model';
+import { bestCardArtImage } from '../../../shared/utils/card-image';
 import { AddCardToDeckModalComponent } from '../../../shared/components/add-card-to-deck-modal/add-card-to-deck-modal.component';
 import { CommunityDeckDetail } from '../../../core/models/community.model';
 import { DeckBracketEstimate } from '../../../core/models/deck-analysis.model';
 import { NotFoundNavigationService } from '../../../core/routing/not-found-navigation.service';
 import { DynamicPublicSeoService } from '../../../core/seo/dynamic-public-seo.service';
-import { PageHeaderStore } from '../../../core/ui/page-header.store';
+import { PageHeaderStore, type PageHeaderCommanderArt } from '../../../core/ui/page-header.store';
 import { CardDetailsModalComponent } from '../../../shared/components/card-details-modal/card-details-modal.component';
 import { CardPrintingsModalComponent } from '../../../shared/components/card-printings-modal/card-printings-modal.component';
 import { AppModalComponent } from '../../../shared/ui/app-modal/app-modal.component';
 import { DeckViewerComponent } from '../components/deck-viewer/deck-viewer.component';
-import { HeroRuleComponent } from '../../../shared/ui/hero-rule/hero-rule.component';
 import { CommunityDeckInspectorComponent } from '../components/deck-inspector/community-deck-inspector.component';
 import { CommunityCacheService } from '../data-access/community-cache.service';
 import { GlobalLoaderComponent } from '../../../shared/ui/global-loader/global-loader.component';
@@ -46,7 +46,6 @@ interface CardPrintingsDialogState {
   imports: [
     RuntimeTranslatePipe,
     AddCardToDeckModalComponent,
-    HeroRuleComponent,
     DeckViewerComponent,
     CommunityDeckInspectorComponent,
     GlobalLoaderComponent,
@@ -110,6 +109,7 @@ export class CommunityDeckDetailPageComponent implements OnDestroy {
       const saving = this.saving();
       const liking = this.liking();
       const viewerOwnsDeck = this.viewerOwnsDeck();
+      const bracket = this.bracket();
       if (deck) {
         this.deckViewerStore.setDeck(deck);
       }
@@ -117,6 +117,13 @@ export class CommunityDeckDetailPageComponent implements OnDestroy {
       this.pageHeader.set({
         context: 'community-deck-detail',
         title: deck?.name ?? 'community.detail.headerTitle',
+        commanderArt: communityCommanderArt(deck),
+        commanderNames: communityCommanderNames(deck),
+        bracket,
+        heroRule: true,
+        deckMetrics: deck
+          ? { likes: deck.likes, copies: deck.copies }
+          : null,
         sharedBy: deck
           ? {
             id: deck.owner.id ?? null,
@@ -143,8 +150,6 @@ export class CommunityDeckDetailPageComponent implements OnDestroy {
                 tooltip: 'community.detail.like',
                 disabled: liking || viewerOwnsDeck,
                 tone: 'danger' as const,
-                counter: deck.likes,
-                counterLabel: 'community.deckCard.likes',
                 variant: deck.likedByViewer ? 'primary' as const : 'secondary' as const,
                 execute: () => {
                   void this.likeDeck();
@@ -156,8 +161,6 @@ export class CommunityDeckDetailPageComponent implements OnDestroy {
                 icon: 'save',
                 tooltip: 'shared.text.save',
                 disabled: saving || viewerOwnsDeck,
-                counter: deck.copies,
-                counterLabel: 'community.deckCard.copies',
                 variant: 'primary' as const,
                 execute: () => {
                   this.openSaveConfirmation();
@@ -501,4 +504,48 @@ export class CommunityDeckDetailPageComponent implements OnDestroy {
       },
     };
   }
+}
+
+function communityCommanderNames(deck: CommunityDeckDetail | null): readonly string[] {
+  const names = deck?.commanders
+    .slice(0, 2)
+    .map((commander) => commander.name.trim())
+    .filter((name) => name.length > 0);
+
+  if (names?.length) {
+    return names;
+  }
+
+  const fallbackName = deck?.commanderName?.trim();
+  return fallbackName ? [fallbackName] : [];
+}
+
+function communityCommanderArt(deck: CommunityDeckDetail | null): PageHeaderCommanderArt | null {
+  if (!deck) {
+    return null;
+  }
+
+  const commanders = deck.commanders.slice(0, 2);
+  const primaryBackground = commanderArtBackground(commanders[0]) ?? imageBackground(deck.cropImage);
+  if (!primaryBackground) {
+    return null;
+  }
+
+  const hasSecondCommander = commanders.length > 1 || (!commanders.length && !!deck.secondaryCropImage);
+  return {
+    primaryBackground,
+    secondaryBackground: hasSecondCommander
+      ? commanderArtBackground(commanders[1]) ?? imageBackground(deck.secondaryCropImage)
+      : null,
+  };
+}
+
+function commanderArtBackground(card: Card | undefined): string | null {
+  const imageUrl = bestCardArtImage(card);
+  return imageBackground(imageUrl);
+}
+
+function imageBackground(imageUrl: string | null | undefined): string | null {
+  const normalized = imageUrl?.trim();
+  return normalized ? `url("${normalized}")` : null;
 }

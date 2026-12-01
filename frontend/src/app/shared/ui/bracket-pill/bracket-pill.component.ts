@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, HostListener, computed, input, signal } from '@angular/core';
+import { LucideAngularModule } from 'lucide-angular';
 import { RuntimeTranslatePipe } from '../../../core/localization/runtime-translate.pipe';
 import { DeckBracketEstimate, DeckBracketNumber, DeckBracketOfficialCriterion } from '../../../core/models/deck-analysis.model';
 import { AppModalComponent } from '../app-modal/app-modal.component';
@@ -17,7 +18,7 @@ interface BracketCriterionCard {
 
 @Component({
   selector: 'app-bracket-pill',
-  imports: [RuntimeTranslatePipe, AppModalComponent, TooltipComponent],
+  imports: [RuntimeTranslatePipe, LucideAngularModule, AppModalComponent, TooltipComponent],
   templateUrl: './bracket-pill.component.html',
   styleUrl: './bracket-pill.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -25,6 +26,7 @@ interface BracketCriterionCard {
 export class BracketPillComponent {
   readonly bracket = input<DeckBracketEstimate | null | undefined>(null);
   readonly explanationOpen = signal(false);
+  readonly loadedBracketImageSrc = signal<string | null>(null);
   private readonly hiddenFrontendSignalPattern = /mana[-_\s]*efficiency|manaEfficiency/i;
 
   readonly bracketImageSrc = computed<string | null>(() => {
@@ -121,6 +123,12 @@ export class BracketPillComponent {
   openExplanation(): void {
     if (this.bracket()) {
       this.explanationOpen.set(true);
+    }
+  }
+
+  onBracketImageLoad(imageSrc: string): void {
+    if (this.bracketImageSrc() === imageSrc) {
+      this.loadedBracketImageSrc.set(imageSrc);
     }
   }
 

@@ -2332,6 +2332,60 @@ paths:
                       code:
                         type: string
                         enum: [deck.in_use]
+  /decks/{id}/duplicate:
+    post:
+      tags: [Decks]
+      summary: Duplicate an owned deck with its current cached analysis snapshots.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+                  maxLength: 20
+                folderId:
+                  type: [string, 'null']
+                  format: uuid
+                visibility:
+                  $ref: '#/components/schemas/DeckVisibility'
+                backgroundName:
+                  type: string
+                  description: Selected playmat asset name without an extension.
+                sleevesName:
+                  type: string
+                  description: Selected sleeve asset name without an extension.
+      responses:
+        '201':
+          description: Created duplicate with copied analysis snapshots.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [deck]
+                properties:
+                  deck:
+                    $ref: '#/components/schemas/Deck'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          description: The requested deck name is already used by this owner.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Error'
+                  - type: object
+                    required: [code]
+                    properties:
+                      code:
+                        type: string
+                        enum: [deck.name_taken]
   /decks/{id}/analysis:
     get:
       tags: [Decks]

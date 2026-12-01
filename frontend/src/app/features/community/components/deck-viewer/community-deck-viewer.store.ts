@@ -12,6 +12,7 @@ import { DeckAnalysisStore } from '../../../decks/deck-editor/deck-analysis-pane
 import { DeckViewStore, DeckViewToggleFaceOptions } from '../../../decks/deck-editor/deck-view-store.token';
 import { DeckAnalysisService } from '../../../decks/services/deck-analysis.service';
 import { normalizedCardTypeLine, resolveCardTypeLine, resolvedDeckCardTypeLine } from '../../../decks/utils/deck-card-type-line';
+import { balanceDeckCardColumns, deckCardGroupColumnWeight } from '../../../decks/utils/deck-card-column-layout';
 
 const CARD_TYPE_GROUPS = [
   { id: 'planeswalker', title: 'shared.text.planeswalkers', type: 'planeswalker' },
@@ -151,6 +152,8 @@ export class CommunityDeckViewerStore implements DeckViewStore, DeckAnalysisStor
   }
 
   ensureCardImages(_cards: readonly DeckCard[]): void {}
+
+  ensureCardImage(_card: Card): void {}
 
   curveTotalHeight(total: number): number {
     const max = Math.max(...this.analysis().manaCurve.map((bucket) => bucket.total), 1) + 20;
@@ -457,70 +460,14 @@ export class CommunityDeckViewerStore implements DeckViewStore, DeckAnalysisStor
       return [];
     }
 
-    const totalWeight = groups.reduce((total, group) => total + this.cardGroupColumnWeight(group), 0);
+    const totalWeight = groups.reduce((total, group) => total + deckCardGroupColumnWeight(group), 0);
     const columnCount = Math.min(
       DECK_TEXT_VIEW_MAX_COLUMNS,
       Math.max(1, Math.ceil(totalWeight / DECK_TEXT_VIEW_TARGET_COLUMN_WEIGHT)),
       groups.length,
     );
 
-    return this.orderedBalancedColumnGroups(groups, columnCount)
-      .map((column) => ({
-        id: column.map((item) => item.id).join('-'),
-        groups: column,
-      }));
-  }
-
-  private orderedBalancedColumnGroups(groups: DeckCardGroup[], columnCount: number): DeckCardGroup[][] {
-    if (columnCount <= 1 || groups.length <= 1) {
-      return [groups];
-    }
-
-    let bestColumns: DeckCardGroup[][] = [groups];
-    let bestScore = Number.POSITIVE_INFINITY;
-    let bestMaxWeight = Number.POSITIVE_INFINITY;
-
-    const visit = (startIndex: number, remainingColumns: number, currentColumns: DeckCardGroup[][]): void => {
-      if (remainingColumns === 1) {
-        const candidate = [...currentColumns, groups.slice(startIndex)];
-        const weights = candidate.map((column) => this.cardColumnWeight(column));
-        const maxWeight = Math.max(...weights);
-        const score = maxWeight - Math.min(...weights);
-
-        if (score < bestScore || (score === bestScore && maxWeight < bestMaxWeight)) {
-          bestColumns = candidate;
-          bestScore = score;
-          bestMaxWeight = maxWeight;
-        }
-        return;
-      }
-
-      const maxEndIndex = groups.length - remainingColumns + 1;
-      for (let endIndex = startIndex + 1; endIndex <= maxEndIndex; endIndex += 1) {
-        visit(endIndex, remainingColumns - 1, [...currentColumns, groups.slice(startIndex, endIndex)]);
-      }
-    };
-
-    visit(0, columnCount, []);
-
-    return bestColumns;
-  }
-
-  private cardColumnWeight(groups: DeckCardGroup[]): number {
-    return groups.reduce((total, group) => total + this.cardGroupColumnWeight(group), 0);
-  }
-
-  private cardGroupColumnWeight(group: DeckCardGroup): number {
-    const headerWeight = 2;
-    if (this.isGroupCollapsed(group.id)) {
-      return headerWeight;
-    }
-
-    if (group.id === 'commander') {
-      return headerWeight + Math.max(8, group.cards.length * 8);
-    }
-
-    return headerWeight + group.cards.reduce((total, entry) => total + Math.max(1, entry.quantity), 0);
+    return balanceDeckCardColumns(groups, columnCount);
   }
 
   private isMdfcLandEntry(entry: DeckCard): boolean {

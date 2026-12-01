@@ -69,6 +69,10 @@ export class DeckListStore {
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
   readonly createModalOpen = signal(false);
+  readonly duplicateSource = signal<Deck | null>(null);
+  readonly duplicateMode = computed(() => this.duplicateSource() !== null);
+  readonly duplicateDeckMessageParams = computed(() => ({ name: this.duplicateSource()?.name ?? '' }));
+  readonly duplicateNameTaken = signal(false);
   readonly folderCreateModalOpen = signal(false);
   readonly folderRenameModalOpen = signal(false);
   readonly folderDeleteModalOpen = signal(false);
@@ -277,7 +281,22 @@ export class DeckListStore {
   }
 
   openCreateModal(): void {
+    this.duplicateSource.set(null);
+    this.duplicateNameTaken.set(false);
     this.newDeckFolderId = this.currentFolderId() ?? '';
+    this.createModalOpen.set(true);
+  }
+
+  openDuplicateDeckModal(deck: Deck, copySuffix: string): void {
+    this.closeCreateModal();
+    this.duplicateSource.set(deck);
+    this.newDeckName = this.suggestDuplicateDeckName(deck.name, copySuffix);
+    this.newDeckFormatId = deck.format;
+    this.newDeckFolderId = deck.folderId ?? '';
+    this.newDeckVisibility = deck.visibility ?? 'private';
+    this.newDeckCreateEmpty = true;
+    this.newDeckBackgroundName.set(deck.backgroundName ?? DEFAULT_DECK_BACKGROUND_NAME);
+    this.newDeckSleevesName.set(deck.sleevesName ?? DEFAULT_DECK_SLEEVES_NAME);
     this.createModalOpen.set(true);
   }
 
@@ -298,6 +317,8 @@ export class DeckListStore {
     this.createdDeckFileLoading.set(false);
     this.createFormLocked.set(false);
     this.selectedCommanders.set([]);
+    this.duplicateSource.set(null);
+    this.duplicateNameTaken.set(false);
     this.createModalOpen.set(false);
   }
 
@@ -363,7 +384,7 @@ export class DeckListStore {
       return;
     }
 
-    if (this.createSubmitting()) {
+    if (this.createSubmitting() || this.duplicateNameTaken()) {
       return;
     }
 
@@ -375,11 +396,23 @@ export class DeckListStore {
       return 'Accept';
     }
 
+    if (this.duplicateMode()) {
+      return this.createSubmitting() ? 'deckBuilder.deckList.duplicatingDeck' : 'deckBuilder.deckList.duplicateDeck';
+    }
+
     return this.createSubmitting() ? 'Creating...' : 'Create deck';
   }
 
   createModalTitle(): string {
-    return this.createFormLocked() ? 'Warning' : 'Create deck';
+    if (this.createFormLocked()) {
+      return 'Warning';
+    }
+
+    return this.duplicateMode() ? 'deckBuilder.deckList.duplicateDeck' : 'Create deck';
+  }
+
+  clearDuplicateNameTaken(): void {
+    this.duplicateNameTaken.set(false);
   }
 
   isCreateFormDisabled(): boolean {
@@ -388,6 +421,7 @@ export class DeckListStore {
 
   isCreatePrimaryDisabled(): boolean {
     return this.createSubmitting()
+      || this.duplicateNameTaken()
       || this.createdDeckFileLoading()
       || (!this.createFormLocked() && !this.isCreateFormReady());
   }
@@ -625,6 +659,7 @@ export class DeckListStore {
 
   async create(): Promise<void> {
     const name = this.newDeckName.trim();
+    const duplicateSource = this.duplicateSource();
     const commanderScryfallIds = this.newDeckCreateEmpty
       ? []
       : this.selectedCommanders().map((card) => card.scryfallId);
@@ -643,16 +678,24 @@ export class DeckListStore {
     this.createFormLocked.set(false);
 
     try {
-      const response = await firstValueFrom(this.decksApi.create(
-        name,
-        this.newDeckFolderId || null,
-        this.newDeckVisibility,
-        this.newDeckFormatId,
-        {
+      const response = duplicateSource
+        ? await firstValueFrom(this.decksApi.duplicate(duplicateSource.id, {
+          name,
+          folderId: this.newDeckFolderId || null,
+          visibility: this.newDeckVisibility,
           backgroundName: this.newDeckBackgroundName(),
           sleevesName: this.newDeckSleevesName(),
-        },
-      ));
+        }))
+        : await firstValueFrom(this.decksApi.create(
+          name,
+          this.newDeckFolderId || null,
+          this.newDeckVisibility,
+          this.newDeckFormatId,
+          {
+            backgroundName: this.newDeckBackgroundName(),
+            sleevesName: this.newDeckSleevesName(),
+          },
+        ));
       const deck = response.deck;
       this.createdDeck.set(deck);
       this.createdMissing.set([]);
@@ -677,7 +720,11 @@ export class DeckListStore {
 
       this.closeCreateFlow();
     } catch (error) {
-      this.error.set(this.apiErrorMessage(error, 'Could not create deck.'));
+      if (duplicateSource && this.apiErrorCode(error) === 'deck.name_taken') {
+        this.duplicateNameTaken.set(true);
+      } else {
+        this.error.set(this.apiErrorMessage(error, duplicateSource ? 'Could not duplicate deck.' : 'Could not create deck.'));
+      }
     } finally {
       this.createSubmitting.set(false);
     }
@@ -957,6 +1004,29 @@ export class DeckListStore {
 
   private nameLengthHelp(name: string, maxLength: number): string {
     return `${name.trim().length}/${maxLength} characters`;
+  }
+
+  private suggestDuplicateDeckName(sourceName: string, copySuffix: string): string {
+    const existingNames = new Set(this.decks().map((deck) => deck.name.trim().toLocaleLowerCase()));
+    const suffix = Array.from(copySuffix.trim() || 'copy').slice(0, 10).join('');
+
+    for (let copyNumber = 1; ; ++copyNumber) {
+      const number = copyNumber === 1 ? '' : ` ${copyNumber}`;
+      const tail = ` (${suffix}${number})`;
+      const availableSourceLength = Math.max(0, this.maxDeckNameLength - tail.length);
+      let sourcePrefix = '';
+      for (const character of sourceName) {
+        if (sourcePrefix.length + character.length > availableSourceLength) {
+          break;
+        }
+        sourcePrefix += character;
+      }
+      const candidate = `${sourcePrefix.trimEnd()}${tail}`;
+
+      if (!existingNames.has(candidate.toLocaleLowerCase())) {
+        return candidate;
+      }
+    }
   }
 
   private folderIsPrivate(folderId: string | null): boolean {

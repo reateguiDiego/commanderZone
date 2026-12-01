@@ -23,4 +23,17 @@ describe('BracketLabelPillComponent', () => {
     expect(pill?.textContent).toContain('Bracket 3');
     expect(icon?.getAttribute('src')).toBe('assets/icons/brackets/bracket_3.webp');
   });
+
+  it.each([
+    { bracket: 4, label: 'Optimized' },
+    { bracket: 5, label: 'cEDH' },
+  ])('renders the bracket $bracket pill', (estimate) => {
+    fixture.componentRef.setInput('bracket', estimate);
+    fixture.detectChanges();
+
+    const pill = fixture.nativeElement.querySelector('.bracket-label-pill') as HTMLElement | null;
+
+    expect(pill?.classList).toContain(`bracket-label-pill--${estimate.bracket}`);
+    expect(pill?.querySelector('img')?.getAttribute('src')).toBe(`assets/icons/brackets/bracket_${estimate.bracket}.webp`);
+  });
 });

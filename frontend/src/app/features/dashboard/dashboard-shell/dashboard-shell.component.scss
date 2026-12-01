@@ -44,6 +44,16 @@
   padding: 0 clamp(1rem, 2vw, 1.6rem) 2rem;
 }
 
+.workspace:has(app-deck-editor),
+.workspace:has(app-community-deck-detail-page) {
+  background: rgb(var(--cz-bg-rgb) / 84%);
+  box-shadow: 0 1rem 3rem rgb(var(--cz-primary-rgb) / 16%);
+}
+
+.workspace:has(app-community-deck-detail-page) {
+  padding-top: 1rem;
+}
+
 .workspace > router-outlet {
   display: none;
 }

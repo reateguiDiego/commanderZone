@@ -2,6 +2,7 @@ import { Injectable, inject, signal } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
 import { runtimeTranslationFallback } from '../localization/runtime-translate.pipe';
 import { DeckBracketEstimate } from '../models/deck-analysis.model';
+import { DeckVisibility } from '../models/deck.model';
 import { UserAvatar, UserDisplayNameStyle } from '../models/user.model';
 
 export type PageHeaderOwner = object;
@@ -54,6 +55,16 @@ export interface PageHeaderDeckMetrics {
   copies: number;
 }
 
+export interface PageHeaderDeckMetadataActions {
+  updateName: (name: string) => Promise<boolean>;
+  toggleVisibility: () => Promise<boolean>;
+}
+
+export interface PageHeaderCommanderArt {
+  primaryBackground: string;
+  secondaryBackground: string | null;
+}
+
 export interface PageHeaderPlayerInfo {
   id?: string | null;
   displayName: string;
@@ -75,6 +86,11 @@ export interface PageHeaderState {
   actions?: readonly PageHeaderAction[];
   actionFeedback?: PageHeaderActionFeedback | null;
   deckMetrics?: PageHeaderDeckMetrics | null;
+  deckVisibility?: DeckVisibility;
+  deckMetadataUpdating?: boolean;
+  deckMetadataActions?: PageHeaderDeckMetadataActions | null;
+  commanderArt?: PageHeaderCommanderArt | null;
+  commanderNames?: readonly string[];
   sharedBy?: PageHeaderPlayerInfo | null;
   sharedByLabel?: string;
   sharedByOwnDeck?: boolean;
@@ -125,6 +141,10 @@ export class PageHeaderStore {
           }
         : header.actionFeedback,
       deckMetrics: header.deckMetrics ? { ...header.deckMetrics } : header.deckMetrics,
+      deckMetadataUpdating: header.deckMetadataUpdating,
+      deckMetadataActions: header.deckMetadataActions ? { ...header.deckMetadataActions } : header.deckMetadataActions,
+      commanderArt: header.commanderArt ? { ...header.commanderArt } : header.commanderArt,
+      commanderNames: header.commanderNames ? [...header.commanderNames] : header.commanderNames,
       sharedBy: header.sharedBy ? { ...header.sharedBy } : header.sharedBy,
       sharedByLabel: header.sharedByLabel ? this.translateText(header.sharedByLabel) : undefined,
       sharedByOwnDeck: header.sharedByOwnDeck,

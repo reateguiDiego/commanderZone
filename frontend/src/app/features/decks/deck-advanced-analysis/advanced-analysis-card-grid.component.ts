@@ -103,6 +103,8 @@ export class AdvancedAnalysisCardGridComponent implements DeckViewStore {
 
   ensureCardImages(_cards: readonly DeckCard[]): void {}
 
+  ensureCardImage(_card: Card): void {}
+
   showCardPreview(_event: MouseEvent, _card: Card): void {}
 
   moveCardPreview(_event: MouseEvent): void {}

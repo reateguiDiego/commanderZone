@@ -1,0 +1,21 @@
+<app-modal
+  [open]="kind() !== null"
+  [title]="editorTitle()"
+  [ariaLabel]="editorTitle()"
+  [showPrimary]="false"
+  [showSecondary]="false"
+  [showBackButton]="false"
+  [showCloseButton]="true"
+  closeLabel="shared.text.close"
+  (close)="close()"
+>
+  @if (kind(); as activeKind) {
+    <app-deck-cosmetic-selection
+      [kind]="activeKind"
+      [selectedPath]="draftPath()"
+      [initialPath]="selectedPath()"
+      (pathChange)="selectPath($event)"
+      (save)="saveSelection()"
+    />
+  }
+</app-modal>

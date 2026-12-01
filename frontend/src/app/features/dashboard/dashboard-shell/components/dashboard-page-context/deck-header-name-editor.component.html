@@ -1,0 +1,43 @@
+<app-tooltip [text]="editing() ? null : (tooltipKey() | runtimeTranslate)">
+  <span
+    class="deck-header-name-editor__frame"
+    [class.deck-header-name-editor__frame--editing]="editing()"
+  >
+    <button
+      class="deck-header-name-editor__button"
+      [class.deck-header-name-editor__button--editing]="editing()"
+      [attr.aria-hidden]="editing() ? 'true' : null"
+      [attr.tabindex]="editing() ? -1 : 0"
+      type="button"
+      [attr.aria-label]="ariaLabel()"
+      [disabled]="saving()"
+      (click)="beginEditing()"
+    >
+      <span class="deck-header-name-editor__text">{{ name() }}</span>
+      <lucide-icon class="deck-header-name-editor__icon" name="pencil" size="14" aria-hidden="true" />
+    </button>
+    @if (editing()) {
+      <div
+        class="deck-header-name-editor__editing"
+        animate.enter="deck-header-name-editor__enter"
+        animate.leave="deck-header-name-editor__leave"
+      >
+        <input
+          #nameInput
+          class="deck-header-name-editor__input"
+          type="text"
+          [value]="draft()"
+          [maxLength]="maxLength()"
+          [disabled]="saving()"
+          [attr.aria-label]="ariaLabel()"
+          (input)="handleInput($event)"
+          (blur)="finishEditing()"
+          (keydown)="handleKeydown($event)"
+        />
+        <small class="deck-header-name-editor__hint">
+          {{ currentNameLength() }}/{{ maxLength() }}
+        </small>
+      </div>
+    }
+  </span>
+</app-tooltip>

@@ -251,6 +251,7 @@
       "availablePercentage": "{{ percent }}% available",
       "symbolsInCosts": "{{ count }} symbols in costs",
       "colorNeedsPercentage": "{{ percent }}% of color needs",
+      "deckCountSingular": "{{ count }} колода",
       "deckCount": "{{ count }} decks",
       "playerCount": "{{ count }} players",
       "fixed": "Fixed",
@@ -1484,6 +1485,8 @@
       "unknownType": "Неизвестный тип"
     },
     "deckEditor": {
+      "changeMade": "Изменение выполнено",
+      "viewMode": "Режим отображения:",
       "addCardsByName": "Добавить карты по имени",
       "searchAnotherCardName": "Найти другое имя карты",
       "deckEditorSections": "Разделы редактора колод",
@@ -1512,6 +1515,7 @@
       "noLocalHistoryForThisDeckYet": "Локальной истории этой колоды пока нет.",
       "noCards": "Нет карт",
       "saveName": "Сохранить имя",
+      "clickToChangeTooltip": "Нажмите, чтобы изменить",
       "plainTextDecklist": "Деклист обычным текстом",
       "loadFile": "Загрузить файл",
       "lastImport": "Последний импорт",
@@ -1553,6 +1557,12 @@
       "example1SolRingVoc168": "Пример: 1 Sol Ring (VOC) 168",
       "jeskaiBrewsTesting": "Jeskai, brew, тесты...",
       "renameFolder": "Переименовать папку",
+      "editFolder": "Изменить папку",
+      "duplicateDeck": "Дублировать колоду",
+      "duplicateDeckConfirmation": "Вы хотите дублировать колоду «{{ name }}»?",
+      "duplicateDeckCopySuffix": "копия",
+      "duplicatingDeck": "Дублирование колоды...",
+      "deckNameAlreadyExists": "Колода с таким названием уже существует.",
       "deleteFolder": "Удалить папку",
       "editDeck": "Редактировать колоду",
       "deleteDeck": "Удалить колоду",
@@ -1585,6 +1595,7 @@
         "nameDesc": "Имя (Я-А)"
       },
       "cosmetics": {
+        "sectionTitle": "Косметика",
         "playmatOptions": "Варианты игрового коврика",
         "playmatTiers": "Уровни игрового коврика",
         "selectPlaymat": "Выберите игровой коврик {{ name }}",

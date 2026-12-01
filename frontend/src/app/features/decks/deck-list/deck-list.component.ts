@@ -1,10 +1,13 @@
 import { RuntimeTranslatePipe } from '../../../core/localization/runtime-translate.pipe';
+import { TranslationService } from '../../../core/localization/translation.service';
 import { ChangeDetectionStrategy, Component, HostListener, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { LucideAngularModule } from 'lucide-angular';
-import { type Deck, type DeckVisibility } from '../../../core/models/deck.model';
+import { type Deck, type DeckFolder } from '../../../core/models/deck.model';
+import { AppThemeAssetsService } from '../../../core/theme/app-theme-assets.service';
 import { CardAutocompleteComponent } from '../../../shared/components/card-autocomplete/card-autocomplete.component';
+import { DeckVisibilityPillComponent } from '../../../shared/components/deck-visibility-pill/deck-visibility-pill.component';
 import { VisibilityChoiceComponent } from '../../../shared/components/visibility-choice/visibility-choice.component';
 import { FormatSelectComponent, type FormatSelectOption } from '../../../shared/components/format-select/format-select.component';
 import { AppModalComponent } from '../../../shared/ui/app-modal/app-modal.component';
@@ -19,18 +22,18 @@ import { HeroRuleComponent } from '../../../shared/ui/hero-rule/hero-rule.compon
 import { GlobalLoaderComponent } from '../../../shared/ui/global-loader/global-loader.component';
 import { BackButtonComponent } from '../../../shared/ui/back-button/back-button.component';
 import { TooltipComponent } from '../../../shared/ui/tooltip/tooltip.component';
+import { DeviceProfileService } from '../../../shared/services/device-profile.service';
 import {
-  CreatePlaymatSpoilerComponent,
   DEFAULT_PLAYMAT_PATH,
   playmatNameFromPath,
   playmatPathFromName,
 } from './components/create-playmat-spoiler/create-playmat-spoiler.component';
 import {
-  CreateSleeveSpoilerComponent,
   DEFAULT_SLEEVE_PATH,
   sleeveNameFromPath,
   sleevePathFromName,
 } from './components/create-sleeve-spoiler/create-sleeve-spoiler.component';
+import { DeckCosmeticSelectionComponent } from '../components/deck-cosmetic-selection/deck-cosmetic-selection.component';
 
 interface CommanderHoverPreview {
   imageUrl: string;
@@ -49,6 +52,7 @@ type CosmeticEditorContext = 'create' | 'edit' | null;
     LucideAngularModule,
     AppModalComponent,
     CardAutocompleteComponent,
+    DeckVisibilityPillComponent,
     PrettyScrollDirective,
     VisibilityChoiceComponent,
     FormatSelectComponent,
@@ -60,8 +64,7 @@ type CosmeticEditorContext = 'create' | 'edit' | null;
     HeroRuleComponent,
     BackButtonComponent,
     TooltipComponent,
-    CreatePlaymatSpoilerComponent,
-    CreateSleeveSpoilerComponent,
+    DeckCosmeticSelectionComponent,
   ],
   templateUrl: './deck-list.component.html',
   styleUrl: './deck-list.component.scss',
@@ -70,9 +73,13 @@ type CosmeticEditorContext = 'create' | 'edit' | null;
 })
 export class DeckListComponent implements OnInit, OnDestroy {
   readonly store = inject(DeckListStore);
+  readonly themeAssets = inject(AppThemeAssetsService);
+  readonly deviceProfile = inject(DeviceProfileService);
+  private readonly translations = inject(TranslationService);
   private readonly route = inject(ActivatedRoute);
   readonly maxSelectedCommanders = 2;
   readonly commanderHoverPreview = signal<CommanderHoverPreview | null>(null);
+  readonly activeFolderActionsId = signal<string | null>(null);
   readonly activeCosmeticEditor = signal<CosmeticEditor>(null);
   readonly cosmeticEditorContext = signal<CosmeticEditorContext>(null);
   readonly createPlaymatEditorOpen = computed(() => this.isCosmeticEditorOpen('create', 'playmat'));
@@ -143,8 +150,12 @@ export class DeckListComponent implements OnInit, OnDestroy {
   @HostListener('document:pointerdown', ['$event'])
   onDocumentPointerDown(event: PointerEvent): void {
     const target = event.target;
-    if (!(target instanceof HTMLElement)) {
+    if (!(target instanceof Element)) {
       return;
+    }
+
+    if (!target.closest('.folder-card-actions')) {
+      this.activeFolderActionsId.set(null);
     }
 
     if (target.closest('.commander-preview-body')) {
@@ -154,20 +165,11 @@ export class DeckListComponent implements OnInit, OnDestroy {
     this.hideCommanderPreview();
   }
 
-  visibilityIcon(visibility: DeckVisibility | undefined): 'globe' | 'lock' {
-    return visibility === 'public' ? 'globe' : 'lock';
-  }
-
-  visibilityLabelKey(visibility: DeckVisibility | undefined): string {
-    return visibility === 'public'
-      ? 'shared.text.public'
-      : 'shared.text.private';
-  }
-
-  visibilityPillLabelKey(visibility: DeckVisibility | undefined): string {
-    return visibility === 'public'
-      ? 'shared.text.public'
-      : 'shared.text.private';
+  @HostListener('window:scroll')
+  closeFolderActionsMenuOnPageScroll(): void {
+    if (this.activeFolderActionsId() !== null) {
+      this.activeFolderActionsId.set(null);
+    }
   }
 
   createDeckNameCountHint(): string {
@@ -176,6 +178,15 @@ export class DeckListComponent implements OnInit, OnDestroy {
 
   openDeckEditModal(deck: Deck): void {
     this.store.openDeckEditModal(deck);
+  }
+
+  openDuplicateDeckModal(deck: Deck): void {
+    const suffixKey = 'deckBuilder.deckList.duplicateDeckCopySuffix';
+    const suffix = this.translations.instant(suffixKey);
+    this.store.openDuplicateDeckModal(
+      deck,
+      typeof suffix === 'string' && suffix !== suffixKey ? suffix : 'copy',
+    );
   }
 
   openPlaymatEditor(context: Exclude<CosmeticEditorContext, null> = 'create'): void {
@@ -280,23 +291,47 @@ export class DeckListComponent implements OnInit, OnDestroy {
     }
   }
 
-  suppressRowActionPointer(event: PointerEvent): void {
+  toggleFolderActionsMenu(folderId: string, event: MouseEvent): void {
     event.stopPropagation();
+    this.activeFolderActionsId.update((activeFolderId) => activeFolderId === folderId ? null : folderId);
   }
 
-  suppressRowActionMouseDown(event: MouseEvent): void {
-    event.preventDefault();
+  selectRenameFolder(folder: DeckFolder, event: MouseEvent): void {
     event.stopPropagation();
+    this.activeFolderActionsId.set(null);
+    this.store.openRenameFolderModal(folder);
   }
 
-  suppressRowActionClick(event: MouseEvent): void {
-    event.preventDefault();
+  selectDeleteFolder(folder: DeckFolder, event: MouseEvent): void {
     event.stopPropagation();
+    this.activeFolderActionsId.set(null);
+    this.store.deleteFolder(folder);
+  }
 
-    const target = event.currentTarget;
-    if (target instanceof HTMLElement) {
-      target.blur();
+  handleFolderActionsKeydown(folderId: string, event: KeyboardEvent): void {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.stopPropagation();
     }
+
+    if (event.key === 'Escape' && this.activeFolderActionsId() === folderId) {
+      event.preventDefault();
+      event.stopPropagation();
+      this.activeFolderActionsId.set(null);
+      const actionsArea = event.currentTarget;
+      if (actionsArea instanceof HTMLElement) {
+        actionsArea.querySelector<HTMLButtonElement>('.deck-card-actions-trigger')?.focus();
+      }
+    }
+  }
+
+  closeFolderActionsMenuOnFocusExit(event: FocusEvent): void {
+    const actionsArea = event.currentTarget;
+
+    if (actionsArea instanceof HTMLElement && event.relatedTarget instanceof Node && actionsArea.contains(event.relatedTarget)) {
+      return;
+    }
+
+    this.activeFolderActionsId.set(null);
   }
 
   scheduleCommanderPreview(event: MouseEvent, imageUrl: string): void {

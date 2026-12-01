@@ -1,7 +1,17 @@
 import { importProvidersFrom } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { Copy, Globe, Heart, Lock, LucideAngularModule, TriangleAlert } from 'lucide-angular';
+import {
+  Copy,
+  EllipsisVertical,
+  Globe,
+  Heart,
+  Lock,
+  LucideAngularModule,
+  Pencil,
+  Trash2,
+  TriangleAlert,
+} from 'lucide-angular';
 import { DeckListCardComponent } from './deck-list-card.component';
 
 describe('DeckListCardComponent', () => {
@@ -10,7 +20,16 @@ describe('DeckListCardComponent', () => {
       imports: [DeckListCardComponent],
       providers: [
         provideRouter([]),
-        importProvidersFrom(LucideAngularModule.pick({ Copy, Globe, Heart, Lock, TriangleAlert })),
+        importProvidersFrom(LucideAngularModule.pick({
+          Copy,
+          EllipsisVertical,
+          Globe,
+          Heart,
+          Lock,
+          Pencil,
+          Trash2,
+          TriangleAlert,
+        })),
       ],
     }).compileComponents();
   });
@@ -32,7 +51,7 @@ describe('DeckListCardComponent', () => {
     const element = fixture.nativeElement as HTMLElement;
 
     expect(element.textContent).toContain('Public Deck');
-    expect(element.querySelector('.visibility-pill')?.textContent?.trim()).toBe('Public');
+    expect(element.querySelector('.visibility-pill')?.getAttribute('aria-label')).toBe('Public');
     expect(element.querySelector('app-bracket-label-pill')?.textContent).toContain('Bracket 3');
     expect(element.querySelector('.deck-row-actions')).toBeNull();
     expect(element.querySelector('button')).toBeNull();
@@ -45,14 +64,24 @@ describe('DeckListCardComponent', () => {
       name: 'Invalid Deck',
       format: 'commander',
       valid: false,
-      visibility: 'private',
+      visibility: 'public',
+      likes: 17,
+      copies: 4,
       folderId: null,
       cards: [],
     });
     fixture.componentRef.setInput('bracket', { bracket: 3, label: 'Upgraded' });
+    fixture.componentRef.setInput('metricsMode', 'owner');
+    fixture.componentRef.setInput('hasIssues', true);
     fixture.detectChanges();
 
-    expect((fixture.nativeElement as HTMLElement).querySelector('.bracket-label-pill')).toBeNull();
+    const element = fixture.nativeElement as HTMLElement;
+
+    expect(element.querySelector('.deck-list-row.is-invalid')).not.toBeNull();
+    expect(element.querySelector('.bracket-label-pill')).toBeNull();
+    expect(element.querySelector('app-deck-visibility-pill')).toBeNull();
+    expect(element.querySelector('.deck-card-metrics')).toBeNull();
+    expect(element.querySelector('.deck-card-status-label')?.textContent?.trim()).not.toBe('');
   });
 
   it('does not render commander colors when the deck has no color identity', () => {
@@ -149,5 +178,46 @@ describe('DeckListCardComponent', () => {
     fixture.detectChanges();
 
     expect((fixture.nativeElement as HTMLElement).querySelector('.deck-card-metrics.owner-metrics')).toBeNull();
+  });
+
+  it('emits owner actions from the contextual menu without opening the deck', () => {
+    const fixture = TestBed.createComponent(DeckListCardComponent);
+    fixture.componentRef.setInput('deck', {
+      id: 'deck-1',
+      name: 'Private Deck',
+      format: 'commander',
+      visibility: 'private',
+      folderId: null,
+      cards: [],
+    });
+    fixture.componentRef.setInput('showActions', true);
+    const openDeck = vi.fn();
+    const editDeck = vi.fn();
+    const deleteDeck = vi.fn();
+    fixture.componentInstance.openDeck.subscribe(openDeck);
+    fixture.componentInstance.editDeck.subscribe(editDeck);
+    fixture.componentInstance.deleteDeck.subscribe(deleteDeck);
+    fixture.detectChanges();
+
+    const element = fixture.nativeElement as HTMLElement;
+    element.querySelector<HTMLButtonElement>('.deck-card-actions-trigger')?.click();
+    fixture.detectChanges();
+
+    const menuItems = Array.from(element.querySelectorAll<HTMLButtonElement>('[role="menuitem"]'));
+    expect(menuItems).toHaveLength(2);
+    menuItems[0].click();
+    fixture.detectChanges();
+
+    expect(editDeck).toHaveBeenCalledTimes(1);
+    expect(deleteDeck).not.toHaveBeenCalled();
+    expect(openDeck).not.toHaveBeenCalled();
+    expect(element.querySelector('[role="menu"]')).toBeNull();
+
+    element.querySelector<HTMLButtonElement>('.deck-card-actions-trigger')?.click();
+    fixture.detectChanges();
+    element.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')[1].click();
+
+    expect(deleteDeck).toHaveBeenCalledTimes(1);
+    expect(openDeck).not.toHaveBeenCalled();
   });
 });

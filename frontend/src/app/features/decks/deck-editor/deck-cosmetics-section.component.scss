@@ -1,0 +1,117 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.create-cosmetics-previews {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 196px) minmax(0, 78px);
+  align-items: end;
+  justify-content: space-between;
+  gap: 0.7rem;
+  width: 100%;
+  max-width: 100%;
+  padding-inline-start: clamp(0.45rem, 2vw, 0.9rem);
+  padding-inline-end: calc(clamp(0.45rem, 2vw, 0.9rem) + 0.55rem);
+}
+
+.create-cosmetics-preview-item {
+  justify-self: center;
+  width: fit-content;
+  max-width: 100%;
+}
+
+.create-cosmetics-preview {
+  all: unset;
+  display: grid;
+  justify-items: center;
+  gap: 0.3rem;
+  max-width: 100%;
+  border-radius: 10px;
+  cursor: pointer;
+  transition:
+    background-color 160ms ease,
+    transform 160ms ease;
+}
+
+.create-cosmetics-preview:not(.create-cosmetics-preview--static):hover:not(:disabled) {
+  background: rgb(var(--cz-primary-rgb) / 12%);
+}
+
+.create-cosmetics-preview:focus-visible {
+  outline: 2px solid rgb(var(--cz-secondary-rgb) / 74%);
+  outline-offset: 3px;
+}
+
+.create-cosmetics-preview:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.create-cosmetics-preview--static {
+  cursor: default;
+  pointer-events: none;
+  transition: none;
+}
+
+.field-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--cz-text);
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.create-cosmetics-edit-icon {
+  color: var(--cz-secondary);
+}
+
+.create-cosmetics-preview-image {
+  display: block;
+  max-width: 100%;
+  border: 1px solid rgb(var(--cz-text-rgb) / 12%);
+  border-radius: 10px;
+  box-shadow: 0 0.35rem 1rem rgb(var(--cz-bg-rgb) / 24%);
+}
+
+.create-cosmetics-preview-image-shell {
+  position: relative;
+  display: block;
+  max-width: 100%;
+}
+
+.create-cosmetics-premium-pill {
+  position: absolute;
+  bottom: -0.35rem;
+  left: -0.35rem;
+  display: inline-flex;
+  align-items: center;
+  padding: 0.18rem 0.38rem;
+  border: 1px solid rgb(var(--cz-primary-rgb) / 44%);
+  border-radius: 999px;
+  background:
+    linear-gradient(135deg, rgb(var(--cz-primary-rgb) / 22%), rgb(var(--cz-primary-rgb) / 4%)),
+    rgb(var(--cz-bg-rgb) / 84%);
+  color: var(--cz-primary);
+  font-size: 0.58rem;
+  font-weight: 850;
+  line-height: 1;
+  text-transform: uppercase;
+  box-shadow:
+    inset 0 1px 0 rgb(var(--cz-text-rgb) / 12%),
+    0 0.25rem 0.65rem rgb(var(--cz-bg-rgb) / 42%);
+  pointer-events: none;
+}
+
+.create-cosmetics-preview-image--sleeve {
+  width: 78px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .create-cosmetics-preview {
+    transition: none;
+  }
+}

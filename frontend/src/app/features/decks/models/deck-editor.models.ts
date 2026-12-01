@@ -1,7 +1,7 @@
 import { Card } from '../../../core/models/card.model';
-import { DeckCard, DeckSection } from '../../../core/models/deck.model';
+import { DeckCard, DeckSection, DeckToken, UnresolvedDeckToken } from '../../../core/models/deck.model';
 
-export type DeckEditorTab = 'analysis' | 'considering' | 'validation' | 'missing' | 'history';
+export type DeckEditorTab = 'analysis' | 'validation' | 'missing' | 'history';
 export type DeckEditorViewMode = 'text' | 'spoiler';
 
 export interface MissingCardItem {
@@ -22,6 +22,11 @@ export interface ImportStats {
   missingCards: number;
 }
 
+export interface DeckCosmeticsUpdate {
+  readonly backgroundName?: string;
+  readonly sleevesName?: string;
+}
+
 export interface DeckCardGroup {
   id: string;
   title: string;
@@ -29,6 +34,14 @@ export interface DeckCardGroup {
   cards: DeckCard[];
   quantity: number;
   detail?: string;
+  tokens?: DeckToken[];
+  unresolvedTokens?: UnresolvedDeckToken[];
+}
+
+export interface DeckCosmeticsSectionState {
+  readonly backgroundName: string | null;
+  readonly sleevesName: string | null;
+  readonly saving: boolean;
 }
 
 export interface DeckCardColumn {

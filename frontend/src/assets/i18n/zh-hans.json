@@ -251,6 +251,7 @@
       "availablePercentage": "{{ percent }}% available",
       "symbolsInCosts": "{{ count }} symbols in costs",
       "colorNeedsPercentage": "{{ percent }}% of color needs",
+      "deckCountSingular": "{{ count }}副牌",
       "deckCount": "{{ count }} decks",
       "playerCount": "{{ count }} players",
       "fixed": "Fixed",
@@ -1484,6 +1485,8 @@
       "unknownType": "未知类型"
     },
     "deckEditor": {
+      "changeMade": "更改已完成",
+      "viewMode": "视图模式：",
       "addCardsByName": "按名称添加牌",
       "searchAnotherCardName": "搜索另一个牌名",
       "deckEditorSections": "套牌编辑器区段",
@@ -1512,6 +1515,7 @@
       "noLocalHistoryForThisDeckYet": "这副套牌还没有本地历史记录。",
       "noCards": "没有牌",
       "saveName": "保存名称",
+      "clickToChangeTooltip": "点击以更改",
       "plainTextDecklist": "纯文本套牌列表",
       "loadFile": "加载文件",
       "lastImport": "上次导入",
@@ -1553,6 +1557,12 @@
       "example1SolRingVoc168": "示例：1 个溶胶环 (VOC) 168",
       "jeskaiBrewsTesting": "Jeskai、酿造、测试……",
       "renameFolder": "重命名文件夹",
+      "editFolder": "编辑文件夹",
+      "duplicateDeck": "复制套牌",
+      "duplicateDeckConfirmation": "要复制套牌“{{ name }}”吗？",
+      "duplicateDeckCopySuffix": "副本",
+      "duplicatingDeck": "正在复制套牌...",
+      "deckNameAlreadyExists": "已存在同名套牌。",
       "deleteFolder": "删除文件夹",
       "editDeck": "编辑套牌",
       "deleteDeck": "删除套牌",
@@ -1585,6 +1595,7 @@
         "nameDesc": "姓名（Z-A）"
       },
       "cosmetics": {
+        "sectionTitle": "外观装饰",
         "playmatOptions": "游戏垫选项",
         "playmatTiers": "游戏垫层数",
         "selectPlaymat": "选择游戏垫 {{ name }}",

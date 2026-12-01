@@ -1,0 +1,170 @@
+@mixin metadata-footer($padding: 2px 0) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 1.75rem;
+  gap: 0.55rem;
+  padding: $padding;
+}
+
+@mixin metadata-panel {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 1;
+  display: grid;
+  align-content: start;
+  row-gap: 2px;
+  box-sizing: border-box;
+  height: max-content;
+  padding: 0.25rem 0.75rem 0;
+  border-top: 1px solid rgb(var(--cz-primary-rgb) / 44%);
+  background: rgb(var(--cz-bg-rgb) / 94%);
+  backdrop-filter: blur(10px) saturate(1.1);
+  transition:
+    opacity 180ms ease,
+    transform 180ms ease,
+    filter 180ms ease;
+}
+
+@mixin metadata-topline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.15rem 0;
+  background: transparent;
+  transition:
+    opacity 180ms ease,
+    transform 180ms ease,
+    filter 180ms ease;
+}
+
+@mixin actions($actions-selector: '.deck-card-actions') {
+  #{$actions-selector} {
+    position: absolute;
+    right: calc(0.45rem + 10px);
+    bottom: 25px;
+    z-index: 4;
+    display: grid;
+    place-items: center;
+    flex: 0 0 auto;
+    opacity: 1;
+    pointer-events: auto;
+    transition:
+      opacity 160ms ease,
+      transform 160ms ease;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    #{$actions-selector} {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(0.2rem);
+    }
+
+    .deck-list-row:hover #{$actions-selector},
+    .deck-list-row:focus-within #{$actions-selector} {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0);
+    }
+  }
+
+  .deck-list-row--actions-top #{$actions-selector} {
+    top: 0.65rem;
+    right: 0.65rem;
+    bottom: auto;
+    opacity: 1;
+    pointer-events: auto;
+    transform: none;
+  }
+
+  .deck-list-row--actions-top #{$actions-selector} .deck-card-actions-menu {
+    top: calc(100% + 0.4rem);
+    bottom: auto;
+  }
+
+  .deck-card-actions-trigger {
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    border: 1px solid rgb(var(--cz-primary-rgb) / 26%);
+    border-radius: 0.65rem;
+    background: rgb(var(--cz-bg-rgb) / 80%);
+    color: var(--cz-text);
+    cursor: pointer;
+    transition:
+      border-color 160ms ease,
+      background-color 160ms ease,
+      color 160ms ease,
+      box-shadow 160ms ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .deck-card-actions-trigger lucide-icon {
+    display: grid;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    line-height: 0;
+  }
+
+  .deck-card-actions-trigger:hover,
+  .deck-card-actions-trigger:focus-visible,
+  .deck-card-actions-trigger:active,
+  .deck-card-actions-trigger[aria-expanded='true'] {
+    border-color: var(--cz-info);
+    background: var(--cz-info);
+    color: var(--cz-on-accent);
+    box-shadow: 0 0 0 2px rgb(var(--cz-info-rgb) / 22%);
+    outline: none;
+  }
+
+  .deck-card-actions-menu {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 0.4rem);
+    z-index: 5;
+    display: grid;
+    gap: 0.2rem;
+    min-width: 10.5rem;
+    padding: 0.35rem;
+    border: 1px solid rgb(var(--cz-primary-rgb) / 28%);
+    border-radius: 0.7rem;
+    background: rgb(var(--cz-bg-rgb) / 98%);
+    box-shadow: 0 0.65rem 1.6rem rgb(var(--cz-bg-rgb) / 55%);
+    backdrop-filter: blur(12px);
+  }
+
+  .deck-card-actions-menu button {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-height: 2.35rem;
+    padding: 0 0.65rem;
+    border: 0;
+    border-radius: 0.45rem;
+    background: transparent;
+    color: var(--cz-text);
+    cursor: pointer;
+    font: inherit;
+    text-align: left;
+  }
+
+  .deck-card-actions-menu button:hover,
+  .deck-card-actions-menu button:focus-visible {
+    background: rgb(var(--cz-primary-rgb) / 14%);
+    outline: none;
+  }
+
+  .deck-card-actions-menu button.danger {
+    color: var(--cz-danger);
+  }
+
+  .deck-card-actions-menu button.danger:hover,
+  .deck-card-actions-menu button.danger:focus-visible {
+    background: rgb(var(--cz-danger-rgb) / 13%);
+  }
+}

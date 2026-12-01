@@ -12,9 +12,10 @@ import { SUPPORTED_CARD_LANGUAGE_CODES, SupportedCardLanguageCode } from '../../
 import { LanguagePreferencesService } from '../../../core/localization/language-preferences.service';
 import { MissingDeckCard } from '../../../core/models/api-responses.model';
 import { Card, CardFace } from '../../../core/models/card.model';
-import { CommanderValidation, Deck, DeckCard, DeckEditorTokensResponse, DeckSection, DeckToken, UnresolvedDeckToken } from '../../../core/models/deck.model';
+import { CommanderValidation, Deck, DeckCard, DeckEditorTokensResponse, DeckSection, DeckToken, DeckVisibility, UnresolvedDeckToken } from '../../../core/models/deck.model';
 import { DeckBracketEstimate } from '../../../core/models/deck-analysis.model';
 import { NotFoundNavigationService } from '../../../core/routing/not-found-navigation.service';
+import { ImagePreloadQueueService } from '../../../shared/services/image-preload-queue.service';
 import { DeckCardImageCache } from './deck-card-image-cache.service';
 import { DeckHistoryEntry, DeckHistoryStore } from './deck-history.store';
 import { MissingCardsStore } from './missing-cards.store';
@@ -22,12 +23,15 @@ import { ClientCommanderValidationService } from '../services/client-commander-v
 import { DeckAnalysisService } from '../services/deck-analysis.service';
 import { DeckImportExportService, DecklistEntry } from '../services/deck-import-export.service';
 import { normalizedCardTypeLine, resolveCardTypeLine, resolvedDeckCardTypeLine } from '../utils/deck-card-type-line';
+import { balanceDeckCardColumns, deckCardGroupColumnWeight } from '../utils/deck-card-column-layout';
 import { deckEditorIdentifier } from '../utils/deck-route';
-import { bestCardFaceImage, bestCardImage } from '../../../shared/utils/card-image';
+import { bestCardArtImage, bestCardFaceImage, bestCardImage } from '../../../shared/utils/card-image';
 import { cardDisplayFace, hasAlternateCardFace } from '../../../shared/utils/card-faces';
+import { deckCommanders } from '../../../shared/utils/deck-commander';
 import {
   CardMenuState,
   CardPreviewState,
+  DeckCosmeticsUpdate,
   DeckCardColumn,
   DeckCardGroup,
   DeckEditorTab,
@@ -60,9 +64,8 @@ const GROUPS: Array<{ id: string; title: string; matcher: (entry: DeckCard) => b
     title: group.title,
     matcher: (entry: DeckCard) => hasMaindeckType(entry, group.type),
   })),
-  { id: 'sideboard', title: 'shared.text.sideboard', matcher: (entry) => entry.section === 'sideboard' },
 ];
-const NON_PLAYABLE_CARD_GROUP_IDS = new Set(['sideboard', 'maybeboard', 'considering']);
+const NON_PLAYABLE_CARD_GROUP_IDS = new Set(['sideboard', 'considering', 'tokens']);
 const DECK_TEXT_VIEW_TARGET_COLUMN_WEIGHT = 42;
 const DECK_TEXT_VIEW_MAX_COLUMNS = 2;
 const CARD_MENU_WIDTH = 300;
@@ -93,11 +96,16 @@ export class DeckEditorStore implements DeckAnalysisStore {
   private readonly clientValidation = inject(ClientCommanderValidationService);
   private readonly historyStore = inject(DeckHistoryStore);
   private readonly imageCache = inject(DeckCardImageCache);
+  private readonly imagePreloadQueue = inject(ImagePreloadQueueService);
   readonly missingStore = inject(MissingCardsStore);
 
   readonly deck = signal<Deck | null>(null);
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
+  readonly metadataActionError = signal<string | null>(null);
+  readonly deckMetadataUpdating = signal(false);
+  readonly deckCosmeticsUpdating = signal(false);
+  readonly maxDeckNameLength = 20;
   readonly missing = signal<string[]>([]);
   readonly missingSourceEntries = signal<MissingDeckCard[]>([]);
   readonly missingSearch = signal<MissingSearchResult | null>(null);
@@ -122,13 +130,12 @@ export class DeckEditorStore implements DeckAnalysisStore {
   readonly cardPreview = signal<CardPreviewState | null>(null);
   readonly hoverList = signal<HoverListState | null>(null);
   readonly cardMenu = signal<CardMenuState | null>(null);
-  readonly collapsedGroups = signal<Set<string>>(new Set());
+  readonly collapsedGroups = signal<Set<string>>(new Set(['sideboard', 'considering', 'tokens']));
   readonly flippedFaces = signal<Record<string, boolean>>({});
   readonly openingHand = signal<OpeningHandCard[]>([]);
   readonly mainCards = computed(() => this.cardsBySection('main'));
   readonly commanderCards = computed(() => this.cardsBySection('commander'));
   readonly sideboardCards = computed(() => sortSideboardCards(this.cardsBySection('sideboard')));
-  readonly consideringCards = computed(() => this.cardsBySection('maybeboard'));
   readonly playableCardCount = computed(() => (this.deck()?.cards ?? [])
     .filter((entry) => isPlayableDeckEntry(entry))
     .reduce((total, entry) => total + entry.quantity, 0));
@@ -217,6 +224,7 @@ export class DeckEditorStore implements DeckAnalysisStore {
   missingSearchQuery = '';
   private previewEnterTimeout: ReturnType<typeof setTimeout> | null = null;
   private lastPreviewPointer: PointerPosition | null = null;
+  private lastPreviewAnchor: HTMLElement | null = null;
   private bracketRequestId = 0;
 
   constructor() {
@@ -265,9 +273,12 @@ export class DeckEditorStore implements DeckAnalysisStore {
       this.missingSourceEntries.set([]);
       this.drawOpeningHand(response.deck);
       this.refreshHistory(response.deck.id);
-      void this.refreshTokens(response.deck.id);
-      void this.refreshBackendValidation(response.deck.id);
-      await this.refreshBracket(response.deck.id);
+      await Promise.all([
+        this.refreshTokens(response.deck.id),
+        this.refreshBackendValidation(response.deck.id),
+        this.refreshBracket(response.deck.id),
+        this.preloadInitialCommanderImages(response.deck),
+      ]);
       await this.redirectLegacyDeckId(identifier, response.deck);
     } catch (error) {
       if (error instanceof HttpErrorResponse && error.status === 404) {
@@ -318,6 +329,90 @@ export class DeckEditorStore implements DeckAnalysisStore {
       this.recordHistory(response.deck, 'Rename');
     } catch (error) {
       this.error.set(this.apiErrorMessage(error, 'Could not rename deck.'));
+    }
+  }
+
+  async updateDeckName(id: string, value: string): Promise<boolean> {
+    const name = value.trim();
+    this.metadataActionError.set(null);
+    if (this.deckMetadataUpdating() || !name || name.length > this.maxDeckNameLength) {
+      return false;
+    }
+
+    if (this.contentSafety.hasProhibitedContent(name)) {
+      this.contentSafety.showProhibitedContentModal();
+      return false;
+    }
+
+    return this.updateDeckMetadata(id, { name }, 'Rename');
+  }
+
+  async toggleDeckVisibility(id: string): Promise<boolean> {
+    this.metadataActionError.set(null);
+    if (this.deckMetadataUpdating()) {
+      return false;
+    }
+
+    const deck = this.deck();
+    if (!deck || deck.id !== id) {
+      return false;
+    }
+
+    const visibility: DeckVisibility = (deck.visibility ?? 'private') === 'public' ? 'private' : 'public';
+    return this.updateDeckMetadata(id, { visibility }, `Set visibility to ${visibility}`);
+  }
+
+  async updateDeckCosmetics(id: string, cosmetics: DeckCosmeticsUpdate): Promise<boolean> {
+    this.metadataActionError.set(null);
+    if (this.deckMetadataUpdating() || (!cosmetics.backgroundName && !cosmetics.sleevesName)) {
+      return false;
+    }
+
+    this.deckCosmeticsUpdating.set(true);
+    try {
+      return await this.updateDeckMetadata(id, cosmetics, 'Update deck cosmetics');
+    } finally {
+      this.deckCosmeticsUpdating.set(false);
+    }
+  }
+
+  private async updateDeckMetadata(
+    id: string,
+    payload: {
+      readonly name?: string;
+      readonly visibility?: DeckVisibility;
+      readonly backgroundName?: string;
+      readonly sleevesName?: string;
+    },
+    historySource: string,
+  ): Promise<boolean> {
+    const currentDeck = this.deck();
+    if (!currentDeck || currentDeck.id !== id || this.deckMetadataUpdating()) {
+      return false;
+    }
+
+    this.deckMetadataUpdating.set(true);
+    try {
+      const response = await firstValueFrom(this.decksApi.update(id, payload));
+      const responseDeck = response.deck;
+      const updatedDeck: Deck = {
+        ...responseDeck,
+        cards: Array.isArray(responseDeck.cards) && responseDeck.cards.length > 0
+          ? this.deckCardsOf(responseDeck)
+          : this.deckCardsOf(currentDeck),
+      };
+
+      this.deck.set(updatedDeck);
+      if (payload.name !== undefined) {
+        this.deckName = updatedDeck.name;
+      }
+      this.recordHistory(updatedDeck, historySource);
+      return true;
+    } catch (error) {
+      this.metadataActionError.set(this.apiErrorMessage(error, 'Could not update deck.'));
+      return false;
+    } finally {
+      this.deckMetadataUpdating.set(false);
     }
   }
 
@@ -822,7 +917,7 @@ export class DeckEditorStore implements DeckAnalysisStore {
     }
   }
 
-  showCardPreview(event: MouseEvent, card: Card): void {
+  showCardPreview(event: MouseEvent, card: Card, anchorElement?: HTMLElement): void {
     if (this.cardMenu()) {
       return;
     }
@@ -832,12 +927,13 @@ export class DeckEditorStore implements DeckAnalysisStore {
     }
 
     this.lastPreviewPointer = { x: event.clientX, y: event.clientY };
+    this.lastPreviewAnchor = anchorElement ?? null;
     this.previewEnterTimeout = setTimeout(() => {
       if (this.cardMenu()) {
         return;
       }
 
-      this.updatePreviewPosition(this.lastPreviewPointer ?? { x: event.clientX, y: event.clientY }, card, this.displayCardImageUrl(card));
+      this.updateActivePreviewPosition(card, this.displayCardImageUrl(card));
       void this.resolvePreviewImage(card);
       this.previewEnterTimeout = null;
     }, 180);
@@ -849,12 +945,17 @@ export class DeckEditorStore implements DeckAnalysisStore {
       return;
     }
 
-    this.lastPreviewPointer = { x: event.clientX, y: event.clientY };
     const preview = this.cardPreview();
     if (!preview) {
       return;
     }
 
+    if (this.lastPreviewAnchor) {
+      this.updateActivePreviewPosition(preview.card, preview.imageUrl);
+      return;
+    }
+
+    this.lastPreviewPointer = { x: event.clientX, y: event.clientY };
     this.updatePreviewPosition(this.lastPreviewPointer, preview.card, preview.imageUrl);
   }
 
@@ -864,6 +965,7 @@ export class DeckEditorStore implements DeckAnalysisStore {
       this.previewEnterTimeout = null;
     }
     this.lastPreviewPointer = null;
+    this.lastPreviewAnchor = null;
     this.cardPreview.set(null);
   }
 
@@ -910,7 +1012,7 @@ export class DeckEditorStore implements DeckAnalysisStore {
 
     if (options.updatePreview ?? true) {
       this.lastPreviewPointer = { x: event.clientX, y: event.clientY };
-      this.updatePreviewPosition(this.lastPreviewPointer, card, this.displayCardImageUrl(card));
+      this.updateActivePreviewPosition(card, this.displayCardImageUrl(card));
       void this.resolvePreviewImage(card);
     }
   }
@@ -985,8 +1087,7 @@ export class DeckEditorStore implements DeckAnalysisStore {
   }
 
   private buildCardGroups(): DeckCardGroup[] {
-    const cards = [...(this.deck()?.cards ?? [])]
-      .filter((entry) => entry.section !== 'maybeboard');
+    const cards = [...(this.deck()?.cards ?? [])];
     const groups: DeckCardGroup[] = [];
     const assigned = new Set<string>();
     const assignedMdfcLandQuantity = () => cards
@@ -995,7 +1096,7 @@ export class DeckEditorStore implements DeckAnalysisStore {
 
     for (const group of GROUPS) {
       const items = cards.filter((entry) => !assigned.has(entry.id) && group.matcher(entry));
-      const groupCards = group.id === 'sideboard' ? sortSideboardCards(items) : sortCardsWithinSection(items);
+      const groupCards = sortCardsWithinSection(items);
       if (items.length === 0 && group.id !== 'commander') {
         continue;
       }
@@ -1005,9 +1106,38 @@ export class DeckEditorStore implements DeckAnalysisStore {
       groups.push(this.toCardGroup(group.id, group.title, groupCards, mdfcLandQuantity));
     }
 
-    const remaining = cards.filter((entry) => !assigned.has(entry.id));
+    const remaining = cards.filter((entry) => (
+      !assigned.has(entry.id)
+      && entry.section !== 'sideboard'
+      && entry.section !== 'maybeboard'
+    ));
     if (remaining.length > 0) {
       groups.push(this.toCardGroup('other', 'community.deckViewer.groups.other', sortCardsWithinSection(remaining)));
+    }
+
+    const sideboard = cards.filter((entry) => !assigned.has(entry.id) && entry.section === 'sideboard');
+    if (sideboard.length > 0) {
+      sideboard.forEach((entry) => assigned.add(entry.id));
+      groups.push(this.toCardGroup('sideboard', 'shared.text.sideboard', sortSideboardCards(sideboard)));
+    }
+
+    const considering = cards.filter((entry) => !assigned.has(entry.id) && entry.section === 'maybeboard');
+    if (considering.length > 0) {
+      considering.forEach((entry) => assigned.add(entry.id));
+      groups.push(this.toCardGroup('considering', 'shared.text.considering', sortCardsWithinSection(considering)));
+    }
+
+    const tokens = this.tokens();
+    const unresolvedTokens = this.unresolvedTokens();
+    if (tokens.length > 0 || unresolvedTokens.length > 0) {
+      groups.push({
+        id: 'tokens',
+        title: this.translateText('deckBuilder.deckEditor.derivedTokens'),
+        cards: [],
+        quantity: tokens.length,
+        tokens,
+        unresolvedTokens,
+      });
     }
 
     return groups;
@@ -1042,70 +1172,14 @@ export class DeckEditorStore implements DeckAnalysisStore {
       return [];
     }
 
-    const totalWeight = groups.reduce((total, group) => total + this.cardGroupColumnWeight(group), 0);
+    const totalWeight = groups.reduce((total, group) => total + deckCardGroupColumnWeight(group), 0);
     const columnCount = Math.min(
       DECK_TEXT_VIEW_MAX_COLUMNS,
       Math.max(1, Math.ceil(totalWeight / DECK_TEXT_VIEW_TARGET_COLUMN_WEIGHT)),
       groups.length,
     );
 
-    return this.orderedBalancedColumnGroups(groups, columnCount)
-      .map((column) => ({
-        id: column.map((item) => item.id).join('-'),
-        groups: column,
-      }));
-  }
-
-  private orderedBalancedColumnGroups(groups: DeckCardGroup[], columnCount: number): DeckCardGroup[][] {
-    if (columnCount <= 1 || groups.length <= 1) {
-      return [groups];
-    }
-
-    let bestColumns: DeckCardGroup[][] = [groups];
-    let bestScore = Number.POSITIVE_INFINITY;
-    let bestMaxWeight = Number.POSITIVE_INFINITY;
-
-    const visit = (startIndex: number, remainingColumns: number, currentColumns: DeckCardGroup[][]): void => {
-      if (remainingColumns === 1) {
-        const candidate = [...currentColumns, groups.slice(startIndex)];
-        const weights = candidate.map((column) => this.cardColumnWeight(column));
-        const maxWeight = Math.max(...weights);
-        const score = maxWeight - Math.min(...weights);
-
-        if (score < bestScore || (score === bestScore && maxWeight < bestMaxWeight)) {
-          bestColumns = candidate;
-          bestScore = score;
-          bestMaxWeight = maxWeight;
-        }
-        return;
-      }
-
-      const maxEndIndex = groups.length - remainingColumns + 1;
-      for (let endIndex = startIndex + 1; endIndex <= maxEndIndex; endIndex += 1) {
-        visit(endIndex, remainingColumns - 1, [...currentColumns, groups.slice(startIndex, endIndex)]);
-      }
-    };
-
-    visit(0, columnCount, []);
-
-    return bestColumns;
-  }
-
-  private cardColumnWeight(groups: DeckCardGroup[]): number {
-    return groups.reduce((total, group) => total + this.cardGroupColumnWeight(group), 0);
-  }
-
-  private cardGroupColumnWeight(group: DeckCardGroup): number {
-    const headerWeight = 2;
-    if (this.isGroupCollapsed(group.id)) {
-      return headerWeight;
-    }
-
-    if (group.id === 'commander') {
-      return headerWeight + Math.max(8, group.cards.length * 8);
-    }
-
-    return headerWeight + group.cards.reduce((total, entry) => total + Math.max(1, entry.quantity), 0);
+    return balanceDeckCardColumns(groups, columnCount);
   }
 
   private cardManaValue(card: Card): number {
@@ -1242,6 +1316,17 @@ export class DeckEditorStore implements DeckAnalysisStore {
       this.tokens.set([]);
       this.unresolvedTokens.set([]);
     }
+  }
+
+  private async preloadInitialCommanderImages(deck: Deck): Promise<void> {
+    const commanderImageUrls = await Promise.all(deckCommanders(deck).map(async (commander) => [
+      await this.imageCache.resolve(commander),
+      bestCardArtImage(commander),
+    ]));
+
+    await Promise.all(commanderImageUrls.flat().map((imageUrl) => (
+      this.imagePreloadQueue.preload(imageUrl, 'critical')
+    )));
   }
 
   private resolveEditorTokens(response: DeckEditorTokensResponse): DeckToken[] {
@@ -1585,18 +1670,49 @@ export class DeckEditorStore implements DeckAnalysisStore {
     this.cardPreview.set({ card, imageUrl, top, left });
   }
 
+  private updateActivePreviewPosition(card: Card, imageUrl: string | null): void {
+    const anchor = this.lastPreviewAnchor;
+    if (anchor?.isConnected) {
+      this.updatePreviewPositionBesideRow(anchor, card, imageUrl);
+      return;
+    }
+
+    this.lastPreviewAnchor = null;
+    if (this.lastPreviewPointer) {
+      this.updatePreviewPosition(this.lastPreviewPointer, card, imageUrl);
+    }
+  }
+
+  private updatePreviewPositionBesideRow(anchor: HTMLElement, card: Card, imageUrl: string | null): void {
+    const bounds = anchor.getBoundingClientRect();
+    const margin = 12;
+    const gap = 12;
+    const isBattle = (this.displayCardTypeLine(card) ?? '').toLowerCase().includes('battle');
+    const maxWidth = isBattle ? 384 : 280;
+    const width = Math.min(maxWidth, Math.max(0, window.innerWidth - margin * 2));
+    const height = isBattle ? width * (488 / 680) : width * (680 / 488);
+    const rightPosition = bounds.right + gap;
+    const left = rightPosition + width <= window.innerWidth - margin
+      ? rightPosition
+      : Math.max(margin, bounds.left - width - gap);
+    const maxTop = Math.max(margin, window.innerHeight - height - margin);
+    const top = Math.min(Math.max(margin, bounds.top), maxTop);
+
+    this.cardPreview.set({ card, imageUrl, top, left });
+  }
+
   private async resolvePreviewImage(card: Card): Promise<void> {
     const faceImage = bestCardFaceImage(this.displayCardFace(card));
     if (faceImage !== null) {
-      if (this.cardPreview()?.card.scryfallId === card.scryfallId && this.lastPreviewPointer) {
-        this.updatePreviewPosition(this.lastPreviewPointer, card, faceImage);
+      if (this.cardPreview()?.card.scryfallId === card.scryfallId) {
+        this.updateActivePreviewPosition(card, faceImage);
       }
       return;
     }
 
     const imageUrl = await this.imageCache.resolve(card);
-    if (this.cardPreview()?.card.scryfallId === card.scryfallId && this.lastPreviewPointer) {
-      this.updatePreviewPosition(this.lastPreviewPointer, card, imageUrl);
+    if (this.cardPreview()?.card.scryfallId === card.scryfallId) {
+      this.updateActivePreviewPosition(card, imageUrl);
     }
   }
 
@@ -1687,7 +1803,7 @@ function hasType(entry: DeckCard, type: string): boolean {
 }
 
 function hasMaindeckType(entry: DeckCard, type: string): boolean {
-  return entry.section !== 'sideboard' && hasType(entry, type);
+  return entry.section === 'main' && hasType(entry, type);
 }
 
 function sortCardsWithinSection(cards: DeckCard[]): DeckCard[] {

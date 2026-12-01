@@ -251,6 +251,7 @@
       "availablePercentage": "{{ percent }}% beschikbaar",
       "symbolsInCosts": "{{ count }} symbolen in kosten",
       "colorNeedsPercentage": "{{ percent }}% van de kleurbehoefte",
+      "deckCountSingular": "{{ count }} deck",
       "deckCount": "{{ count }} decks",
       "playerCount": "{{ count }} spelers",
       "fixed": "Vast",
@@ -1484,6 +1485,8 @@
       "unknownType": "Onbekend type"
     },
     "deckEditor": {
+      "changeMade": "Wijziging uitgevoerd",
+      "viewMode": "Weergavemodus:",
       "addCardsByName": "Voeg kaarten op naam toe",
       "searchAnotherCardName": "Zoek een andere kaartnaam",
       "deckEditorSections": "Deckeditor-secties",
@@ -1512,6 +1515,7 @@
       "noLocalHistoryForThisDeckYet": "Nog geen lokale geschiedenis voor dit deck.",
       "noCards": "Geen kaarten",
       "saveName": "Naam opslaan",
+      "clickToChangeTooltip": "Klik om te wijzigen",
       "plainTextDecklist": "Deklijst met platte tekst",
       "loadFile": "Bestand laden",
       "lastImport": "Laatste import",
@@ -1553,6 +1557,12 @@
       "example1SolRingVoc168": "Voorbeeld: 1 Sol Ring (VOC) 168",
       "jeskaiBrewsTesting": "Jeskai, Brews, testen...",
       "renameFolder": "Hernoem map",
+      "editFolder": "Map bewerken",
+      "duplicateDeck": "Deck dupliceren",
+      "duplicateDeckConfirmation": "Wil je het deck {{ name }} dupliceren?",
+      "duplicateDeckCopySuffix": "kopie",
+      "duplicatingDeck": "Deck wordt gedupliceerd...",
+      "deckNameAlreadyExists": "Er bestaat al een deck met deze naam.",
       "deleteFolder": "Map verwijderen",
       "editDeck": "Deck bewerken",
       "deleteDeck": "Deck verwijderen",
@@ -1585,6 +1595,7 @@
         "nameDesc": "Naam (Z-A)"
       },
       "cosmetics": {
+        "sectionTitle": "Cosmetica",
         "playmatOptions": "Speelmat opties",
         "playmatTiers": "Speelmat-lagen",
         "selectPlaymat": "Selecteer speelmat {{ name }}",

@@ -251,6 +251,7 @@
       "availablePercentage": "{{ percent }}% available",
       "symbolsInCosts": "{{ count }} symbols in costs",
       "colorNeedsPercentage": "{{ percent }}% of color needs",
+      "deckCountSingular": "{{ count }} deck",
       "deckCount": "{{ count }} decks",
       "playerCount": "{{ count }} players",
       "fixed": "Fixed",
@@ -1484,6 +1485,8 @@
       "unknownType": "Tipo sconosciuto"
     },
     "deckEditor": {
+      "changeMade": "Modifica effettuata",
+      "viewMode": "Modalità di visualizzazione:",
       "addCardsByName": "Aggiungi le carte per nome",
       "searchAnotherCardName": "Cerca il nome di un'altra carta",
       "deckEditorSections": "Sezioni dell'editor del mazzo",
@@ -1512,6 +1515,7 @@
       "noLocalHistoryForThisDeckYet": "Nessuna cronologia locale ancora per questo mazzo.",
       "noCards": "Nessuna carta",
       "saveName": "Salva nome",
+      "clickToChangeTooltip": "Fai clic per modificare",
       "plainTextDecklist": "Elenco dei mazzi in testo semplice",
       "loadFile": "Carica file",
       "lastImport": "Ultima importazione",
@@ -1553,6 +1557,12 @@
       "example1SolRingVoc168": "Esempio: 1 Sol Ring (VOC) 168",
       "jeskaiBrewsTesting": "Jeskai, birre, test...",
       "renameFolder": "Rinomina cartella",
+      "editFolder": "Modifica cartella",
+      "duplicateDeck": "Duplica il mazzo",
+      "duplicateDeckConfirmation": "Vuoi duplicare il mazzo {{ name }}?",
+      "duplicateDeckCopySuffix": "copia",
+      "duplicatingDeck": "Duplicazione del mazzo...",
+      "deckNameAlreadyExists": "Esiste già un mazzo con questo nome.",
       "deleteFolder": "Elimina cartella",
       "editDeck": "Modifica mazzo",
       "deleteDeck": "Elimina mazzo",
@@ -1585,6 +1595,7 @@
         "nameDesc": "Nome (Z-A)"
       },
       "cosmetics": {
+        "sectionTitle": "Cosmetici",
         "playmatOptions": "Opzioni del tappetino da gioco",
         "playmatTiers": "Livelli di tappetino da gioco",
         "selectPlaymat": "Seleziona il tappetino da gioco {{name}}",

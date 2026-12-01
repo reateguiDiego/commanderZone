@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RuntimeTranslatePipe } from '../../../core/localization/runtime-translate.pipe';
 
 @Component({
@@ -8,4 +8,6 @@ import { RuntimeTranslatePipe } from '../../../core/localization/runtime-transla
   styleUrl: './global-loader.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class GlobalLoaderComponent {}
+export class GlobalLoaderComponent {
+  readonly mode = input<'overlay' | 'contained'>('overlay');
+}

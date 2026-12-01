@@ -1,8 +1,8 @@
 <div class="spoiler-sections" [class.spoiler-sections--full]="full()">
-  @for (group of store.cardGroups(); track group.id) {
+  @for (group of displayCardGroups(); track group.id) {
     <section
       class="spoiler-section"
-      [class.spoiler-section--full]="full() || group.cards.length > 3"
+      [class.spoiler-section--full]="full() || group.cards.length > 3 || (group.tokens?.length ?? 0) > 3"
     >
       <div class="spoiler-section-header">
         <button
@@ -16,6 +16,9 @@
             size="16"
           />
           <span class="spoiler-section-title">
+            @if (sectionIcon(group.id); as icon) {
+              <lucide-icon class="spoiler-section-type-icon" [name]="icon" size="16" aria-hidden="true" />
+            }
             @if (group.titleManaSymbols?.length) {
               <app-mana-symbols
                 class="spoiler-section-title-symbols"
@@ -24,7 +27,14 @@
                 size="small"
               />
             }
-            {{ group.title }} <span class="group-count">({{ group.quantity }})</span>
+            @if (group.id === 'cosmetics') {
+              {{ group.title | runtimeTranslate }}
+            } @else {
+              {{ group.title }}
+            }
+            @if (group.id !== 'cosmetics') {
+              <span class="group-count">({{ group.quantity }})</span>
+            }
             @if (group.id === 'commander' && store.deckColorIdentitySymbols().length > 0) {
               <app-mana-symbols
                 class="commander-colors"
@@ -50,12 +60,80 @@
         }
       </div>
 
-      <div class="spoiler-section-body" [class.collapsed]="store.isGroupCollapsed(group.id)">
+      <div
+        class="spoiler-section-body"
+        [class.collapsed]="store.isGroupCollapsed(group.id)"
+        [attr.inert]="store.isGroupCollapsed(group.id) ? '' : null"
+      >
         <div class="spoiler-section-body-inner">
-          @if (group.id === 'commander' && group.cards.length === 0) {
+          @if (group.id === 'cosmetics' && cosmetics(); as cosmeticsState) {
+            <app-deck-cosmetics-section
+              [interactive]="interactive()"
+              [backgroundName]="cosmeticsState.backgroundName"
+              [sleevesName]="cosmeticsState.sleevesName"
+              [saving]="cosmeticsState.saving"
+              (selectionRequested)="cosmeticsSelectionRequested.emit($event)"
+            />
+          } @else if (group.id === 'commander' && group.cards.length === 0) {
             <p class="notice warning compact-notice">
               {{ 'deckBuilder.deckEditor.noCommanderAssignedYet' | runtimeTranslate }}
             </p>
+          } @else if (group.id === 'tokens') {
+            @if (group.tokens?.length) {
+              <div class="spoiler-card-grid">
+                @for (entry of group.tokens ?? []; track tokenEntryId(entry)) {
+                  <article
+                    #spoilerCard
+                    class="spoiler-card spoiler-card--token"
+                    [attr.data-card-entry-id]="tokenEntryId(entry)"
+                  >
+                    <div
+                      class="spoiler-image-frame"
+                      [class.spoiler-image-frame--battle]="isBattleVisibleFace(entry.token)"
+                    >
+                      @if (store.displayCardImageUrl(entry.token); as imageUrl) {
+                        <img
+                          [src]="imageUrl"
+                          [alt]="store.displayCardName(entry.token)"
+                          [class.card-image--battle]="isBattleVisibleFace(entry.token)"
+                          [loading]="imageLoading(tokenEntryId(entry))"
+                          decoding="async"
+                        />
+                      } @else {
+                        <div
+                          class="spoiler-card-fallback"
+                          [class.spoiler-card-fallback--battle]="isBattleVisibleFace(entry.token)"
+                        >
+                          <strong>{{ store.displayCardName(entry.token) }}</strong>
+                        </div>
+                      }
+                    </div>
+                    <strong class="spoiler-card-name">{{ spoilerCardName(entry.token) }}</strong>
+                    <small class="spoiler-card-source">
+                      {{
+                        'deckBuilder.deckEditor.fromSourceCard'
+                          | runtimeTranslate: { name: entry.sourceCard.name }
+                      }}
+                    </small>
+                  </article>
+                }
+              </div>
+            } @else {
+              <p class="notice compact-notice">
+                {{ 'deckBuilder.deckEditor.noResolvedTokensForThisDeck' | runtimeTranslate }}
+              </p>
+            }
+
+            @if (group.unresolvedTokens?.length) {
+              <div class="notice warning compact-notice">
+                <strong>{{ 'deckBuilder.deckEditor.unresolvedTokens' | runtimeTranslate }}</strong>
+                <ul>
+                  @for (entry of group.unresolvedTokens ?? []; track entry.token.scryfallId) {
+                    <li>{{ entry.token.name }}</li>
+                  }
+                </ul>
+              </div>
+            }
           } @else if (group.cards.length === 0) {
             <p class="spoiler-section-empty">
               {{ 'deckBuilder.cards.cardSearch.noCardsFound' | runtimeTranslate }}

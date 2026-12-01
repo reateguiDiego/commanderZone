@@ -1,5 +1,5 @@
-<div class="deck-card-groups">
-  @for (column of store.cardColumns(); track column.id) {
+<div class="deck-card-groups" [style.--deck-card-column-count]="layoutColumnCount()">
+  @for (column of cardColumns(); track column.id) {
     <div class="deck-card-column">
       @for (group of column.groups; track group.id) {
         <section class="deck-card-group">
@@ -7,9 +7,18 @@
             <lucide-icon [name]="store.isGroupCollapsed(group.id) ? 'chevron-right' : 'chevron-down'" size="16" />
             @if (groupTypeIcon(group.id); as typeIcon) {
               <i class="deck-group-type-icon" [appMtgIcon]="typeIcon" aria-hidden="true"></i>
+            } @else if (groupLucideIcon(group.id); as sectionIcon) {
+              <lucide-icon class="deck-group-type-icon" [name]="sectionIcon" size="16" aria-hidden="true" />
             }
             <span class="deck-group-title">
-              {{ group.title }} <span class="group-count">({{ group.quantity }})</span>
+              @if (group.id === 'cosmetics') {
+                {{ group.title | runtimeTranslate }}
+              } @else {
+                {{ group.title }}
+              }
+              @if (group.id !== 'cosmetics') {
+                <span class="group-count">({{ group.quantity }})</span>
+              }
               @if (group.id === 'commander' && store.deckColorIdentitySymbols().length > 0) {
                 <app-mana-symbols
                   class="commander-colors"
@@ -22,63 +31,138 @@
               }
             </span>
           </button>
-          <div class="deck-group-body" [class.collapsed]="store.isGroupCollapsed(group.id)">
+          <div
+            class="deck-group-body"
+            [class.collapsed]="store.isGroupCollapsed(group.id)"
+            [attr.inert]="store.isGroupCollapsed(group.id) ? '' : null"
+          >
             <div class="deck-group-body-inner">
-              <div class="deck-card-list">
-                @if (group.id === 'commander' && group.cards.length === 0) {
-                  <p class="notice warning compact-notice">{{ 'deckBuilder.deckEditor.noCommanderAssignedYet' | runtimeTranslate }}</p>
-                } @else if (group.id === 'commander') {
-                  <app-deck-commander-showcase [entries]="group.cards" [interactive]="interactive()" />
-                } @else {
-                  @for (entry of group.cards; track entry.id) {
+              @if (group.id === 'cosmetics' && cosmetics(); as cosmeticsState) {
+                <app-deck-cosmetics-section
+                  [interactive]="interactive()"
+                  [backgroundName]="cosmeticsState.backgroundName"
+                  [sleevesName]="cosmeticsState.sleevesName"
+                  [saving]="cosmeticsState.saving"
+                  (selectionRequested)="cosmeticsSelectionRequested.emit($event)"
+                />
+              } @else if (group.id === 'tokens') {
+                <div class="deck-card-list">
+                  @for (entry of group.tokens ?? []; track entry.sourceCard.scryfallId + entry.token.scryfallId) {
                     <div
-                      class="deck-card-row"
-                      [class.deck-card-row--menu-open]="isRowMenuOpen(entry.id)"
-                      (mouseenter)="showCardPreview($event, entry.card)"
+                      class="deck-card-row deck-card-row--token"
+                      (mouseenter)="showCardPreview($event, entry.token)"
                       (mousemove)="store.moveCardPreview($event)"
                       (mouseleave)="hideCardPreview()"
                       (pointerleave)="hideCardPreview()"
-                      (click)="cardClickEnabled() ? store.toggleCardMenu($event, entry) : null"
                     >
                       <span class="deck-card-primary">
                         <strong class="deck-card-name">
-                          <span class="deck-card-name-text" [attr.title]="displayRowName(entry.card)">
-                            {{ entry.quantity }} - {{ displayRowName(entry.card) }}
+                          <span class="deck-card-name-text">
+                            {{ entry.token.name }}
                           </span>
-                          @if (entry.card.isGameChanger) {
-                            <app-game-changer-icon />
-                          }
-                          @if (store.hasAlternateFace(entry.card)) {
-                            <button
-                              class="face-toggle-button"
-                              type="button"
-                              (pointerdown)="stopFaceTogglePointer($event)"
-                              (contextmenu)="stopFaceToggleContextMenu($event)"
-                              (click)="toggleCardFace($event, entry.card)"
-                            >
-                              <lucide-icon name="rotate-cw" size="13" />
-                            </button>
-                          }
-                          @if (store.isCardInvalidForDeck(entry.card)) {
-                            <lucide-icon class="warning-mark" name="triangle-alert" size="14" [attr.title]="store.invalidCardMessage(entry.card)" />
-                          }
                         </strong>
                       </span>
-                      <small class="deck-card-secondary">
-                        {{ displayRowTypeLine(entry.card) || ('deckBuilder.deckCardTextView.unknownType' | runtimeTranslate) }}
-                      </small>
-                      <span class="deck-card-cost">
-                        @if (shouldShowRowManaCost(entry.card)) {
-                          <app-mana-symbols [value]="displayRowManaCost(entry.card)" fallback="-" />
-                        }
-                      </span>
+                      <small class="deck-card-secondary">{{
+                        'deckBuilder.deckEditor.fromSourceCard'
+                          | runtimeTranslate: { name: entry.sourceCard.name }
+                      }}</small>
+                      <span class="deck-card-cost"></span>
                     </div>
-                    @if (interactive() && store.cardMenu()?.entryId === entry.id) {
-                      <app-deck-card-menu [entry]="entry" />
+                  } @empty {
+                    <p class="notice compact-notice">
+                      {{ 'deckBuilder.deckEditor.noResolvedTokensForThisDeck' | runtimeTranslate }}
+                    </p>
+                  }
+
+                  @if (group.unresolvedTokens?.length) {
+                    <div class="notice warning compact-notice">
+                      <strong>{{ 'deckBuilder.deckEditor.unresolvedTokens' | runtimeTranslate }}</strong>
+                      <ul>
+                        @for (entry of group.unresolvedTokens ?? []; track entry.token.scryfallId) {
+                          <li>{{ entry.token.name }}</li>
+                        }
+                      </ul>
+                    </div>
+                  }
+                </div>
+              } @else {
+                <div class="deck-card-list">
+                  @if (group.id === 'commander' && group.cards.length === 0) {
+                    <p class="notice warning compact-notice">{{ 'deckBuilder.deckEditor.noCommanderAssignedYet' | runtimeTranslate }}</p>
+                  } @else if (group.id === 'commander') {
+                    <app-deck-commander-showcase [entries]="group.cards" [interactive]="interactive()" />
+                  } @else {
+                    @for (entry of group.cards; track entry.id) {
+                      <div
+                        class="deck-card-row deck-card-row--change-aware"
+                        [attr.data-deck-entry-id]="entry.id"
+                        [class.deck-card-row--with-type]="showsCardTypeLine(group.id)"
+                        [class.deck-card-row--menu-open]="isRowMenuOpen(entry.id)"
+                        [class.deck-card-row--preview-open]="isPreviewingRow(entry.id, entry.card)"
+                        [class.deck-card-row--pressed]="pressedRowEntryId() === entry.id"
+                        [class.deck-card-row--recently-updated]="recentlyUpdatedEntryIds().has(entry.id)"
+                        (pointerdown)="beginRowPress($event, entry.id)"
+                        (pointercancel)="cancelRowPress()"
+                        (mouseenter)="showCardPreview($event, entry.card, entry.id)"
+                        (mousemove)="store.moveCardPreview($event)"
+                        (mouseleave)="hideCardPreview()"
+                        (pointerleave)="hideCardPreview()"
+                        (click)="onCardRowClick($event, entry)"
+                      >
+                        <span
+                          class="deck-card-change-eyebrow"
+                          [attr.aria-hidden]="!recentlyUpdatedEntryIds().has(entry.id)"
+                        >
+                          @if (recentlyUpdatedEntryIds().has(entry.id)) {
+                            <span class="deck-card-change-badge">
+                              <lucide-icon name="repeat" size="12" aria-hidden="true" />
+                              <span>{{ 'deckBuilder.deckEditor.changeMade' | runtimeTranslate }}</span>
+                            </span>
+                            <span class="deck-card-change-rule" aria-hidden="true"></span>
+                          }
+                        </span>
+                        <span class="deck-card-primary">
+                          <strong class="deck-card-name">
+                            <span class="deck-card-name-text">
+                              {{ entry.quantity }} - {{ displayRowName(entry.card) }}
+                            </span>
+                            @if (entry.card.isGameChanger) {
+                              <app-game-changer-icon />
+                            }
+                            @if (store.hasAlternateFace(entry.card)) {
+                              <button
+                                class="face-toggle-button"
+                                type="button"
+                                (pointerdown)="stopFaceTogglePointer($event)"
+                                (contextmenu)="stopFaceToggleContextMenu($event)"
+                                (click)="toggleCardFace($event, entry.card)"
+                              >
+                                <lucide-icon name="rotate-cw" size="13" />
+                              </button>
+                            }
+                            @if (store.isCardInvalidForDeck(entry.card)) {
+                              <lucide-icon class="warning-mark" name="triangle-alert" size="14" [attr.title]="store.invalidCardMessage(entry.card)" />
+                            }
+                          </strong>
+                        </span>
+                        @if (showsCardTypeLine(group.id)) {
+                          <small class="deck-card-secondary">
+                            {{ displayRowTypeLine(entry.card) || ('deckBuilder.deckCardTextView.unknownType' | runtimeTranslate) }}
+                          </small>
+                        }
+                        <span class="deck-card-cost">
+                          @if (shouldShowRowManaCost(entry.card)) {
+                            <app-mana-symbols [value]="displayRowManaCost(entry.card)" fallback="-" />
+                          }
+                        </span>
+                      </div>
+                      @if (interactive() && store.cardMenu()?.entryId === entry.id) {
+                        <app-deck-card-menu [entry]="entry" />
+                      }
                     }
                   }
-                }
-              </div>
+                </div>
+              }
             </div>
           </div>
         </section>

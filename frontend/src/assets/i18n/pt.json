@@ -251,6 +251,7 @@
       "availablePercentage": "{{ percent }}% available",
       "symbolsInCosts": "{{ count }} symbols in costs",
       "colorNeedsPercentage": "{{ percent }}% of color needs",
+      "deckCountSingular": "{{ count }} deck",
       "deckCount": "{{ count }} decks",
       "playerCount": "{{ count }} players",
       "fixed": "Fixed",
@@ -1484,6 +1485,8 @@
       "unknownType": "Tipo desconhecido"
     },
     "deckEditor": {
+      "changeMade": "Alteração realizada",
+      "viewMode": "Modo de visualização:",
       "addCardsByName": "Adicionar cartas por nome",
       "searchAnotherCardName": "Pesquisar outro nome de carta",
       "deckEditorSections": "Seções do editor de deck",
@@ -1512,6 +1515,7 @@
       "noLocalHistoryForThisDeckYet": "Ainda não há histórico local para este deck.",
       "noCards": "Sem cartas",
       "saveName": "Salvar nome",
+      "clickToChangeTooltip": "Clique para alterar",
       "plainTextDecklist": "Lista de deck em texto simples",
       "loadFile": "Carregar arquivo",
       "lastImport": "Última importação",
@@ -1553,6 +1557,12 @@
       "example1SolRingVoc168": "Exemplo: 1 Sol Ring (VOC) 168",
       "jeskaiBrewsTesting": "Jeskai, cervejas, testes...",
       "renameFolder": "Renomear pasta",
+      "editFolder": "Editar pasta",
+      "duplicateDeck": "Duplicar deck",
+      "duplicateDeckConfirmation": "Queres duplicar o deck {{ name }}?",
+      "duplicateDeckCopySuffix": "cópia",
+      "duplicatingDeck": "A duplicar o deck...",
+      "deckNameAlreadyExists": "Já existe um deck com este nome.",
       "deleteFolder": "Excluir pasta",
       "editDeck": "Editar deck",
       "deleteDeck": "Excluir deck",
@@ -1585,6 +1595,7 @@
         "nameDesc": "Nome (Z-A)"
       },
       "cosmetics": {
+        "sectionTitle": "Cosméticos",
         "playmatOptions": "Opções de tapete de partida",
         "playmatTiers": "Camadas de tapete",
         "selectPlaymat": "Selecione o tapete de partida {{ name }}",

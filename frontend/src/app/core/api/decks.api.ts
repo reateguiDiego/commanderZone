@@ -69,6 +69,14 @@ export interface OwnedDeckSummary {
   manaColorStats: { color: 'W' | 'U' | 'B' | 'R' | 'G' | 'C'; percentage: number }[];
 }
 
+export interface DuplicateDeckPayload {
+  name: string;
+  folderId: string | null;
+  visibility: DeckVisibility;
+  backgroundName: string;
+  sleevesName: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class DecksApi {
   private readonly http = inject(HttpClient);
@@ -112,6 +120,11 @@ export class DecksApi {
   ): Observable<DeckResponse> {
     this.analysisRequests.clear();
     return this.http.post<DeckResponse>(`${API_BASE_URL}/decks`, { name, folderId, visibility, format, ...visuals });
+  }
+
+  duplicate(id: string, payload: DuplicateDeckPayload): Observable<DeckResponse> {
+    this.analysisRequests.clear();
+    return this.http.post<DeckResponse>(`${API_BASE_URL}/decks/${id}/duplicate`, payload);
   }
 
   quickBuild(payload: { name: string; folderId?: string | null; visibility?: DeckVisibility; format?: DeckFormat['id']; cards?: DeckCardMutationPayload[] }): Observable<DeckImportResponse> {

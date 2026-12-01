@@ -251,6 +251,7 @@
       "availablePercentage": "{{ percent }}% available",
       "symbolsInCosts": "{{ count }} symbols in costs",
       "colorNeedsPercentage": "{{ percent }}% of color needs",
+      "deckCountSingular": "{{ count }} deck",
       "deckCount": "{{ count }} decks",
       "playerCount": "{{ count }} players",
       "fixed": "Fixed",
@@ -1484,6 +1485,8 @@
       "unknownType": "Type inconnu"
     },
     "deckEditor": {
+      "changeMade": "Modification effectuée",
+      "viewMode": "Mode d’affichage :",
       "addCardsByName": "Ajouter des cartes par nom",
       "searchAnotherCardName": "Rechercher un autre nom de carte",
       "deckEditorSections": "Sections de l’éditeur de deck",
@@ -1512,6 +1515,7 @@
       "noLocalHistoryForThisDeckYet": "Aucun historique local pour ce deck pour l’instant.",
       "noCards": "Pas de cartes",
       "saveName": "Enregistrer le nom",
+      "clickToChangeTooltip": "Cliquez pour modifier",
       "plainTextDecklist": "Liste de deck en texte brut",
       "loadFile": "Charger le fichier",
       "lastImport": "Dernière importation",
@@ -1553,6 +1557,12 @@
       "example1SolRingVoc168": "Exemple : 1 Sol Ring (COV) 168",
       "jeskaiBrewsTesting": "Jeskai, idées, tests...",
       "renameFolder": "Renommer le dossier",
+      "editFolder": "Modifier le dossier",
+      "duplicateDeck": "Dupliquer le deck",
+      "duplicateDeckConfirmation": "Voulez-vous dupliquer le deck {{ name }} ?",
+      "duplicateDeckCopySuffix": "copie",
+      "duplicatingDeck": "Duplication du deck...",
+      "deckNameAlreadyExists": "Un deck porte déjà ce nom.",
       "deleteFolder": "Supprimer le dossier",
       "editDeck": "Modifier le deck",
       "deleteDeck": "Supprimer le deck",
@@ -1585,6 +1595,7 @@
         "nameDesc": "Nom (Z-A)"
       },
       "cosmetics": {
+        "sectionTitle": "Cosmétiques",
         "playmatOptions": "Options de tapis",
         "playmatTiers": "Niveaux de tapis",
         "selectPlaymat": "Sélectionner le tapis {{ name }}",

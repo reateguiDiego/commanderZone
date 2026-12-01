@@ -10,19 +10,10 @@
         [hasCommanderArt]="hasCommanderArt(deck)"
         [hasDualCommanderArt]="hasDualCommanderArt(deck)"
         [bracket]="deck.bracket ?? null"
+        metricsMode="community"
         [showVisibility]="false"
         (openDeck)="openDeck(deck)"
       />
-      <div class="community-deck-metrics">
-        <span class="community-deck-metric metric-likes" [attr.aria-label]="'community.deckCard.likes' | runtimeTranslate: { count: deck.likes }">
-          <lucide-icon name="heart" size="14" aria-hidden="true" />
-          <span>{{ deck.likes }}</span>
-        </span>
-        <span class="community-deck-metric metric-copies" [attr.aria-label]="'community.deckCard.copies' | runtimeTranslate: { count: deck.copies }">
-          <lucide-icon name="copy" size="14" aria-hidden="true" />
-          <span>{{ deck.copies }}</span>
-        </span>
-      </div>
     </article>
   }
 </div>

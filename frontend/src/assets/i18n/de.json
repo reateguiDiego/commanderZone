@@ -251,6 +251,7 @@
       "availablePercentage": "{{ percent }} % verfügbar",
       "symbolsInCosts": "{{ count }} Symbole in den Kosten",
       "colorNeedsPercentage": "Deckt {{ percent }} % des Bedarfs an farbigem Mana",
+      "deckCountSingular": "{{ count }} Deck",
       "deckCount": "{{ count }} Decks",
       "playerCount": "{{ count }} Spieler",
       "fixed": "Festgelegt",
@@ -1484,6 +1485,8 @@
       "unknownType": "Unbekannter Typ"
     },
     "deckEditor": {
+      "changeMade": "Änderung durchgeführt",
+      "viewMode": "Ansichtsmodus:",
       "addCardsByName": "Karten nach Namen hinzufügen",
       "searchAnotherCardName": "Nach einem anderen Kartennamen suchen",
       "deckEditorSections": "Abschnitte des Deck-Editors",
@@ -1512,6 +1515,7 @@
       "noLocalHistoryForThisDeckYet": "Für dieses Deck gibt es noch keinen lokalen Verlauf.",
       "noCards": "Keine Karten",
       "saveName": "Namen speichern",
+      "clickToChangeTooltip": "Zum Ändern klicken",
       "plainTextDecklist": "Nur-Text-Deckliste",
       "loadFile": "Datei laden",
       "lastImport": "Letzter Import",
@@ -1553,6 +1557,12 @@
       "example1SolRingVoc168": "Beispiel: 1 Sol Ring (VOC) 168",
       "jeskaiBrewsTesting": "Jeskai, Brews, Testing...",
       "renameFolder": "Ordner umbenennen",
+      "editFolder": "Ordner bearbeiten",
+      "duplicateDeck": "Deck duplizieren",
+      "duplicateDeckConfirmation": "Möchtest du das Deck {{ name }} duplizieren?",
+      "duplicateDeckCopySuffix": "Kopie",
+      "duplicatingDeck": "Deck wird dupliziert...",
+      "deckNameAlreadyExists": "Ein Deck mit diesem Namen existiert bereits.",
       "deleteFolder": "Ordner löschen",
       "editDeck": "Deck bearbeiten",
       "deleteDeck": "Deck löschen",
@@ -1585,6 +1595,7 @@
         "nameDesc": "Name absteigend"
       },
       "cosmetics": {
+        "sectionTitle": "Kosmetik",
         "playmatOptions": "Spielmattenoptionen",
         "playmatTiers": "Spielmattenstufen",
         "selectPlaymat": "Spielmatte {{ name }} auswählen",

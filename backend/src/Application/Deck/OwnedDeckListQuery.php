@@ -87,15 +87,20 @@ final class OwnedDeckListQuery
                 $commanders[$deckId][] = $entry;
             }
         }
-        // Missing/stale snapshots stay null: list reads never calculate full decks.
-        $labels = $this->brackets->labelsByDeckIds($ids);
+        $validDeckIds = array_values(array_map(
+            static fn (array $row): string => (string) $row['id'],
+            array_filter($rows, static fn (array $row): bool => (bool) $row['is_valid']),
+        ));
+        // The list's updated_at also changes for visual and visibility edits.
+        // Let the analysis snapshot service validate its content hash instead.
+        $labels = $this->brackets->labelsByDeckIds($validDeckIds, true);
         $data = array_map(static fn (array $row): array => [
             'id' => $row['id'], 'name' => $row['name'], 'format' => $row['format'], 'valid' => (bool) $row['is_valid'],
             'visibility' => $row['visibility'], 'slug' => $row['slug'], 'publicSlug' => $row['public_slug'],
             'canonicalPath' => $row['public_slug'] === null ? null : '/community/decks/'.$row['public_slug'].'/',
             'creatorUserId' => $row['creator_user_id'], 'likes' => (int) $row['likes'], 'copies' => (int) $row['copies'],
             'backgroundName' => $row['background_name'], 'sleevesName' => $row['sleeves_name'], 'folderId' => $row['folder_id'],
-            'commanders' => $commanders[$row['id']] ?? [], 'bracket' => $labels[$row['id']] ?? null,
+            'commanders' => $commanders[$row['id']] ?? [], 'bracket' => (bool) $row['is_valid'] ? ($labels[$row['id']] ?? null) : null,
         ], $rows);
         $last = $rows === [] ? null : $rows[array_key_last($rows)];
         $nextCursor = $hasMore ? rtrim(strtr(base64_encode(json_encode([

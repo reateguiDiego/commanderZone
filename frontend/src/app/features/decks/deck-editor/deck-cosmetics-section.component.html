@@ -1,0 +1,114 @@
+<div class="create-cosmetics-previews" [attr.aria-label]="'common.ui.deckVisualPreviews' | runtimeTranslate">
+  @if (interactive()) {
+    <app-tooltip class="create-cosmetics-preview-item" [text]="'deckBuilder.deckList.editPlaymat' | runtimeTranslate">
+      <button
+        class="create-cosmetics-preview"
+        type="button"
+        [disabled]="saving()"
+        [attr.aria-label]="'deckBuilder.deckList.editPlaymat' | runtimeTranslate"
+        (click)="openPlaymatEditor()"
+      >
+        <span class="field-label create-cosmetics-preview-label">
+          {{ 'deckBuilder.deckList.playmat' | runtimeTranslate }}
+          <lucide-icon class="create-cosmetics-edit-icon" name="pencil" size="13" aria-hidden="true" />
+        </span>
+        <span class="create-cosmetics-preview-image-shell">
+          <img
+            class="create-cosmetics-preview-image create-cosmetics-preview-image--playmat"
+            [src]="selectedPlaymatPath()"
+            [alt]="'deckBuilder.deckList.playmat' | runtimeTranslate"
+            width="196"
+            height="110"
+            loading="lazy"
+            decoding="async"
+          />
+          @if (selectedPlaymatIsPremium()) {
+            <span class="create-cosmetics-premium-pill">
+              {{ 'shared.text.premium' | runtimeTranslate }}
+            </span>
+          }
+        </span>
+      </button>
+    </app-tooltip>
+  } @else {
+    <div class="create-cosmetics-preview-item">
+      <div class="create-cosmetics-preview create-cosmetics-preview--static">
+        <span class="field-label create-cosmetics-preview-label">
+          {{ 'deckBuilder.deckList.playmat' | runtimeTranslate }}
+        </span>
+        <span class="create-cosmetics-preview-image-shell">
+          <img
+            class="create-cosmetics-preview-image create-cosmetics-preview-image--playmat"
+            [src]="selectedPlaymatPath()"
+            [alt]="'deckBuilder.deckList.playmat' | runtimeTranslate"
+            width="196"
+            height="110"
+            loading="lazy"
+            decoding="async"
+          />
+          @if (selectedPlaymatIsPremium()) {
+            <span class="create-cosmetics-premium-pill">
+              {{ 'shared.text.premium' | runtimeTranslate }}
+            </span>
+          }
+        </span>
+      </div>
+    </div>
+  }
+  @if (interactive()) {
+    <app-tooltip class="create-cosmetics-preview-item" [text]="'deckBuilder.deckList.editSleeve' | runtimeTranslate">
+      <button
+        class="create-cosmetics-preview"
+        type="button"
+        [disabled]="saving()"
+        [attr.aria-label]="'deckBuilder.deckList.editSleeve' | runtimeTranslate"
+        (click)="openSleeveEditor()"
+      >
+        <span class="field-label create-cosmetics-preview-label">
+          {{ 'deckBuilder.deckList.sleeve' | runtimeTranslate }}
+          <lucide-icon class="create-cosmetics-edit-icon" name="pencil" size="13" aria-hidden="true" />
+        </span>
+        <span class="create-cosmetics-preview-image-shell">
+          <img
+            class="create-cosmetics-preview-image create-cosmetics-preview-image--sleeve"
+            [src]="selectedSleevePath()"
+            [alt]="'deckBuilder.deckList.sleeve' | runtimeTranslate"
+            width="78"
+            height="110"
+            loading="lazy"
+            decoding="async"
+          />
+          @if (selectedSleeveIsPremium()) {
+            <span class="create-cosmetics-premium-pill">
+              {{ 'shared.text.premium' | runtimeTranslate }}
+            </span>
+          }
+        </span>
+      </button>
+    </app-tooltip>
+  } @else {
+    <div class="create-cosmetics-preview-item">
+      <div class="create-cosmetics-preview create-cosmetics-preview--static">
+        <span class="field-label create-cosmetics-preview-label">
+          {{ 'deckBuilder.deckList.sleeve' | runtimeTranslate }}
+        </span>
+        <span class="create-cosmetics-preview-image-shell">
+          <img
+            class="create-cosmetics-preview-image create-cosmetics-preview-image--sleeve"
+            [src]="selectedSleevePath()"
+            [alt]="'deckBuilder.deckList.sleeve' | runtimeTranslate"
+            width="78"
+            height="110"
+            loading="lazy"
+            decoding="async"
+          />
+          @if (selectedSleeveIsPremium()) {
+            <span class="create-cosmetics-premium-pill">
+              {{ 'shared.text.premium' | runtimeTranslate }}
+            </span>
+          }
+        </span>
+      </div>
+    </div>
+  }
+</div>

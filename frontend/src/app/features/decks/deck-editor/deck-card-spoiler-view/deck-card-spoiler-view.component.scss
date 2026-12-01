@@ -1,3 +1,5 @@
+@use '../deck-group-collapse' as deck-group-collapse;
+
 :host {
   display: block;
   --deck-spoiler-hover-border: rgb(var(--cz-secondary-rgb) / 84%);
@@ -113,31 +115,12 @@
   flex-wrap: wrap;
 }
 
-.spoiler-section-body {
-  display: grid;
-  grid-template-rows: 1fr;
-  opacity: 1;
-  transition:
-    grid-template-rows 220ms ease,
-    opacity 180ms ease,
-    margin-top 220ms ease;
+.spoiler-section-type-icon {
+  flex: 0 0 auto;
+  color: rgb(var(--cz-primary-rgb));
 }
 
-.spoiler-section-body.collapsed {
-  grid-template-rows: 0fr;
-  opacity: 0;
-  margin-top: -0.15rem;
-  pointer-events: none;
-}
-
-.spoiler-section-body-inner {
-  min-height: 0;
-  overflow: hidden;
-}
-
-.spoiler-section-body:not(.collapsed) .spoiler-section-body-inner {
-  overflow: visible;
-}
+@include deck-group-collapse.body-transition('.spoiler-section-body', '.spoiler-section-body-inner');
 
 .group-count {
   color: var(--muted);
@@ -209,6 +192,10 @@
   transition:
     transform 180ms ease,
     filter 180ms ease;
+}
+
+.spoiler-card--token {
+  cursor: default;
 }
 
 .spoiler-sections--full .spoiler-card {
@@ -405,6 +392,13 @@
 
 .spoiler-card-name span {
   min-width: 0;
+}
+
+.spoiler-card-source {
+  color: var(--muted);
+  font-size: 0.68rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
 }
 
 .spoiler-card-functional-badges {

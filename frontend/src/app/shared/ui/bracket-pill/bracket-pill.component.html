@@ -20,7 +20,13 @@
             aria-hidden="true"
             loading="lazy"
             decoding="async"
+            (load)="onBracketImageLoad(imageSrc)"
           />
+          @if (loadedBracketImageSrc() === imageSrc) {
+            <span class="bracket-pill__hint" aria-hidden="true">
+              <lucide-icon name="circle-help" size="14" />
+            </span>
+          }
         }
         <span class="sr-only">{{ 'bracket.pill.ariaLabel' | runtimeTranslate: { bracket: estimate.bracket, label: estimate.label } }}</span>
       </button>

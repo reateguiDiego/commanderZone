@@ -36,6 +36,24 @@ $simple-mana-cost-symbols:
   '.ms-tap',
   '.ms-untap';
 
+$phyrexian-mana-cost-symbols:
+  '.ms-p',
+  '.ms-wp',
+  '.ms-up',
+  '.ms-bp',
+  '.ms-rp',
+  '.ms-gp',
+  '.ms-wup',
+  '.ms-wbp',
+  '.ms-ubp',
+  '.ms-urp',
+  '.ms-brp',
+  '.ms-bgp',
+  '.ms-rwp',
+  '.ms-rgp',
+  '.ms-gwp',
+  '.ms-gup';
+
 .mana-symbols {
   display: inline-flex;
   align-items: center;
@@ -89,6 +107,11 @@ $simple-mana-cost-symbols:
 .mana-symbols .ms-g {
   --mana-symbol-optical-x: -0.02em;
   --mana-symbol-optical-y: 0.005em;
+}
+
+.mana-symbols .ms-cost:is(#{$phyrexian-mana-cost-symbols})::before,
+.mana-symbols .ms-cost:is(#{$phyrexian-mana-cost-symbols})::after {
+  transform: translate(var(--mana-symbol-optical-x), var(--mana-symbol-optical-y)) scale(1.2);
 }
 
 .mana-symbols.size-small {
