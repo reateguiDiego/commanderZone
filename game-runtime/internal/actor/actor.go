@@ -3,7 +3,6 @@ package actor
 import (
 	"context"
 	"errors"
-	"fmt"
 	"log/slog"
 	"sync"
 	"time"
@@ -81,6 +80,7 @@ type GameActor struct {
 	lifecycleGeneration     int64
 	lifecycleConfirmed      func(lifecycle.Handoff)
 	internalResultPublisher func(context.Context, CommandResult)
+	disconnectVotePresence  func(context.Context, string) ([]string, error)
 }
 
 type ActorMetrics struct {
@@ -185,26 +185,6 @@ func (a *GameActor) BeginClosing() {
 	a.closing = true
 }
 
-// ClearDisconnectVotesForAllOffline removes actor-hot vote state and records
-// the final offline presence in the compact snapshot without a gameplay event.
-// With zero connected players there is no eligible voter; the persisted
-// all-disconnected lifecycle is the only authority.
-func (a *GameActor) ClearDisconnectVotesForAllOffline() bool {
-	a.stateMu.Lock()
-	defer a.stateMu.Unlock()
-	changed := len(a.state.DisconnectVotes) > 0
-	a.state.DisconnectVotes = map[string]map[string]any{}
-	for playerID, player := range a.state.Players {
-		if online, ok := player["isOnline"].(bool); ok && !online {
-			continue
-		}
-		player["isOnline"] = false
-		a.state.Players[playerID] = player
-		changed = true
-	}
-	return changed
-}
-
 func (a *GameActor) Enqueue(request CommandRequest) error {
 	if request.EnqueuedAt.IsZero() {
 		request.EnqueuedAt = time.Now().UTC()
@@ -270,66 +250,6 @@ func (a *GameActor) Run(ctx context.Context) {
 			if request.Reply != nil {
 				request.Reply <- result
 			}
-		}
-	}
-}
-
-// resolveDueDisconnectVotes shares the actor's existing heartbeat tick. It
-// resolves expired ballots and reopens cooldowns for targets that remain
-// offline. The number of inspected votes is bounded by the current game,
-// never global.
-func (a *GameActor) resolveDueDisconnectVotes(ctx context.Context) {
-	snapshot := a.Snapshot()
-	if snapshot.Status == "finished" || a.isClosing() {
-		return
-	}
-	now := time.Now().UTC()
-	for targetPlayerID, vote := range snapshot.DisconnectVotes {
-		var actionID string
-		var payload map[string]any
-		switch vote["status"] {
-		case "open":
-			deadlineAt, ok := vote["deadlineAt"].(string)
-			if !ok {
-				continue
-			}
-			deadline, err := time.Parse(time.RFC3339, deadlineAt)
-			if err != nil || now.Before(deadline) {
-				continue
-			}
-			actionID = fmt.Sprintf("disconnect-timeout:%s:%s", targetPlayerID, deadlineAt)
-			payload = map[string]any{"targetPlayerId": targetPlayerID, "status": "timeout"}
-		case "resolved_wait":
-			cooldownUntil, ok := vote["cooldownUntil"].(string)
-			if !ok {
-				continue
-			}
-			cooldown, err := time.Parse(time.RFC3339, cooldownUntil)
-			if err != nil || now.Before(cooldown) {
-				continue
-			}
-			eligible := disconnectVoteEligible(vote, &snapshot, targetPlayerID, nil)
-			if len(eligible) == 0 {
-				continue
-			}
-			actionID = fmt.Sprintf("disconnect-reopen:%s:%s", targetPlayerID, cooldownUntil)
-			payload = map[string]any{"targetPlayerId": targetPlayerID, "status": "offline", "connectedUserIds": eligible}
-		default:
-			continue
-		}
-		result := a.ApplyDirect(ctx, protocol.CommandEnvelopeV2{
-			GameID: a.gameID, BaseVersion: a.Version(),
-			ClientActionID: actionID,
-			Type:           "disconnect.vote",
-			Payload:        payload,
-			Client:         map[string]any{"source": "runtime_actor_tick"},
-		}, "")
-		if result.Err != nil && !errors.Is(result.Err, ErrVersionConflict) {
-			slog.Warn("runtime due disconnect vote transition failed", "gameId", a.gameID, "targetPlayerId", targetPlayerID, "error", result.Err)
-			continue
-		}
-		if result.Err == nil {
-			a.publishInternalResult(ctx, result)
 		}
 	}
 }

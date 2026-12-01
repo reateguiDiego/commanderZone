@@ -1,0 +1,89 @@
+$collapse-duration: 280ms;
+$fade-duration: 190ms;
+$collapse-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+
+@mixin section-toggle($toggle-selector, $font-size: 0.95rem) {
+  #{$toggle-selector} {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.45rem;
+    width: 100%;
+    padding: 0.35rem 0.45rem;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--gold);
+    cursor: pointer;
+    font-size: $font-size;
+    font-weight: 700;
+    text-align: left;
+    text-transform: uppercase;
+    transition:
+      border-color 160ms ease,
+      background 160ms ease,
+      color 160ms ease,
+      box-shadow 160ms ease;
+  }
+
+  #{$toggle-selector} .lucide {
+    flex: 0 0 auto;
+    color: currentColor;
+    transition: transform 160ms ease;
+  }
+
+  #{$toggle-selector}:hover {
+    border-color: rgb(var(--cz-secondary-rgb) / 48%);
+    background: rgb(var(--cz-surface-rgb) / 36%);
+    color: var(--cz-text);
+    box-shadow: 0 0.35rem 1rem rgb(var(--cz-bg-rgb) / 18%);
+  }
+
+  #{$toggle-selector}:active .lucide {
+    transform: translateY(1px);
+  }
+
+  #{$toggle-selector}:focus-visible {
+    outline: 2px solid rgb(var(--cz-secondary-rgb) / 74%);
+    outline-offset: 2px;
+  }
+}
+
+@mixin body-transition($body-selector, $inner-selector) {
+  #{$body-selector} {
+    display: grid;
+    grid-template-rows: 1fr;
+    opacity: 1;
+    visibility: visible;
+    transition:
+      grid-template-rows $collapse-duration $collapse-ease,
+      opacity $fade-duration ease,
+      visibility 0s linear 0s;
+  }
+
+  #{$body-selector}.collapsed {
+    grid-template-rows: 0fr;
+    opacity: 0;
+    pointer-events: none;
+    visibility: hidden;
+    transition:
+      grid-template-rows $collapse-duration $collapse-ease,
+      opacity $fade-duration ease,
+      visibility 0s linear $collapse-duration;
+  }
+
+  #{$inner-selector} {
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  #{$body-selector}:not(.collapsed) #{$inner-selector} {
+    overflow: visible;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    #{$body-selector} {
+      transition: none;
+    }
+  }
+}

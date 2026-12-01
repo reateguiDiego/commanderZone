@@ -3,9 +3,12 @@
 namespace App\UI\Console;
 
 use App\Application\Game\GameRematchLifecycleSweeper;
+use App\Application\Game\Lifecycle\OrphanedGameReconciler;
 use App\Application\Room\Lifecycle\WaitingRoomLifecycleSweeper;
 use App\Infrastructure\Realtime\GameEventPublisher;
 use App\Infrastructure\Realtime\RoomEventPublisher;
+use Symfony\Component\Clock\ClockInterface;
+use Symfony\Component\Clock\NativeClock;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Command\SignalableCommandInterface;
@@ -23,6 +26,8 @@ final class GameLifecycleSweepCommand extends Command implements SignalableComma
         private readonly WaitingRoomLifecycleSweeper $waitingRoomSweeper,
         private readonly GameEventPublisher $gamePublisher,
         private readonly RoomEventPublisher $roomPublisher,
+        private readonly OrphanedGameReconciler $orphanedGames,
+        private readonly ClockInterface $clock = new NativeClock(),
     ) {
         parent::__construct();
     }
@@ -32,6 +37,7 @@ final class GameLifecycleSweepCommand extends Command implements SignalableComma
         $this
             ->addOption('watch', null, InputOption::VALUE_NONE, 'Keep processing lifecycle deadlines.')
             ->addOption('interval', null, InputOption::VALUE_REQUIRED, 'Polling interval in seconds when --watch is set.', '5')
+            ->addOption('reconcile-interval', null, InputOption::VALUE_REQUIRED, 'Seconds between bounded orphan presence checks (also runs at startup).', '60')
             ->addOption('batch-size', null, InputOption::VALUE_REQUIRED, 'Maximum due lifecycle rows claimed per pass.', '100');
     }
 
@@ -41,8 +47,14 @@ final class GameLifecycleSweepCommand extends Command implements SignalableComma
         $watch = (bool) $input->getOption('watch');
         $interval = max(1, (int) $input->getOption('interval'));
         $batchSize = max(1, (int) $input->getOption('batch-size'));
+        $reconcileInterval = max(1, (int) $input->getOption('reconcile-interval'));
+        $nextReconciliation = 0;
 
         do {
+            if ($this->clock->now()->getTimestamp() >= $nextReconciliation) {
+                $this->orphanedGames->reconcile($this->clock->now(), $batchSize);
+                $nextReconciliation = $this->clock->now()->getTimestamp() + $reconcileInterval;
+            }
             $processed = $this->sweepDueLifecycles($batchSize);
             if (!$watch || !$this->running) {
                 break;
@@ -51,7 +63,7 @@ final class GameLifecycleSweepCommand extends Command implements SignalableComma
                 continue;
             }
 
-            sleep($interval);
+            $this->clock->sleep($interval);
         } while ($this->running);
 
         return Command::SUCCESS;

@@ -12,6 +12,7 @@ use Symfony\Component\Uid\Uuid;
 #[ORM\Entity]
 #[ORM\Table(name: 'game')]
 #[ORM\Index(name: 'idx_game_next_lifecycle_at', columns: ['next_lifecycle_at'], options: ['where' => 'next_lifecycle_at IS NOT NULL'])]
+#[ORM\Index(name: 'idx_game_missing_lifecycle', columns: ['id'], options: ['where' => "status = 'active' AND next_lifecycle_at IS NULL AND runtime_closing = FALSE"])]
 class Game
 {
     public const STATUS_ACTIVE = 'active';
@@ -40,7 +41,7 @@ class Game
     #[ORM\Column(type: 'json')]
     private array $rematchState = ['votes' => [], 'deadlineAt' => null];
 
-    /** @var array{players: array<string,array<string,mixed>>} */
+    /** @var array{players: array<string,array<string,mixed>>, reconciledAllDisconnectedAt?: string} */
     #[ORM\Column(type: 'json')]
     private array $lifecycleState = ['players' => []];
 
@@ -220,6 +221,13 @@ class Game
         return ['players' => array_filter($players, static fn (mixed $entry): bool => is_array($entry))];
     }
 
+    public function reconciledAllDisconnectedAt(): ?\DateTimeImmutable
+    {
+        $value = $this->lifecycleState['reconciledAllDisconnectedAt'] ?? null;
+
+        return is_string($value) ? new \DateTimeImmutable($value) : null;
+    }
+
     /** @return array{generation:int,fencing:int,version:int,eventId:?string,occurredAt:?\DateTimeImmutable} */
     public function lifecycleCursor(): array
     {
@@ -261,10 +269,13 @@ class Game
 
     public function markAllDisconnected(\DateTimeImmutable $since, \DateTimeImmutable $hibernateAt): void
     {
-        if ($this->status === self::STATUS_FINISHED) {
+        // Repeated detection belongs to the same offline period. Only a
+        // reconnect clears it and allows a new thirty-minute grace period.
+        if ($this->status === self::STATUS_FINISHED || $this->allDisconnectedSince !== null) {
             return;
         }
         $this->allDisconnectedSince = $since;
+        unset($this->lifecycleState['reconciledAllDisconnectedAt']);
         $this->allDisconnectedHibernateRequestedAt = null;
         $this->nextLifecycleAt = $hibernateAt;
         $this->touch();
@@ -289,6 +300,7 @@ class Game
             return;
         }
         $this->allDisconnectedSince = null;
+        unset($this->lifecycleState['reconciledAllDisconnectedAt']);
         $this->allDisconnectedHibernateRequestedAt = null;
         $this->nextLifecycleAt = null;
         $this->touch();

@@ -110,6 +110,7 @@
 
 .deck-list-row.has-commander-art::after {
   z-index: -1;
+  inset: 0 0 0 0%;
   background:
     var(
       --deck-list-commander-art-overlay,
@@ -129,6 +130,7 @@
 
 .deck-dual-commander-art {
   z-index: -1;
+  inset: 0 0 0 0%;
 }
 
 .deck-dual-commander-art::after {

@@ -1576,6 +1576,7 @@
       "noDecksInThisFolderYet": "此文件夹中还没有牌组。",
       "missingCards": "丢失的牌",
       "folder": "文件夹",
+      "folders": "文件夹",
       "noFolder": "无文件夹",
       "openDeck": "打开套牌",
       "thisDeckIsPublicButItsFolder": "这副套牌是公开的，但所在文件夹是私密的。它不会公开可见。",

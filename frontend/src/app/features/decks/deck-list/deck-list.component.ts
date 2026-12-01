@@ -43,6 +43,7 @@ interface CommanderHoverPreview {
 
 type CosmeticEditor = 'playmat' | 'sleeve' | null;
 type CosmeticEditorContext = 'create' | 'edit' | null;
+type RootListSection = 'decks' | 'folders';
 
 @Component({
   selector: 'app-deck-list',
@@ -80,6 +81,7 @@ export class DeckListComponent implements OnInit, OnDestroy {
   readonly maxSelectedCommanders = 2;
   readonly commanderHoverPreview = signal<CommanderHoverPreview | null>(null);
   readonly activeFolderActionsId = signal<string | null>(null);
+  readonly collapsedRootSections = signal<ReadonlySet<RootListSection>>(new Set<RootListSection>());
   readonly activeCosmeticEditor = signal<CosmeticEditor>(null);
   readonly cosmeticEditorContext = signal<CosmeticEditorContext>(null);
   readonly createPlaymatEditorOpen = computed(() => this.isCosmeticEditorOpen('create', 'playmat'));
@@ -289,6 +291,23 @@ export class DeckListComponent implements OnInit, OnDestroy {
     if (shouldOpen) {
       setTimeout(() => searchInput.focus(), 0);
     }
+  }
+
+  isRootSectionCollapsed(section: RootListSection): boolean {
+    return this.collapsedRootSections().has(section);
+  }
+
+  toggleRootSection(section: RootListSection): void {
+    this.collapsedRootSections.update((collapsedSections) => {
+      const next = new Set(collapsedSections);
+      if (next.has(section)) {
+        next.delete(section);
+      } else {
+        next.add(section);
+      }
+
+      return next;
+    });
   }
 
   toggleFolderActionsMenu(folderId: string, event: MouseEvent): void {

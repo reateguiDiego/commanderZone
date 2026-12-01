@@ -141,6 +141,24 @@ func TestAllDisconnectedClearsVotesInSnapshotWithoutGameplayEvent(t *testing.T) 
 	if result := gameActor.Submit(context.Background(), open, ""); result.Err != nil {
 		t.Fatalf("open vote: %v", result.Err)
 	}
+	_, _, release, err := service.AcquireConnection(context.Background(), gameID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	since := time.Now().UTC()
+	if _, idle, err := service.AllDisconnectedHandoffIfIdle(gameID, since); err != nil || idle {
+		t.Fatalf("pending handshake was treated as absent: idle=%v err=%v", idle, err)
+	}
+	if err := service.ClearDisconnectVotesForAllOffline(context.Background(), gameID); err != nil {
+		t.Fatal(err)
+	}
+	if len(gameActor.Snapshot().DisconnectVotes) == 0 {
+		t.Fatal("pending reconnect allowed an obsolete cleanup")
+	}
+	release()
+	if handoff, idle, err := service.AllDisconnectedHandoffIfIdle(gameID, since); err != nil || !idle || !handoff.OccurredAt.Equal(since) {
+		t.Fatalf("idle observation = %#v idle=%v err=%v", handoff, idle, err)
+	}
 	if err := service.ClearDisconnectVotesForAllOffline(context.Background(), gameID); err != nil {
 		t.Fatalf("clear all disconnected votes: %v", err)
 	}

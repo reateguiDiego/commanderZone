@@ -31,10 +31,6 @@ export interface DeckManaColorStat {
   readonly percentage: number;
 }
 
-export type DeckListRootItem =
-  | { readonly kind: 'folder'; readonly id: string; readonly name: string; readonly folder: DeckFolder }
-  | { readonly kind: 'deck'; readonly id: string; readonly name: string; readonly deck: Deck };
-
 const DECK_MANA_COLOR_ORDER: readonly DeckManaColorStat['color'][] = ['W', 'U', 'B', 'R', 'G', 'C'];
 
 @Injectable()
@@ -137,27 +133,14 @@ export class DeckListStore {
   readonly manaColorStats = computed<readonly DeckManaColorStat[]>(() => this.summary()?.manaColorStats ?? this.buildManaColorStats());
   readonly visibleFolders = computed(() => this.filteredFolders());
   readonly visibleUnfiledDecks = computed(() => this.filterAndSortDecks(this.unfiledSection().decks));
-  readonly visibleRootItems = computed<DeckListRootItem[]>(() => (
-    [
-      ...this.visibleFolders().map((folder): DeckListRootItem => ({
-        kind: 'folder',
-        id: `folder:${folder.id}`,
-        name: folder.name,
-        folder,
-      })),
-      ...this.visibleUnfiledDecks().map((deck): DeckListRootItem => ({
-        kind: 'deck',
-        id: `deck:${deck.id}`,
-        name: deck.name,
-        deck,
-      })),
-    ].sort((firstItem, secondItem) => this.compareRootItems(firstItem, secondItem))
-  ));
+  readonly hasVisibleRootDecks = computed(() => this.visibleUnfiledDecks().length > 0);
+  readonly hasVisibleRootFolders = computed(() => this.visibleFolders().length > 0);
+  readonly shouldShowRootSectionToggles = computed(() => this.hasVisibleRootDecks() && this.hasVisibleRootFolders());
   readonly visibleCurrentFolderDecks = computed(() => this.filterAndSortDecks(this.currentFolderSection().decks));
   readonly visibleActiveDecks = computed(() => (
     this.currentFolder() ? this.visibleCurrentFolderDecks() : this.visibleUnfiledDecks()
   ));
-  readonly hasVisibleRootContent = computed(() => this.visibleRootItems().length > 0);
+  readonly hasVisibleRootContent = computed(() => this.hasVisibleRootDecks() || this.hasVisibleRootFolders());
   readonly hasVisibleActiveDecks = computed(() => this.visibleActiveDecks().length > 0);
   readonly folderDeleteModalTitle = computed(() => {
     const folder = this.folderTarget();
@@ -1081,15 +1064,6 @@ export class DeckListStore {
     const direction = this.sortMode() === 'name-desc' ? -1 : 1;
 
     return firstName.localeCompare(secondName, undefined, { sensitivity: 'base' }) * direction;
-  }
-
-  private compareRootItems(firstItem: DeckListRootItem, secondItem: DeckListRootItem): number {
-    const nameComparison = this.compareByName(firstItem.name, secondItem.name);
-    if (nameComparison !== 0) {
-      return nameComparison;
-    }
-
-    return firstItem.kind.localeCompare(secondItem.kind);
   }
 
   private buildManaColorStats(): readonly DeckManaColorStat[] {

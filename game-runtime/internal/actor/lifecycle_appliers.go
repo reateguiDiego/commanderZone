@@ -142,7 +142,7 @@ func (DisconnectVoteApplier) Apply(_ context.Context, game *state.GameState, com
 		setPlayerOnline(game, targetPlayerID, true, emitter)
 		payload = cancelDisconnectVoteOnReconnect(game, targetPlayerID, start, emitter)
 	case "timeout":
-		payload = resolveDisconnectVoteTimeout(game, targetPlayerID, start, emitter)
+		payload = resolveDisconnectVoteTimeout(game, targetPlayerID, connectedUserIDs(command.Payload), start, emitter)
 	default:
 		vote, _ := command.Payload["vote"].(string)
 		if vote != "wait" && vote != "expel" {
@@ -410,10 +410,10 @@ func recordDisconnectVote(game *state.GameState, command protocol.CommandEnvelop
 	return payload, nil
 }
 
-// Deadline resolution deliberately materializes every missing decision as wait
-// in the same vote shape used by manual commands, then commits one compact
-// actor event/patch. No per-vote goroutine or external roundtrip is involved.
-func resolveDisconnectVoteTimeout(game *state.GameState, targetPlayerID string, start time.Time, emitter *PatchEmitter) map[string]any {
+// Deadline resolution materializes missing decisions only for voters still
+// eligible and connected. The deadline tick has already checked live presence;
+// an empty table uses all-disconnected grace instead of a gameplay event.
+func resolveDisconnectVoteTimeout(game *state.GameState, targetPlayerID string, connected []string, start time.Time, emitter *PatchEmitter) map[string]any {
 	current := cloneMap(game.DisconnectVotes[targetPlayerID])
 	if current["status"] != "open" {
 		payload := disconnectVotePayload("timeout.ignored", game, targetPlayerID, start, emitter)
@@ -421,7 +421,9 @@ func resolveDisconnectVoteTimeout(game *state.GameState, targetPlayerID string, 
 		return payload
 	}
 	votes := disconnectVoteVotes(current["votes"])
-	for _, playerID := range disconnectVoteEligible(current, game, targetPlayerID, nil) {
+	eligible := disconnectVoteEligible(current, game, targetPlayerID, connected)
+	current["eligible"] = eligible
+	for _, playerID := range eligible {
 		if _, exists := votes[playerID]; exists {
 			continue
 		}
@@ -489,6 +491,9 @@ func disconnectVotesByTarget(raw map[string]any) map[string]map[string]any {
 }
 
 func connectedUserIDs(payload map[string]any) []string {
+	if _, provided := payload["connectedUserIds"]; !provided {
+		return nil
+	}
 	values, err := stringSliceField(payload, "connectedUserIds")
 	if err == nil {
 		return values
@@ -515,7 +520,7 @@ func eligibleDisconnectVoters(game *state.GameState, targetPlayerID string, conn
 		if playerID == targetPlayerID || playerStatus(game, playerID) != "active" {
 			continue
 		}
-		if len(connected) > 0 {
+		if connectedUserIDs != nil {
 			if _, ok := connected[playerID]; !ok {
 				continue
 			}
@@ -527,19 +532,28 @@ func eligibleDisconnectVoters(game *state.GameState, targetPlayerID string, conn
 }
 
 func disconnectVoteEligible(current map[string]any, game *state.GameState, targetPlayerID string, connectedUserIDs []string) []string {
+	var previous []string
 	if raw, ok := current["eligible"].([]string); ok && len(raw) > 0 {
-		return append([]string(nil), raw...)
+		previous = raw
 	}
 	if raw, ok := current["eligible"].([]any); ok && len(raw) > 0 {
-		result := make([]string, 0, len(raw))
 		for _, value := range raw {
 			if playerID, ok := value.(string); ok {
-				result = append(result, playerID)
+				previous = append(previous, playerID)
 			}
 		}
-		return result
 	}
-	return eligibleDisconnectVoters(game, targetPlayerID, connectedUserIDs)
+	currentEligible := eligibleDisconnectVoters(game, targetPlayerID, connectedUserIDs)
+	if len(previous) == 0 {
+		return currentEligible
+	}
+	eligible := make([]string, 0, len(currentEligible))
+	for _, playerID := range currentEligible {
+		if stringSliceContains(previous, playerID) {
+			eligible = append(eligible, playerID)
+		}
+	}
+	return eligible
 }
 
 func disconnectVoteVotes(value any) map[string]any {

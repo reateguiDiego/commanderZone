@@ -122,109 +122,164 @@
     } @else if (store.decks().length === 0 && store.folders().length === 0) {
       <p class="notice">{{ 'deckBuilder.deckList.yourDeckListFeelsALittleEmpty' | runtimeTranslate }}</p>
     } @else if (!store.currentFolder()) {
-      <section class="deck-collection-panel">
+      <section class="deck-collection-panel deck-root-collections">
         @if (store.hasVisibleRootContent()) {
-          <div class="deck-table-list">
-            @for (item of store.visibleRootItems(); track item.id) {
-              @switch (item.kind) {
-                @case ('folder') {
-                  @let folderDeckCount = store.folderDeckCount(item.folder.id);
-                  <article
-                    class="deck-list-row folder-list-row deck-row-clickable"
-                    [class.deck-list-row--actions-top]="!deviceProfile.hasHover()"
-                    [class.folder-list-row--actions-active]="activeFolderActionsId() === item.folder.id && !deviceProfile.hasHover()"
-                    role="button"
-                    tabindex="0"
-                    (click)="store.enterFolder(item.folder.id)"
-                    (keydown.enter)="store.enterFolder(item.folder.id)"
-                  >
-                    <img
-                      class="folder-list-art folder-list-art--closed"
-                      [src]="themeAssets.czFolderUrl()"
-                      width="640"
-                      height="360"
-                      loading="eager"
-                      decoding="async"
-                      alt=""
-                      aria-hidden="true"
-                    />
-                    <img
-                      class="folder-list-art folder-list-art--opened"
-                      [src]="themeAssets.czFolderOpenedUrl()"
-                      width="640"
-                      height="360"
-                      loading="eager"
-                      decoding="async"
-                      alt=""
-                      aria-hidden="true"
-                    />
-                    <div class="deck-card-info">
-                      <div class="deck-card-topline">
-                        <strong>{{ item.folder.name }}</strong>
-                        <span class="folder-deck-count">{{ (folderDeckCount === 1 ? 'common.ui.deckCountSingular' : 'common.ui.deckCount') | runtimeTranslate: { count: folderDeckCount } }}</span>
-                      </div>
-
-                      <div class="deck-card-footer">
-                        <app-deck-visibility-pill [visibility]="item.folder.visibility ?? 'private'" />
-                      </div>
-                    </div>
-
-                    <div
-                      class="folder-card-actions"
-                      (click)="$event.stopPropagation()"
-                      (keydown)="handleFolderActionsKeydown(item.folder.id, $event)"
-                      (focusout)="closeFolderActionsMenuOnFocusExit($event)"
-                    >
-                      <button
-                        class="deck-card-actions-trigger"
-                        type="button"
-                        aria-haspopup="menu"
-                        [attr.aria-label]="'shared.extraActions.open' | runtimeTranslate"
-                        [attr.aria-expanded]="activeFolderActionsId() === item.folder.id"
-                        (click)="toggleFolderActionsMenu(item.folder.id, $event)"
-                      >
-                        <lucide-icon name="ellipsis-vertical" size="18" aria-hidden="true" />
-                      </button>
-
-                      @if (activeFolderActionsId() === item.folder.id) {
-                        <div class="deck-card-actions-menu" role="menu" [attr.aria-label]="'shared.extraActions.menu' | runtimeTranslate">
-                          <button type="button" role="menuitem" (click)="selectRenameFolder(item.folder, $event)">
-                            <lucide-icon name="pencil" size="15" aria-hidden="true" />
-                            <span>{{ 'deckBuilder.deckList.editFolder' | runtimeTranslate }}</span>
-                          </button>
-                          <button class="danger" type="button" role="menuitem" (click)="selectDeleteFolder(item.folder, $event)">
-                            <lucide-icon name="trash-2" size="15" aria-hidden="true" />
-                            <span>{{ 'deckBuilder.deckList.deleteFolder' | runtimeTranslate }}</span>
-                          </button>
-                        </div>
-                      }
-                    </div>
-                  </article>
-                }
-                @case ('deck') {
-                  <article class="deck-owner-card">
-                    <app-deck-list-card
-                      [deck]="item.deck"
-                      [commanderBackground]="store.deckCommanderBackground(item.deck)"
-                      [secondaryCommanderBackground]="store.deckSecondaryCommanderBackground(item.deck)"
-                      [colorIdentity]="store.commanderColorIdentity(item.deck)"
-                      [hasCommanderArt]="store.deckCommanderImage(item.deck) !== null"
-                      [hasDualCommanderArt]="store.hasDualCommanderArt(item.deck)"
-                      [hasIssues]="store.deckHasIssues(item.deck)"
-                      [issueTooltip]="store.deckIssueTooltip(item.deck)"
-                      [bracket]="item.deck.bracket ?? null"
-                      metricsMode="owner"
-                      [showActions]="true"
-                      (openDeck)="store.openDeck(item.deck)"
-                      (editDeck)="openDeckEditModal(item.deck)"
-                      (duplicateDeck)="openDuplicateDeckModal(item.deck)"
-                      (deleteDeck)="store.deleteDeck(item.deck)"
-                    />
-                  </article>
-                }
+          @if (store.hasVisibleRootDecks()) {
+            <section class="deck-list-section">
+              @if (store.shouldShowRootSectionToggles()) {
+                <button
+                  class="deck-group-toggle deck-list-section-toggle"
+                  type="button"
+                  [attr.aria-expanded]="!isRootSectionCollapsed('decks')"
+                  aria-controls="deck-list-decks-section-body"
+                  (click)="toggleRootSection('decks')"
+                >
+                  <lucide-icon [name]="isRootSectionCollapsed('decks') ? 'chevron-right' : 'chevron-down'" size="16" aria-hidden="true" />
+                  <lucide-icon class="deck-group-type-icon" name="layers-3" size="16" aria-hidden="true" />
+                  <span class="deck-group-title">{{ 'shared.text.decks' | runtimeTranslate }}</span>
+                </button>
               }
-            }
-          </div>
+            <div
+              id="deck-list-decks-section-body"
+              class="deck-group-body"
+              [class.collapsed]="store.shouldShowRootSectionToggles() && isRootSectionCollapsed('decks')"
+              [attr.inert]="store.shouldShowRootSectionToggles() && isRootSectionCollapsed('decks') ? '' : null"
+            >
+              <div class="deck-group-body-inner">
+                @if (store.visibleUnfiledDecks().length > 0) {
+                  <div class="deck-table-list">
+                    @for (deck of store.visibleUnfiledDecks(); track deck.id) {
+                      <article class="deck-owner-card">
+                        <app-deck-list-card
+                          [deck]="deck"
+                          [commanderBackground]="store.deckCommanderBackground(deck)"
+                          [secondaryCommanderBackground]="store.deckSecondaryCommanderBackground(deck)"
+                          [colorIdentity]="store.commanderColorIdentity(deck)"
+                          [hasCommanderArt]="store.deckCommanderImage(deck) !== null"
+                          [hasDualCommanderArt]="store.hasDualCommanderArt(deck)"
+                          [hasIssues]="store.deckHasIssues(deck)"
+                          [issueTooltip]="store.deckIssueTooltip(deck)"
+                          [bracket]="deck.bracket ?? null"
+                          metricsMode="owner"
+                          [showActions]="true"
+                          (openDeck)="store.openDeck(deck)"
+                          (editDeck)="openDeckEditModal(deck)"
+                          (duplicateDeck)="openDuplicateDeckModal(deck)"
+                          (deleteDeck)="store.deleteDeck(deck)"
+                        />
+                      </article>
+                    }
+                  </div>
+                }
+              </div>
+            </div>
+            </section>
+          }
+
+          @if (store.hasVisibleRootFolders()) {
+            <section class="deck-list-section">
+              @if (store.shouldShowRootSectionToggles()) {
+                <button
+                  class="deck-group-toggle deck-list-section-toggle"
+                  type="button"
+                  [attr.aria-expanded]="!isRootSectionCollapsed('folders')"
+                  aria-controls="deck-list-folders-section-body"
+                  (click)="toggleRootSection('folders')"
+                >
+                  <lucide-icon [name]="isRootSectionCollapsed('folders') ? 'chevron-right' : 'chevron-down'" size="16" aria-hidden="true" />
+                  <lucide-icon class="deck-group-type-icon" name="folder" size="16" aria-hidden="true" />
+                  <span class="deck-group-title">{{ 'deckBuilder.deckList.folders' | runtimeTranslate }}</span>
+                </button>
+              }
+            <div
+              id="deck-list-folders-section-body"
+              class="deck-group-body"
+              [class.collapsed]="store.shouldShowRootSectionToggles() && isRootSectionCollapsed('folders')"
+              [attr.inert]="store.shouldShowRootSectionToggles() && isRootSectionCollapsed('folders') ? '' : null"
+            >
+              <div class="deck-group-body-inner">
+                @if (store.visibleFolders().length > 0) {
+                  <div class="deck-table-list">
+                    @for (folder of store.visibleFolders(); track folder.id) {
+                      @let folderDeckCount = store.folderDeckCount(folder.id);
+                      <article
+                        class="deck-list-row folder-list-row deck-row-clickable"
+                        [class.deck-list-row--actions-top]="!deviceProfile.hasHover()"
+                        [class.folder-list-row--actions-active]="activeFolderActionsId() === folder.id && !deviceProfile.hasHover()"
+                        role="button"
+                        tabindex="0"
+                        (click)="store.enterFolder(folder.id)"
+                        (keydown.enter)="store.enterFolder(folder.id)"
+                      >
+                        <img
+                          class="folder-list-art folder-list-art--closed"
+                          [src]="themeAssets.czFolderUrl()"
+                          width="640"
+                          height="360"
+                          loading="eager"
+                          decoding="async"
+                          alt=""
+                          aria-hidden="true"
+                        />
+                        <img
+                          class="folder-list-art folder-list-art--opened"
+                          [src]="themeAssets.czFolderOpenedUrl()"
+                          width="640"
+                          height="360"
+                          loading="eager"
+                          decoding="async"
+                          alt=""
+                          aria-hidden="true"
+                        />
+                        <div class="deck-card-info">
+                          <div class="deck-card-topline">
+                            <strong>{{ folder.name }}</strong>
+                            <span class="folder-deck-count">{{ (folderDeckCount === 1 ? 'common.ui.deckCountSingular' : 'common.ui.deckCount') | runtimeTranslate: { count: folderDeckCount } }}</span>
+                          </div>
+
+                          <div class="deck-card-footer">
+                            <app-deck-visibility-pill [visibility]="folder.visibility ?? 'private'" />
+                          </div>
+                        </div>
+
+                        <div
+                          class="folder-card-actions"
+                          (click)="$event.stopPropagation()"
+                          (keydown)="handleFolderActionsKeydown(folder.id, $event)"
+                          (focusout)="closeFolderActionsMenuOnFocusExit($event)"
+                        >
+                          <button
+                            class="deck-card-actions-trigger"
+                            type="button"
+                            aria-haspopup="menu"
+                            [attr.aria-label]="'shared.extraActions.open' | runtimeTranslate"
+                            [attr.aria-expanded]="activeFolderActionsId() === folder.id"
+                            (click)="toggleFolderActionsMenu(folder.id, $event)"
+                          >
+                            <lucide-icon name="ellipsis-vertical" size="18" aria-hidden="true" />
+                          </button>
+
+                          @if (activeFolderActionsId() === folder.id) {
+                            <div class="deck-card-actions-menu" role="menu" [attr.aria-label]="'shared.extraActions.menu' | runtimeTranslate">
+                              <button type="button" role="menuitem" (click)="selectRenameFolder(folder, $event)">
+                                <lucide-icon name="pencil" size="15" aria-hidden="true" />
+                                <span>{{ 'deckBuilder.deckList.editFolder' | runtimeTranslate }}</span>
+                              </button>
+                              <button class="danger" type="button" role="menuitem" (click)="selectDeleteFolder(folder, $event)">
+                                <lucide-icon name="trash-2" size="15" aria-hidden="true" />
+                                <span>{{ 'deckBuilder.deckList.deleteFolder' | runtimeTranslate }}</span>
+                              </button>
+                            </div>
+                          }
+                        </div>
+                      </article>
+                    }
+                  </div>
+                }
+              </div>
+            </div>
+            </section>
+          }
         } @else {
           <p class="notice">{{ 'deckBuilder.deckList.noDecksMatchFilters' | runtimeTranslate }}</p>
         }

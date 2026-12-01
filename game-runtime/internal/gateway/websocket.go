@@ -194,6 +194,7 @@ func NewWebSocketServer(validator TicketValidator, runtime *runtimesvc.Service, 
 	for _, opt := range opts {
 		opt(server)
 	}
+	runtime.SetDisconnectVotePresence(server.disconnectVotePresence)
 	return server
 }
 
@@ -227,7 +228,7 @@ func (s *WebSocketServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// a scheduled hibernation mutually exclusive without retaining an actor for
 	// the full all-offline grace period.
 	loadCtx, cancelLoad := context.WithTimeout(r.Context(), s.commandTimeout)
-	gameActor, firstConnection, releaseConnection, err := s.runtime.AcquireConnection(loadCtx, claims.GameID)
+	gameActor, _, releaseConnection, err := s.runtime.AcquireConnection(loadCtx, claims.GameID)
 	cancelLoad()
 	if err != nil {
 		slog.Warn("runtime websocket actor recovery failed", "gameId", claims.GameID, "error", err)
@@ -243,21 +244,22 @@ func (s *WebSocketServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	gameActor.SetInternalResultPublisher(s.PublishRuntimeResult)
-	if firstConnection {
-		// Persist cancellation before the socket is admitted. Besides ordinary
-		// reconnects this covers a runtime restart, where gateway-local presence
-		// maps no longer know that the game was previously all-offline.
-		if err := s.runtime.DeliverPresenceLifecycle(r.Context(), claims.GameID, lifecycle.AllDisconnectedCanceled, time.Now().UTC()); err != nil {
-			slog.Warn("runtime websocket lifecycle recovery failed", "gameId", claims.GameID, "error", err)
-			releaseConnection()
-			hibernateCtx, hibernateCancel := context.WithTimeout(context.Background(), s.commandTimeout)
-			if _, hibernateErr := s.runtime.HibernateActor(hibernateCtx, claims.GameID); hibernateErr != nil {
-				slog.Warn("runtime actor cleanup failed after lifecycle recovery failure", "gameId", claims.GameID, "error", hibernateErr)
-			}
-			hibernateCancel()
-			http.Error(w, "gameplay lifecycle recovery failed", http.StatusServiceUnavailable)
-			return
+	// Every connection must confirm cancellation before admission. Another
+	// reserved handshake may still be waiting for the backend or may fail;
+	// its reservation alone cannot prove that the deadline was cancelled.
+	presenceCtx, cancelPresence := context.WithTimeout(r.Context(), s.commandTimeout)
+	err = s.runtime.DeliverPresenceLifecycle(presenceCtx, claims.GameID, lifecycle.AllDisconnectedCanceled, time.Now().UTC())
+	cancelPresence()
+	if err != nil {
+		slog.Warn("runtime websocket lifecycle recovery failed", "gameId", claims.GameID, "error", err)
+		releaseConnection()
+		hibernateCtx, hibernateCancel := context.WithTimeout(context.Background(), s.commandTimeout)
+		if _, hibernateErr := s.runtime.HibernateActor(hibernateCtx, claims.GameID); hibernateErr != nil {
+			slog.Warn("runtime actor cleanup failed after lifecycle recovery failure", "gameId", claims.GameID, "error", hibernateErr)
 		}
+		hibernateCancel()
+		http.Error(w, "gameplay lifecycle recovery failed", http.StatusServiceUnavailable)
+		return
 	}
 
 	conn, err := s.upgrader.Upgrade(w, r, nil)
@@ -275,9 +277,9 @@ func (s *WebSocketServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		done:    make(chan struct{}),
 	}
 	registered := s.register(client)
-	defer releaseConnection()
 	defer func() {
 		left := s.unregister(client)
+		releaseConnection()
 		if left.PlayerID == "" {
 			return
 		}

@@ -26,6 +26,7 @@ type Service struct {
 	leases                      map[string]OwnershipLease
 	closing                     map[string]struct{}
 	connections                 map[string]int
+	disconnectVotePresence      func(context.Context, string) ([]string, error)
 	actorStoppedHook            func(string)
 	store                       persistence.EventStore
 	queueSize                   int
@@ -183,6 +184,7 @@ func (s *Service) RegisterActor(gameID string, actor *actor.GameActor) {
 		return
 	}
 	actor.SetLifecycleSink(s.lifecycleSink, s.lifecycleGeneration)
+	actor.SetDisconnectVotePresence(s.disconnectVotePresence)
 	s.actors[gameID] = actor
 }
 
@@ -224,6 +226,7 @@ func (s *Service) LoadActorRecovered(ctx context.Context, gameID string, initial
 	actorCtx, cancel := context.WithCancel(context.Background())
 	gameActor := actor.NewGameActorWithCommandGuard(gameID, recovered, s.store, s.queueSize, s.appliers, s.commandOwnershipGuard(gameID))
 	gameActor.SetLifecycleSink(s.lifecycleSink, s.lifecycleGeneration)
+	gameActor.SetDisconnectVotePresence(s.disconnectVotePresence)
 	gameActor.SetLifecycleConfirmedHook(func(handoff lifecycle.Handoff) {
 		if handoff.Type != lifecycle.GameFinished {
 			return
@@ -250,8 +253,23 @@ func (s *Service) DeliverPresenceLifecycle(ctx context.Context, gameID string, h
 	if err != nil {
 		return err
 	}
+	// Admission cancellation is delivered synchronously before accepting a
+	// socket. Identify single-node resets so PHP can accept a fresh reconnect
+	// at the same gameplay version even when its fencing token restarted.
+	handoff.OwnershipMode = s.OwnershipMode()
+	return s.DeliverPresenceHandoff(ctx, handoff)
+}
+
+// DeliverPresenceHandoff preserves the version and observation time captured
+// before a concurrent reconnect, including when delivery is delayed.
+func (s *Service) DeliverPresenceHandoff(ctx context.Context, handoff lifecycle.Handoff) error {
 	if s.lifecycleSink == nil {
 		return nil
+	}
+	if handoff.Type == lifecycle.AllDisconnectedCanceled {
+		if confirmer, ok := s.lifecycleSink.(lifecycle.ReconnectConfirmer); ok {
+			return confirmer.ConfirmReconnect(ctx, handoff)
+		}
 	}
 	return s.lifecycleSink.Deliver(ctx, handoff)
 }
@@ -297,7 +315,12 @@ func (s *Service) ClearDisconnectVotesForAllOffline(ctx context.Context, gameID 
 	if gameActor == nil {
 		return ErrActorStateNotFound
 	}
-	if !gameActor.ClearDisconnectVotesForAllOffline() {
+	changed := gameActor.ClearDisconnectVotesForAllOffline(func() bool {
+		s.mu.RLock()
+		defer s.mu.RUnlock()
+		return s.actors[gameID] == gameActor && s.connections[gameID] == 0
+	})
+	if !changed {
 		return nil
 	}
 	return gameActor.SaveCompactSnapshot(ctx)

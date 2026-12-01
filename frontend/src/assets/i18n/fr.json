@@ -1576,6 +1576,7 @@
       "noDecksInThisFolderYet": "Aucun deck dans ce dossier pour l’instant.",
       "missingCards": "Cartes manquantes",
       "folder": "Dossier",
+      "folders": "Dossiers",
       "noFolder": "Aucun dossier",
       "openDeck": "Ouvrir le deck",
       "thisDeckIsPublicButItsFolder": "Ce deck est public, mais son dossier est privé. Il ne sera pas visible publiquement.",

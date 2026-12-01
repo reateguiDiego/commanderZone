@@ -1,4 +1,4 @@
-@use '../deck-group-collapse' as deck-group-collapse;
+@use '../../deck-group-collapse' as deck-group-collapse;
 
 :host {
   display: block;
@@ -25,34 +25,7 @@
   min-width: 0;
 }
 
-.deck-group-toggle {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 0.45rem;
-  width: 100%;
-  padding: 0.35rem 0.45rem;
-  border: 1px solid transparent;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--gold);
-  cursor: pointer;
-  font-size: 0.95rem;
-  font-weight: 700;
-  text-align: left;
-  text-transform: uppercase;
-  transition:
-    border-color 160ms ease,
-    background 160ms ease,
-    color 160ms ease,
-    box-shadow 160ms ease;
-}
-
-.deck-group-toggle .lucide {
-  flex: 0 0 auto;
-  color: currentColor;
-  transition: transform 160ms ease;
-}
+@include deck-group-collapse.section-toggle('.deck-group-toggle');
 
 .deck-group-type-icon {
   flex: 0 0 auto;
@@ -63,22 +36,6 @@
 
 .deck-group-toggle .deck-group-type-icon {
   color: rgb(var(--cz-primary-rgb));
-}
-
-.deck-group-toggle:hover {
-  border-color: rgb(var(--cz-secondary-rgb) / 48%);
-  background: rgb(var(--cz-surface-rgb) / 36%);
-  color: var(--cz-text);
-  box-shadow: 0 0.35rem 1rem rgb(var(--cz-bg-rgb) / 18%);
-}
-
-.deck-group-toggle:active .lucide {
-  transform: translateY(1px);
-}
-
-.deck-group-toggle:focus-visible {
-  outline: 2px solid rgb(var(--cz-secondary-rgb) / 74%);
-  outline-offset: 2px;
 }
 
 .deck-group-title {

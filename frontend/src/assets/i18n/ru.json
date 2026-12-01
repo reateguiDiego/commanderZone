@@ -1576,6 +1576,7 @@
       "noDecksInThisFolderYet": "В этой папке пока нет колод.",
       "missingCards": "Отсутствующие карты",
       "folder": "Папка",
+      "folders": "Папки",
       "noFolder": "Нет папки",
       "openDeck": "Открыть колоду",
       "thisDeckIsPublicButItsFolder": "Эта колода публичная, но ее папка приватная. Она не будет видна публично.",

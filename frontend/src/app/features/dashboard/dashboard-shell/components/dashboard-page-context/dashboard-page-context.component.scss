@@ -83,6 +83,11 @@
   background: var(--page-header-commander-art) center top / cover no-repeat;
 }
 
+.page-header-context[data-page-context="deck-editor"] .page-header-commander-art,
+.page-header-context[data-page-context="deck-editor"] .page-header-commander-art.is-pair {
+  inset: calc(-1 * var(--cz-page-hero-content-gap)) 8% 0 66%;
+}
+
 .page-header-commander-art.is-pair {
   inset-inline: 46% 6%;
 }

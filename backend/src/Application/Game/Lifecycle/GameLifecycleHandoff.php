@@ -31,9 +31,13 @@ final readonly class GameLifecycleHandoff
         public ?string $playerReason = null,
         public ?string $winnerPlayerId = null,
         public ?string $finishReason = null,
+        public ?string $ownershipMode = null,
     ) {
         if ($this->eventId === '' || $this->gameId === '') {
             throw new \InvalidArgumentException('eventId and gameId are required.');
+        }
+        if ($this->ownershipMode !== null && !in_array($this->ownershipMode, ['single-node', 'postgres-lease'], true)) {
+            throw new \InvalidArgumentException('Unsupported runtime ownership mode.');
         }
         if (!in_array($this->type, self::TYPES, true)) {
             throw new \InvalidArgumentException('Unsupported lifecycle handoff type.');
@@ -75,6 +79,7 @@ final readonly class GameLifecycleHandoff
             self::optionalString($payload, 'playerReason'),
             self::optionalString($payload, 'winnerPlayerId'),
             self::optionalString($payload, 'finishReason'),
+            self::optionalString($payload, 'ownershipMode'),
         );
     }
 
@@ -89,6 +94,7 @@ final readonly class GameLifecycleHandoff
             'playerReason' => $this->playerReason,
             'winnerPlayerId' => $this->winnerPlayerId,
             'finishReason' => $this->finishReason,
+            'ownershipMode' => $this->ownershipMode,
             'clientActionId' => $this->clientActionId,
             'version' => $this->version,
             'generation' => $this->generation,

@@ -1666,6 +1666,7 @@
       "noDecksInThisFolderYet": "Encara no hi ha cap baralla en aquesta carpeta.",
       "missingCards": "Falten cartes",
       "folder": "Carpeta",
+      "folders": "Carpetes",
       "noFolder": "Cap carpeta",
       "openDeck": "Baralla oberta",
       "thisDeckIsPublicButItsFolder": "Aquesta baralla és pública, però la seva carpeta és privada. no serà visible públicament.",

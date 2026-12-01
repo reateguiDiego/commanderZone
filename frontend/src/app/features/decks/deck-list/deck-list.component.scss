@@ -1,4 +1,5 @@
 @use './components/deck-list-card-shared' as deckListCard;
+@use '../deck-group-collapse' as deck-group-collapse;
 
 :host {
   display: block;
@@ -283,6 +284,28 @@
   gap: 1rem;
   padding: clamp(0.9rem, 1.6vw, 1.35rem);
   border-radius: 10px;
+}
+
+.deck-root-collections {
+  gap: 0.8rem;
+}
+
+.deck-list-section {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+@include deck-group-collapse.section-toggle('.deck-list-section-toggle');
+@include deck-group-collapse.body-transition('.deck-group-body', '.deck-group-body-inner');
+
+.deck-list-section .deck-group-body-inner {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.deck-list-load-more {
+  justify-self: center;
 }
 
 .folder-collection-header {

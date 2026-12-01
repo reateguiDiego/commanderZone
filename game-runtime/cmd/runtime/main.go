@@ -107,6 +107,7 @@ func main() {
 	commandServer.SetResultPublisher(webSocketServer.PublishRuntimeResult)
 	mux.Handle("/commands", commandServer)
 	mux.Handle("/lifecycle/stop", gateway.NewLifecycleHTTPServer(runtimeService))
+	mux.Handle("/lifecycle/presence", gateway.NewPresenceHTTPServer(runtimeService))
 	mux.Handle("/metrics", gateway.NewMetricsHTTPServer(runtimeService, webSocketServer))
 
 	addr := os.Getenv("GAME_RUNTIME_LISTEN")
