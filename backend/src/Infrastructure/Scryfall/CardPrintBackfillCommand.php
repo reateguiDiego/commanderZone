@@ -4,6 +4,7 @@ namespace App\Infrastructure\Scryfall;
 
 use App\Application\Card\CardSearchOptionsRebuilder;
 use App\Application\Card\CardSearchEntryRebuilder;
+use App\Application\Card\CardsLanguageService;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -19,6 +20,7 @@ final class CardPrintBackfillCommand extends Command
         private readonly Connection $connection,
         private readonly CardSearchOptionsRebuilder $searchOptionsRebuilder,
         private readonly CardSearchEntryRebuilder $searchEntryRebuilder,
+        private readonly ?CardsLanguageService $languages = null,
     )
     {
         parent::__construct();
@@ -128,6 +130,11 @@ SQL,
             $output->writeln('Rebuilding materialized card search entries...');
             $this->searchEntryRebuilder->rebuild();
             $output->writeln('Materialized card search entries rebuilt.');
+        }
+
+        if ($this->languages !== null) {
+            $this->languages->warmCoverage();
+            $output->writeln('Card language coverage prepared.');
         }
 
         return Command::SUCCESS;
