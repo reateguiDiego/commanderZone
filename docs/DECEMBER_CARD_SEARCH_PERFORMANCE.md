@@ -44,3 +44,15 @@ Compare against the successful 50-user server-origin run `czlt-20261219-164358`.
 ## 100-user production gate — 19 December 2026
 
 Server-origin run `czlt-20261219-175007`, deploy `700ab16ced01c15716df60d2f81f6ce38b9208c6`, five-minute stable phase. Completed 2,487 iterations, zero interruptions, zero stable endpoint HTTP errors, 49 server snapshots and no collector errors. Server gates passed (no new deadlocks or restarts, peak 13 connections, zero waiting locks). k6 failed all twelve endpoint p95 budgets (567–684 ms, p99 708–838 ms). Deck detail 683.7 ms, search options 654.2 ms, filtered page 567.2 ms, prefix 575.3 ms, languages 593.0 ms. API CPU sampled maximum 93.05%, average 70.2%; PostgreSQL maximum 55.93%, average 42.0%. The generalized latency increase warrants investigation of PHP execution/queuing and shared request costs before increasing concurrency. Queue depth is unavailable in the collector, so CPU/thread samples alone cannot prove request queuing. Raw reports are preserved under `reports/load-tests/czlt-20261219-175007/users-100`.
+
+After the options cache and deck read improvements, server-origin run `czlt-20261219-200841` passed all twelve endpoint budgets and server gates. It completed 2,775 iterations with zero interruptions; maximum stable p95 was 392.2 ms (deck detail). PHP had all four threads busy in 29 of 49 samples. The production-specific Caddyfile still needs metrics enabled for queue-depth measurement.
+
+## Next capacity gate: 200 concurrent users
+
+Run the dedicated launcher from the production server with the seeded account password available in `LOAD_TEST_USER_PASSWORD`.
+
+```bash
+bash scripts/run-production-web-200.sh --confirm-production
+```
+
+The scenario uses the same web profile, gzip transport, five-minute stable phase and one-minute ramp stages. It retains the existing HTTP and server gates, including the automatic stop conditions. Compare with `czlt-20261219-200841`, and require all endpoint and server gates to pass before increasing concurrency. Enable queue-depth metrics on the mounted production Caddyfile to measure PHP queuing during this test. The 200-user phase is also accepted by both generic runners for navigation; existing gameplay phase sizes are unchanged.

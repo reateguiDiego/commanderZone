@@ -31,21 +31,26 @@ final class CardCatalogMaintainCommandTest extends ApiTestCase
     public function testCheckReportsMissingDerivedTablesWithoutWriting(): void
     {
         $connection = $this->entityManager->getConnection();
-        $connection->executeStatement('DROP TABLE IF EXISTS card_search_entry');
-        $connection->executeStatement('DROP TABLE IF EXISTS card_search_set_option');
-        $connection->executeStatement('DROP TABLE IF EXISTS card_search_option');
+        $connection->beginTransaction();
+        try {
+            $connection->executeStatement('DROP TABLE IF EXISTS card_search_entry');
+            $connection->executeStatement('DROP TABLE IF EXISTS card_search_set_option');
+            $connection->executeStatement('DROP TABLE IF EXISTS card_search_option');
 
-        $tester = new CommandTester(static::getContainer()->get(CardCatalogMaintainCommand::class));
-        $status = $tester->execute(['--mode' => 'check']);
+            $tester = new CommandTester(static::getContainer()->get(CardCatalogMaintainCommand::class));
+            $status = $tester->execute(['--mode' => 'check']);
 
-        self::assertSame(Command::SUCCESS, $status);
-        self::assertStringContainsString('Missing schema objects:', $tester->getDisplay());
-        self::assertStringContainsString('table:card_search_option', $tester->getDisplay());
-        self::assertStringContainsString('table:card_search_set_option', $tester->getDisplay());
-        self::assertStringContainsString('table:card_search_entry', $tester->getDisplay());
-        self::assertFalse($this->tableExists('card_search_option'));
+            self::assertSame(Command::SUCCESS, $status);
+            self::assertStringContainsString('Missing schema objects:', $tester->getDisplay());
+            self::assertStringContainsString('table:card_search_option', $tester->getDisplay());
+            self::assertStringContainsString('table:card_search_set_option', $tester->getDisplay());
+            self::assertStringContainsString('table:card_search_entry', $tester->getDisplay());
+            self::assertFalse($this->tableExists('card_search_option'));
         self::assertFalse($this->tableExists('card_search_set_option'));
-        self::assertFalse($this->tableExists('card_search_entry'));
+            self::assertFalse($this->tableExists('card_search_entry'));
+        } finally {
+            $connection->rollBack();
+        }
     }
 
     public function testRefreshExistingBackfillsCatalogMetadataAndDerivedTablesFromLocalFixture(): void
