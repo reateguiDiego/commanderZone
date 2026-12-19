@@ -4,7 +4,7 @@ namespace App\Application\Game\Performance;
 
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
-final class GameplayMetricsStore implements GameplayMetricsRecorderInterface
+final class GameplayMetricsStore implements GameplayMetricsRecorderInterface, \Symfony\Contracts\Service\ResetInterface
 {
     /**
      * @var list<array<string,mixed>>
