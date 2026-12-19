@@ -16,6 +16,11 @@ export function normalizeSnapshot(value, detail = null) {
     dbStatsReset: pg?.database?.stats_reset ?? pg?.statsReset ?? null,
     waitingLocks: pg?.waitingLocks ?? (Array.isArray(pg?.locks) ? pg.locks.filter(l => l.granted === false).reduce((n, l) => n + Number(l.count), 0) : null),
     queueFull: counters?.['actor.queue_full_count'] ?? counters?.queue_full_count ?? null,
+    runtimeActors: Array.isArray(runtime?.actors) ? runtime.actors.length : null,
+    runtimeQueueDepth: counters?.['actor.queue_depth'] ?? null,
+    runtimeQueueCapacity: counters?.['actor.queue_capacity'] ?? null,
+    runtimeQueueWaitMs: counters?.['actor.queue_wait_ms'] ?? null,
+    runtimeGateway: runtime?.gateway ?? null,
     restarts: value?.restarts ?? (Array.isArray(value?.dockerInspect) ? Object.fromEntries(value.dockerInspect.map(c => [c.Name, c.RestartCount])) : null),
     php: value?.php ?? { status: 'unavailable' },
     dockerStats: value?.dockerStats ?? [],
@@ -64,5 +69,9 @@ export function httpFailures(points) {
   }
   const errors = points.filter(p => p.metric === 'cz_navigation_endpoint_errors');
   if (errors.length >= 10 && errors.reduce((sum,p) => sum + p.data.value, 0) / errors.length > .02) failures.push('HTTP errors above 2%');
+  const commandErrors = points.filter(p => p.metric === 'cz_ws_command_error_rate');
+  if (commandErrors.length >= 10 && commandErrors.reduce((sum,p) => sum + p.data.value, 0) / commandErrors.length > .02) failures.push('WebSocket command errors above 2%');
+  const acks = points.filter(p => p.metric === 'cz_ws_command_ack_ms').map(p => p.data.value).sort((a,b) => a-b);
+  if (acks.length >= 10 && acks[Math.ceil(acks.length * .95) - 1] > 2000) failures.push('WebSocket command ack p95 above 2000ms');
   return failures;
 }

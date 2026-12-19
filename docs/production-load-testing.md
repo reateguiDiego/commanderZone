@@ -114,13 +114,52 @@ and `403`/`404` while cleaning up an already-closed game, are excluded from
 The k6 thresholds fail the run when:
 
 - HTTP error rate is at least `1%`;
-- WebSocket command error rate is at least `1%`;
+- WebSocket command error rate is at least `0.1%`;
 - WebSocket command resync rate is at least `0.5%`;
-- WebSocket command ack p95 is at least `750ms`;
-- WebSocket command ack p99 is at least `2000ms`;
+- WebSocket command ack p95 is at least `200ms`;
+- WebSocket command ack p99 is at least `500ms`;
 - WebSocket connect p95 is at least `1500ms`;
 - setup or cleanup failure rate is non-zero.
 
 The wrapper also fails when server deltas show container restarts, runtime queue
 full or unsupported-command counters, runtime ownership rejects, PostgreSQL
 deadlocks, or waiting lock growth.
+
+## Gameplay capacity ladder
+
+Run the gameplay-only scenario from the production server, one phase at a time.
+The dedicated launcher uses ten minutes of gameplay and one command every two
+seconds per table. Four connections per table remain open, with one active
+command driver and three receiving players. Opening hands are confirmed before
+the measured gameplay phase; players leave their test rooms during cleanup.
+
+| Players | Games | Approximate commands/s |
+| ---: | ---: | ---: |
+| 40 | 10 | 5 |
+| 100 | 25 | 12.5 |
+| 200 | 50 | 25 |
+| 300 | 75 | 37.5 |
+| 500 | 125 | 62.5 |
+
+```bash
+# LOAD_TEST_USER_PASSWORD must already be set to the seeded-account password.
+bash scripts/run-production-gameplay-capacity.sh 40 --confirm-production
+```
+
+Advance only after both k6 and server gates pass. The scenario additionally
+requires all planned sockets to connect and complete their hold and at least 80%
+of the nominal command acknowledgements. Command timeout, early disconnect and
+insufficient samples must not count as a successful capacity test. The watchdog
+stops on sustained command errors above 2% or ack p95 above 2000 ms. Collect
+runtime actor queue depth, capacity, wait time, gateway backpressure, live actor
+count, PHP, PostgreSQL and Docker samples. Actor count includes resident actors
+and is not necessarily the number of actively connected games.
+
+For alert calibration, use the largest passing phase and repeat it for a longer
+hold under representative mixed traffic before treating it as sustainable.
+Initially use 70%, 85% and 95% of that measured capacity as warning levels,
+combined with command latency, queue saturation, host CPU/memory and error
+rates. A gameplay-only result represents one command driver per table and cannot
+establish capacity under simultaneous manual actions from all four players or
+mixed web traffic. These alerts are proposed thresholds until the production
+measurements are available.
