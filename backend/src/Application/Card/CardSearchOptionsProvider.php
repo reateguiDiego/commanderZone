@@ -5,10 +5,15 @@ namespace App\Application\Card;
 use App\Domain\Localization\LanguageCatalog;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Contracts\Cache\CacheInterface;
+use Symfony\Contracts\Cache\ItemInterface;
 
 final class CardSearchOptionsProvider
 {
-    public function __construct(private readonly EntityManagerInterface $entityManager)
+    public function __construct(
+        private readonly EntityManagerInterface $entityManager,
+        private readonly CacheInterface $cache,
+    )
     {
     }
 
@@ -26,6 +31,29 @@ final class CardSearchOptionsProvider
         $connection = $this->entityManager->getConnection();
         $requestedLanguage = LanguageCatalog::normalize($language) ?? LanguageCatalog::DEFAULT_LANGUAGE;
 
+        // Never publish uncommitted catalog data to the shared cache.
+        if ($connection->isTransactionActive()) {
+            return $this->loadOptions($connection, $requestedLanguage);
+        }
+
+        $revision = $connection->fetchOne('SELECT revision FROM card_search_options_revision WHERE id = 1');
+        if ($revision === false) {
+            throw new \RuntimeException('Card search options revision is missing.');
+        }
+
+        return $this->cache->get(
+            'cards.search.options.v1.'.$revision.'.'.hash('sha256', $requestedLanguage),
+            function (ItemInterface $item) use ($connection, $requestedLanguage): array {
+                $item->expiresAfter(86400);
+
+                return $this->loadOptions($connection, $requestedLanguage);
+            },
+            0.0,
+        );
+    }
+
+    private function loadOptions(Connection $connection, string $requestedLanguage): array
+    {
         return [
             'types' => $this->optionRows($connection, 'type', $requestedLanguage),
             'subtypes' => $this->optionRows($connection, 'subtype', $requestedLanguage),
@@ -164,11 +192,15 @@ SQL,
      */
     private function sortOptionsByNormalizedName(array &$options): void
     {
-        usort($options, fn (array $left, array $right): int => [
-            $this->normalizedSortKey($left['name']),
+        $keys = [];
+        foreach ($options as $option) {
+            $keys[$option['code']] = $this->normalizedSortKey($option['name']);
+        }
+        usort($options, static fn (array $left, array $right): int => [
+            $keys[$left['code']],
             $left['code'],
         ] <=> [
-            $this->normalizedSortKey($right['name']),
+            $keys[$right['code']],
             $right['code'],
         ]);
     }

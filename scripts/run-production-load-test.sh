@@ -68,7 +68,7 @@ while [[ $# -gt 0 ]]; do
       shift 2
       ;;
     --runtime-metrics-url)
-      RUNTIME_METRICS_URL="${2:?--runtime-metrics-url requires a value}"
+      RUNTIME_METRICS_URL="${2-}"
       shift 2
       ;;
     --user-password)
