@@ -831,14 +831,15 @@ class DecksController extends ApiController
 
     private function preloadDeckCards(Deck $deck, EntityManagerInterface $entityManager): void
     {
-        // Populate the identity map without replacing/reordering the deck collection.
-        // Serializing a full deck would otherwise lazily SELECT every distinct card.
+        // Fetch the collection and its cards together before serialization.
+        // Doctrine initializes the existing managed deck's collection in this read.
         $entityManager->createQueryBuilder()
-            ->select('card')
-            ->from(Card::class, 'card')
-            ->innerJoin(DeckCard::class, 'line', 'WITH', 'line.card = card')
-            ->where('line.deck = :deck')
-            ->setParameter('deck', $deck)
+            ->select('deck', 'line', 'card')
+            ->from(Deck::class, 'deck')
+            ->leftJoin('deck.cards', 'line')
+            ->leftJoin('line.card', 'card')
+            ->where('deck.id = :deck')
+            ->setParameter('deck', $deck->id())
             ->getQuery()
             ->getResult();
     }

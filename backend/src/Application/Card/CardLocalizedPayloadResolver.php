@@ -31,18 +31,26 @@ final class CardLocalizedPayloadResolver
     private ?bool $printTablesAvailable = null;
     /** @var array<string,array<string,array<string,mixed>|null>>|null */
     private ?array $candidateCache = null;
+    /** @var array<string,array<string,mixed>|null>|null */
+    private ?array $sourceCache = null;
+    /** @var array<string,array<string,mixed>|null>|null */
+    private ?array $payloadCache = null;
 
-    /** Share positive and negative selections only within one explicit read operation. */
+    /** Share sources, selections and payloads only within one explicit read operation. */
     public function withCandidateCache(callable $operation): mixed
     {
         if ($this->candidateCache !== null) {
             return $operation();
         }
         $this->candidateCache = [];
+        $this->sourceCache = [];
+        $this->payloadCache = [];
         try {
             return $operation();
         } finally {
             $this->candidateCache = null;
+            $this->sourceCache = null;
+            $this->payloadCache = null;
         }
     }
 
@@ -150,6 +158,21 @@ final class CardLocalizedPayloadResolver
      * @return array<string,array<string,mixed>>
      */
     private function fetchSources(array $scryfallIds): array
+    {
+        if ($this->sourceCache === null) {
+            return $this->loadSources($scryfallIds);
+        }
+
+        $missing = array_diff_key(array_fill_keys($scryfallIds, true), $this->sourceCache);
+        if ($missing !== []) {
+            $loaded = $this->loadSources(array_keys($missing));
+            $this->sourceCache += $loaded + array_fill_keys(array_keys($missing), null);
+        }
+
+        return array_filter(array_replace(array_fill_keys($scryfallIds, null), array_intersect_key($this->sourceCache, array_fill_keys($scryfallIds, true))));
+    }
+
+    private function loadSources(array $scryfallIds): array
     {
         $sources = [];
         if ($this->printTablesAvailable()) {
@@ -312,6 +335,21 @@ SQL,
      * @return array<string,array<string,mixed>>
      */
     private function fetchPayloadsByReference(array $references): array
+    {
+        if ($this->payloadCache === null) {
+            return $this->loadPayloadsByReference($references);
+        }
+
+        $missing = array_diff_key(array_fill_keys($references, true), $this->payloadCache);
+        if ($missing !== []) {
+            $loaded = $this->loadPayloadsByReference(array_keys($missing));
+            $this->payloadCache += $loaded + array_fill_keys(array_keys($missing), null);
+        }
+
+        return array_filter(array_intersect_key($this->payloadCache, array_fill_keys($references, true)));
+    }
+
+    private function loadPayloadsByReference(array $references): array
     {
         if ($references === []) {
             return [];

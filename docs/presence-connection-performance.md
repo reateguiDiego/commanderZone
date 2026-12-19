@@ -52,8 +52,14 @@ runtime must set the entry marker separately for each handled request.
 Both runners capture PHP thread occupancy from the local admin endpoint inside
 the API container. Only aggregate counts are retained, never current request
 URIs. `queueDepth` is null when Prometheus metrics are unavailable: busy threads
-alone must not be reported as measured queue duration. No metrics listener or
-thread setting is enabled by these changes.
+alone must not be reported as measured queue duration. The tracked backend
+Caddyfile enables the global `metrics` option. Production installations that
+mount a separate Caddyfile must enable `metrics` in its global options (or
+include it in `CADDY_GLOBAL_OPTIONS` if the mounted file supports that variable).
+After deploying, run `docker compose exec -T api php < scripts/collect-php-metrics.php`
+and verify that `queueDepth` is numeric, including zero when idle. Keep the
+admin endpoint private. Queue depth is a sampled count, rather than a latency
+measurement; compare it with PHP occupancy and k6 waiting-time percentiles.
 
 Linux normalized samples now retain Docker statistics instead of an empty
 array. PostgreSQL session counts and reset timestamps are captured alongside
