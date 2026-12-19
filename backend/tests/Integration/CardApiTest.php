@@ -1351,6 +1351,19 @@ SQL,
         self::assertSame(['t-a', 't-accent', 't-b'], array_column($response['types'], 'code'));
         self::assertSame(['s-a', 's-accent', 's-b'], array_column($response['subtypes'], 'code'));
         self::assertSame(['set-accent', 'set-a', 'set-b'], array_column($response['sets'], 'code'));
+
+        $this->jsonRequest('GET', '/cards/search/options?lang=es');
+        self::assertSame($response, $this->jsonResponse());
+
+        $this->entityManager = static::getContainer()->get(\Doctrine\ORM\EntityManagerInterface::class);
+        $db = $this->entityManager->getConnection();
+        $db->executeStatement("UPDATE card_search_option SET label = 'Nueva etiqueta' WHERE kind = 'type' AND code = 't-a' AND lang = 'es'");
+        $db->executeStatement("UPDATE card_search_set_option SET card_count = 42 WHERE code = 'set-a' AND lang = 'en'");
+        $this->jsonRequest('GET', '/cards/search/options?lang=es');
+        self::assertResponseIsSuccessful();
+        $updated = $this->jsonResponse();
+        self::assertSame('Nueva etiqueta', array_column($updated['types'], 'name', 'code')['t-a']);
+        self::assertSame(42, array_column($updated['sets'], 'cardCount', 'code')['set-a']);
     }
 
     public function testAdvancedSearchRejectsInvalidEnums(): void
