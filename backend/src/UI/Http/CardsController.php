@@ -102,6 +102,7 @@ class CardsController extends ApiController
 
                     return $resolveSearchPage();
                 },
+                0.0,
             ));
         $ids = $pageResult['ids'];
         $total = $pageResult['total'];
@@ -841,7 +842,13 @@ SQL, $alias),
             $printed = $this->foldedSearchSql("COALESCE(locale_any.printed_name, '')");
             // Rank the matching locales once, and join each print only once even
             // when several translations matched. All languages remain eligible.
-            $locales = 'SELECT locale_any.print_scryfall_id, MIN(LEAST('.$rank($name).', '.$rank($printed).')) AS search_rank FROM card_print_locale locale_any WHERE ('.$name.' LIKE '.$pattern.' OR '.$printed.' LIKE '.$pattern.') GROUP BY locale_any.print_scryfall_id';
+            $localeBranches = [];
+            foreach ([$name, $printed] as $field) {
+                // Keep both fields in the rank: a literal containing SQL LIKE
+                // wildcards can match one field exactly and another by pattern.
+                $localeBranches[] = 'SELECT locale_any.print_scryfall_id, LEAST('.$rank($name).', '.$rank($printed).') AS search_rank FROM card_print_locale locale_any WHERE '.$field.' LIKE '.$pattern;
+            }
+            $locales = 'SELECT print_scryfall_id, MIN(search_rank) AS search_rank FROM ('.implode(' UNION ALL ', $localeBranches).') locale_candidates GROUP BY print_scryfall_id';
             $branches[] = 'SELECT c_search.id, locale_matches.search_rank FROM ('.$locales.') locale_matches INNER JOIN card c_search ON c_search.scryfall_id = locale_matches.print_scryfall_id'.($scope !== null ? ' WHERE '.$scope : '');
         }
 

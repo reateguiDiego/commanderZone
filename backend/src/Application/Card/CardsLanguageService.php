@@ -13,6 +13,16 @@ final readonly class CardsLanguageService
 {
     private const COVERAGE_CACHE_TTL_SECONDS = 30 * 24 * 60 * 60;
     private const SIGNATURE_CACHE_TTL_SECONDS = 60;
+    private const COVERAGE_SQL = <<<'SQL'
+SELECT lang, COUNT(coverage_name) AS distinct_card_names
+FROM (
+    SELECT DISTINCT lang, COALESCE(NULLIF(BTRIM(printed_name), ''), BTRIM(name)) AS coverage_name
+    FROM card_print_locale
+    WHERE lang IS NOT NULL AND lang NOT IN (:commonPrintLanguages)
+) AS names_by_language
+GROUP BY lang
+ORDER BY distinct_card_names DESC, lang ASC
+SQL;
     private const LANGUAGE_LABELS = [
         'en' => 'Ingles',
         'fr' => 'Frances',
@@ -54,6 +64,7 @@ final readonly class CardsLanguageService
 
                 return $this->resolveLanguageCoverage();
             },
+            0.0,
         );
     }
 
@@ -63,19 +74,7 @@ final readonly class CardsLanguageService
     private function resolveLanguageCoverage(): array
     {
         $rows = $this->connection->executeQuery(
-            <<<'SQL'
-SELECT
-    lang,
-    COUNT(coverage_name) AS distinct_card_names
-FROM (
-    SELECT DISTINCT lang, COALESCE(NULLIF(BTRIM(printed_name), ''), BTRIM(name)) AS coverage_name
-    FROM card_print_locale
-    WHERE lang IS NOT NULL
-      AND lang NOT IN (:commonPrintLanguages)
-) AS names_by_language
-GROUP BY lang
-ORDER BY distinct_card_names DESC, lang ASC
-SQL,
+            self::COVERAGE_SQL,
             ['commonPrintLanguages' => LanguageCatalog::commonPrintLanguages()],
             ['commonPrintLanguages' => ArrayParameterType::STRING],
         )->fetchAllAssociative();
@@ -86,6 +85,21 @@ SQL,
             fn (array $row): array => $this->coverageRow($row, $englishCount),
             $rows,
         );
+    }
+
+    /** Rebuild outside HTTP traffic, after a catalog update or deployment. */
+    public function warmCoverage(): array
+    {
+        $signature = $this->resolveCoverageCacheSignature();
+        $result = $this->resolveLanguageCoverage();
+        $this->cache->get('cards.languages.coverage.'.$signature, static function (ItemInterface $item) use ($result): array {
+            $item->expiresAfter(self::COVERAGE_CACHE_TTL_SECONDS);
+
+            return $result;
+        }, INF);
+        $this->cache->delete('cards.languages.signature.v2');
+
+        return $result;
     }
 
     private function coverageCacheSignature(): string
