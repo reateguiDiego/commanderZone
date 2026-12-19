@@ -77,7 +77,6 @@ upserted_users AS (
         theme_id,
         show_mana_helper_on_startup,
         enable_mana_row,
-        enable_stack_mana,
         game_animations,
         chat_notification_sounds
     )
@@ -106,7 +105,6 @@ upserted_users AS (
         'sunrise',
         false,
         true,
-        false,
         true,
         true
     FROM load_users
@@ -127,7 +125,6 @@ upserted_users AS (
         theme_id = 'sunrise',
         show_mana_helper_on_startup = false,
         enable_mana_row = true,
-        enable_stack_mana = false,
         game_animations = true,
         chat_notification_sounds = true
     RETURNING id, email
@@ -319,6 +316,7 @@ upserted_decks AS (
     INSERT INTO deck (
         id,
         owner_id,
+        creator_user_id,
         name,
         format,
         visibility,
@@ -333,6 +331,7 @@ upserted_decks AS (
     )
     SELECT DISTINCT ON (load_users.deck_id)
         load_users.deck_id,
+        upserted_users.id,
         upserted_users.id,
         'Load Test Deck',
         'commander',
@@ -576,6 +575,7 @@ repaired_decks AS (
     INSERT INTO deck (
         id,
         owner_id,
+        creator_user_id,
         name,
         format,
         visibility,
@@ -590,6 +590,7 @@ repaired_decks AS (
     )
     SELECT DISTINCT ON (persisted_users.deck_id)
         persisted_users.deck_id,
+        persisted_users.id,
         persisted_users.id,
         'Load Test Deck',
         'commander',

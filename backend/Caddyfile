@@ -1,6 +1,9 @@
 {
         auto_https off
         metrics
+        frankenphp {
+                {$FRANKENPHP_CONFIG}
+        }
 }
 
 :80 {

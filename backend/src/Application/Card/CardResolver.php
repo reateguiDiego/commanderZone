@@ -6,7 +6,7 @@ use App\Domain\Card\Card;
 use App\Domain\Localization\LanguageCatalog;
 use Doctrine\ORM\EntityManagerInterface;
 
-class CardResolver
+class CardResolver implements \Symfony\Contracts\Service\ResetInterface
 {
     private ?bool $printLocaleTablesAvailableCache = null;
 
@@ -15,6 +15,13 @@ class CardResolver
 
     /** @var array<string, list<Card>> */
     private array $decklistNameCandidatesCache = [];
+
+    public function reset(): void
+    {
+        $this->printLocaleTablesAvailableCache = null;
+        $this->cardsBySetAndCollectorNumberCache = [];
+        $this->decklistNameCandidatesCache = [];
+    }
 
     public function __construct(private readonly EntityManagerInterface $entityManager)
     {

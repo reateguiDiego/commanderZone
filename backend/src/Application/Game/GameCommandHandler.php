@@ -15,7 +15,7 @@ use App\Domain\Room\Room;
 use App\Domain\User\User;
 use Symfony\Component\Uid\Uuid;
 
-class GameCommandHandler
+class GameCommandHandler implements \Symfony\Contracts\Service\ResetInterface
 {
     private const ZONES = ['library', 'hand', 'battlefield', 'graveyard', 'exile', 'command'];
     private const HIDDEN_ZONES = ['library', 'hand'];
@@ -156,6 +156,19 @@ class GameCommandHandler
      * @var array<string,mixed>
      */
     private array $pendingMulliganEventData = [];
+
+    public function reset(): void
+    {
+        $this->pendingLogContext = [];
+        $this->pendingEventPayload = null;
+        $this->fullScanCount = 0;
+        $this->lastCommandMetrics = null;
+        $this->lastShadowMetrics = [];
+        $this->lastDirectPatchPayload = null;
+        $this->pendingStreamLogEntries = [];
+        $this->mulliganMetrics = [];
+        $this->pendingMulliganEventData = [];
+    }
 
     public function __construct(
         private readonly ?GameCardBaseStatsResolver $baseStatsResolver = null,
