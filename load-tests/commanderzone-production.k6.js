@@ -20,6 +20,11 @@ const ROOM_SIZE = 4;
 const httpEndpointMs = new Trend('cz_http_endpoint_ms', true);
 const httpUnexpectedFailureRate = new Rate('cz_http_unexpected_failure_rate');
 const wsConnectMs = new Trend('cz_ws_connect_ms', true);
+const wsTicketMs = new Trend('cz_ws_ticket_ms', true);
+const wsInitialStateMs = new Trend('cz_ws_initial_state_ms', true);
+const wsReadyMs = new Trend('cz_ws_ready_ms', true);
+const wsActorMs = new Trend('cz_ws_actor_ms', true);
+const wsLifecycleMs = new Trend('cz_ws_lifecycle_ms', true);
 const wsCommandAckMs = new Trend('cz_ws_command_ack_ms', true);
 const wsCommandErrorRate = new Rate('cz_ws_command_error_rate');
 const wsCommandResyncRate = new Rate('cz_ws_command_resync_rate');
@@ -137,8 +142,12 @@ export default function (data) {
     throw new Error(`No seeded user data for VU ${__VU}.`);
   }
 
+  const ticketStarted = Date.now();
   const ticket = runtimeTicket(user.gameId, user.token);
+  wsTicketMs.add(Date.now() - ticketStarted);
+  const initialStateStarted = Date.now();
   const driverState = user.driver ? loadDriverState(user) : null;
+  if (user.driver) wsInitialStateMs.add(Date.now() - initialStateStarted);
   const connectedAt = Date.now();
   const response = ws.connect(ticket.websocketUrl, {}, (socket) => {
     let currentVersion = driverState ? driverState.version : 1;
@@ -162,6 +171,9 @@ export default function (data) {
       const frame = parseJson(raw);
       if (!frame) {
         return;
+      }
+      if (frame.kind === 'connection_state' && frame.status === 'connected') {
+        wsReadyMs.add(Date.now() - connectedAt);
       }
       if (frame.kind === 'resync_required' || frame.status === 'resync_required') {
         wsCommandResyncRate.add(true);
@@ -233,6 +245,14 @@ export default function (data) {
       socket.close();
     }, HOLD_MS);
   });
+
+  const timing = Object.entries(response?.headers || {}).find(([name]) => name.toLowerCase() === 'server-timing')?.[1];
+  if (typeof timing === 'string') {
+    for (const [name, metric] of [['actor', wsActorMs], ['lifecycle', wsLifecycleMs]]) {
+      const match = new RegExp(`${name};dur=([0-9.]+)`).exec(timing);
+      if (match) metric.add(Number(match[1]));
+    }
+  }
 
   check(response, {
     'runtime websocket upgrade succeeded': (result) => result && result.status === 101,
@@ -750,6 +770,9 @@ function markdownSummary(data, manifest) {
   lines.push(`- HTTP p95: ${formatMetric(metricValue(data, 'http_req_duration', 'p(95)'))} ms`);
   lines.push(`- HTTP p99: ${formatMetric(metricValue(data, 'http_req_duration', 'p(99)'))} ms`);
   lines.push(`- WS connect p95: ${formatMetric(metricValue(data, 'cz_ws_connect_ms', 'p(95)'))} ms`);
+  for (const [label, metric] of [['Ticket', 'cz_ws_ticket_ms'], ['Initial snapshot', 'cz_ws_initial_state_ms'], ['Actor ownership/recovery', 'cz_ws_actor_ms'], ['Lifecycle handoff', 'cz_ws_lifecycle_ms'], ['Connection ready', 'cz_ws_ready_ms']]) {
+    lines.push(`- ${label} p95: ${formatMetric(metricValue(data, metric, 'p(95)'))} ms`);
+  }
   lines.push(`- WS command ack p95: ${formatMetric(metricValue(data, 'cz_ws_command_ack_ms', 'p(95)'))} ms`);
   lines.push(`- WS command ack p99: ${formatMetric(metricValue(data, 'cz_ws_command_ack_ms', 'p(99)'))} ms`);
   lines.push(`- WS command error rate: ${formatMetric(metricValue(data, 'cz_ws_command_error_rate', 'rate'))}`);

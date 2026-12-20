@@ -706,6 +706,12 @@ func TestWebSocketPrivateOnlyPatchSendsPublicVersionCarrier(t *testing.T) {
 	})
 	defer nonOwner.Close()
 
+	// An HTTP upgrade can complete before the gateway registers the peer.
+	// Wait for the application-level connection acknowledgement before sending
+	// a command whose patch must reach both players.
+	readUntil(t, owner, "connection_state")
+	readUntil(t, nonOwner, "connection_state")
+
 	writeCommand(t, owner, command("game-1", 1, "face-private", "card.face.changed", map[string]any{
 		"playerId":        "p1",
 		"instanceId":      "h1",
@@ -1389,9 +1395,13 @@ func dialRuntimeWithClaims(t *testing.T, serverURL string, gameID string, lastAp
 		t.Fatalf("sign ticket: %v", err)
 	}
 	wsURL := URLWithTicket("ws"+strings.TrimPrefix(serverURL, "http")+"/ws", ticket, lastAppliedVersion)
-	conn, _, err := websocket.DefaultDialer.Dial(wsURL, nil)
+	conn, response, err := websocket.DefaultDialer.Dial(wsURL, nil)
 	if err != nil {
 		t.Fatalf("dial websocket: %v", err)
+	}
+	if timing := response.Header.Get("Server-Timing"); !strings.Contains(timing, "actor;dur=") || !strings.Contains(timing, "lifecycle;dur=") {
+		_ = conn.Close()
+		t.Fatalf("missing handshake timing: %q", timing)
 	}
 	return conn
 }

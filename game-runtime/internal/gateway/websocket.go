@@ -204,6 +204,7 @@ func (s *WebSocketServer) Metrics() GatewayMetrics {
 }
 
 func (s *WebSocketServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	handshakeStarted := time.Now()
 	ticket := r.URL.Query().Get("ticket")
 	claims, err := s.validator.ValidateTicket(r.Context(), ticket)
 	if err != nil {
@@ -243,6 +244,7 @@ func (s *WebSocketServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	gameActor.SetInternalResultPublisher(s.PublishRuntimeResult)
+	actorReady := time.Now()
 	if firstConnection {
 		// Persist cancellation before the socket is admitted. Besides ordinary
 		// reconnects this covers a runtime restart, where gateway-local presence
@@ -260,7 +262,11 @@ func (s *WebSocketServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	conn, err := s.upgrader.Upgrade(w, r, nil)
+	// Expose durations without game identifiers or ticket contents. This lets
+	// load tests distinguish actor ownership/recovery from the lifecycle handoff.
+	responseHeaders := http.Header{}
+	responseHeaders.Set("Server-Timing", fmt.Sprintf("actor;dur=%.3f, lifecycle;dur=%.3f", float64(actorReady.Sub(handshakeStarted).Microseconds())/1000, float64(time.Since(actorReady).Microseconds())/1000))
+	conn, err := s.upgrader.Upgrade(w, r, responseHeaders)
 	if err != nil {
 		releaseConnection()
 		return
