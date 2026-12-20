@@ -1,0 +1,15 @@
+# Local-only opt-in, never applied by production deployment.
+services:
+  web-api:
+    build: ./web-api
+    environment:
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-change-this-jwt-dev-secret-with-at-least-32-chars}
+      DATABASE_URL: postgresql://commanderzone:commanderzone@database:5432/commanderzone
+      SYMFONY_URL: http://api:80
+    ports:
+      - "127.0.0.1:8092:8092"
+    depends_on:
+      database:
+        condition: service_healthy
+      api:
+        condition: service_started
