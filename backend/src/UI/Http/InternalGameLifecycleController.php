@@ -65,7 +65,11 @@ final class InternalGameLifecycleController extends ApiController
             // Lifecycle and manual leave both acquire game then room. This
             // serializes expel/leave membership consequences without a
             // distributed gameplay lock.
-            $entityManager->lock($game->room(), LockMode::PESSIMISTIC_WRITE);
+            // Presence changes only update the game row and its durable cursor.
+            // Membership changes and terminal transitions still lock game then room.
+            if (!in_array($handoff->type, [GameLifecycleHandoff::ALL_PLAYERS_DISCONNECTED, GameLifecycleHandoff::ALL_DISCONNECTED_CANCELLED], true)) {
+                $entityManager->lock($game->room(), LockMode::PESSIMISTIC_WRITE);
+            }
             $result = $projector->apply($game, $handoff);
             if ($result === GameLifecycleProjector::APPLIED && $this->isAutomaticLeave($handoff)) {
                 $playerId = (string) $handoff->playerId;

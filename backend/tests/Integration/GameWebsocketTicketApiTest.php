@@ -51,6 +51,8 @@ class GameWebsocketTicketApiTest extends ApiTestCase
         self::assertIsString($playerResponse['ticket']);
         self::assertSame('runtime_ws', $playerResponse['route']);
         self::assertSame(['view', 'command'], $playerResponse['claims']['permissions']);
+        $metrics = static::getContainer()->get(\App\Infrastructure\Observability\RequestPerformanceContext::class)->metrics();
+        self::assertLessThanOrEqual(5, $metrics['query_count'], 'Ticket access must not hydrate the game, room or player collections.');
     }
 
     public function testWebsocketTicketAssignsRuntimeViewerMaskForLegacySnapshots(): void
@@ -76,6 +78,12 @@ class GameWebsocketTicketApiTest extends ApiTestCase
         self::assertGreaterThan(0, $ownerMask);
         self::assertGreaterThan(0, $playerMask);
         self::assertSame(0, $ownerMask & $playerMask);
+
+        $this->jsonRequest('GET', '/games/'.$fixture['gameId'].'/snapshot', token: $fixture['ownerToken']);
+        self::assertResponseIsSuccessful();
+        $metrics = static::getContainer()->get(\App\Infrastructure\Observability\RequestPerformanceContext::class)->metrics();
+        self::assertSame(1, $metrics['stages']['game.snapshot.players']['queries']);
+        self::assertArrayHasKey('game.snapshot.project', $metrics['stages']);
     }
 
     /**
