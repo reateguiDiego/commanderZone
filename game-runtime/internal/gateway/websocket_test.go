@@ -1389,9 +1389,13 @@ func dialRuntimeWithClaims(t *testing.T, serverURL string, gameID string, lastAp
 		t.Fatalf("sign ticket: %v", err)
 	}
 	wsURL := URLWithTicket("ws"+strings.TrimPrefix(serverURL, "http")+"/ws", ticket, lastAppliedVersion)
-	conn, _, err := websocket.DefaultDialer.Dial(wsURL, nil)
+	conn, response, err := websocket.DefaultDialer.Dial(wsURL, nil)
 	if err != nil {
 		t.Fatalf("dial websocket: %v", err)
+	}
+	if timing := response.Header.Get("Server-Timing"); !strings.Contains(timing, "actor;dur=") || !strings.Contains(timing, "lifecycle;dur=") {
+		_ = conn.Close()
+		t.Fatalf("missing handshake timing: %q", timing)
 	}
 	return conn
 }
