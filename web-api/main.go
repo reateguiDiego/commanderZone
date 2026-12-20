@@ -81,7 +81,7 @@ type service struct {
 }
 
 func (s service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodGet || (r.URL.Path != "/friends/summary" && r.URL.Path != "/messages/summary") {
+	if r.Method != http.MethodGet || !isMigratedRead(r.URL.Path) {
 		s.fallback.ServeHTTP(w, r)
 		return
 	}
@@ -98,14 +98,21 @@ func (s service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var a, b, d int64
-	var result map[string]int64
+	var result any
 	var err error
-	if r.URL.Path == "/friends/summary" {
+	switch r.URL.Path {
+	case "/friends/summary":
 		err = s.db.QueryRow(ctx, friendsSQL, c.ID).Scan(&a, &b, &d)
 		result = map[string]int64{"onlineFriendsCount": a, "incomingRequestsCount": b, "roomInvitesCount": d}
-	} else {
+	case "/messages/summary":
 		err = s.db.QueryRow(ctx, messagesSQL, c.ID).Scan(&a, &b)
 		result = map[string]int64{"totalCount": a, "unreadCount": b}
+	case "/messages":
+		result, err = s.readMessages(ctx, c.ID)
+	case "/friends/search":
+		result, err = s.searchFriends(ctx, c.ID, r.URL.Query().Get("q"))
+	default:
+		result, err = s.readFriends(ctx, c.ID, r.URL.Path)
 	}
 	if err != nil {
 		s.fallback.ServeHTTP(w, r)
@@ -115,6 +122,13 @@ func (s service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("X-CZ-Backend", "go")
 	json.NewEncoder(w).Encode(result)
+}
+func isMigratedRead(path string) bool {
+	switch path {
+	case "/friends/summary", "/messages/summary", "/messages", "/friends", "/friends/requests/incoming", "/friends/requests/outgoing", "/friends/search":
+		return true
+	}
+	return false
 }
 func main() {
 	secret := os.Getenv("JWT_SECRET_KEY")
