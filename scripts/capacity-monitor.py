@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Host-side capacity samples and independent UptimeRobot heartbeats."""
+"""Host-side capacity samples for external HTTP monitoring."""
 
 import json
 import math
@@ -94,9 +94,8 @@ def main():
     values, baseline, queue_full = sample(previous)
     history = [*previous.get('history', []), values][-5:]
     level, reasons = evaluate(history, queue_full)
-    # Keep a transient critical event visible for five minutes so heartbeat
-    # expiry can actually occur before healthy signals resume.
-    critical_until = max(previous.get('critical_until', 0), now + 300 if queue_full else 0)
+    # Keep a transient critical event visible across a five-minute HTTP probe.
+    critical_until = max(previous.get('critical_until', 0), now + 360 if queue_full else 0)
     if critical_until > now:
         level = 3
     state_path.parent.mkdir(parents=True, exist_ok=True)
@@ -104,15 +103,16 @@ def main():
     temp.write_text(json.dumps({**baseline, 'timestamp': now, 'history': history, 'critical_until': critical_until}))
     temp.replace(state_path)
     print(json.dumps({'level': LEVELS[level-1] if level else 'normal', 'reasons': reasons, 'values': values}), flush=True)
-    for index, name in enumerate(LEVELS, 1):
-        url = os.environ.get('CZ_HEARTBEAT_' + name.upper())
-        if url and level < index:
-            try:
-                with urllib.request.urlopen(url, timeout=5) as response:
-                    if not 200 <= response.status < 300:
-                        raise RuntimeError('heartbeat rejected')
-            except Exception:
-                print(f'{name} heartbeat failed', flush=True)
+    status_path = Path(os.environ.get('CZ_CAPACITY_STATUS', '/var/lib/commanderzone-capacity-public/status.json'))
+    publish_status(status_path, now, level)
+
+
+def publish_status(path, timestamp, level):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temp = path.with_suffix('.tmp')
+    temp.write_text(json.dumps({'timestamp': timestamp, 'level': level}))
+    temp.chmod(0o644)
+    temp.replace(path)
 
 
 if __name__ == '__main__':

@@ -1,5 +1,7 @@
 import importlib.util
+import json
 from pathlib import Path
+import tempfile
 import unittest
 
 spec = importlib.util.spec_from_file_location('monitor', Path(__file__).with_name('capacity-monitor.py'))
@@ -18,6 +20,13 @@ class CapacityTest(unittest.TestCase):
 
     def test_queue_saturation_is_immediate(self):
         self.assertEqual(monitor.evaluate([], True)[0], 3)
+
+    def test_public_status_contains_only_timestamp_and_level(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'public' / 'status.json'
+            monitor.publish_status(path, 123, 3)
+            monitor.publish_status(path, 124, 0)
+            self.assertEqual(json.loads(path.read_text()), {'timestamp': 124, 'level': 0})
 
 
 if __name__ == '__main__':

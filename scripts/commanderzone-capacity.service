@@ -4,7 +4,6 @@ After=docker.service
 
 [Service]
 Type=oneshot
-EnvironmentFile=-/etc/commanderzone-capacity.env
 ExecStart=/usr/bin/python3 /opt/commanderZone/scripts/capacity-monitor.py
 StateDirectory=commanderzone-capacity
 TimeoutStartSec=55

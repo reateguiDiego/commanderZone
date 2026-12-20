@@ -20,6 +20,22 @@ tags:
   - name: Rooms
   - name: Games
 paths:
+  /capacity/{level}:
+    get:
+      security: []
+      summary: External capacity health probe.
+      parameters:
+        - name: level
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [preventive, warning, critical]
+      responses:
+        '200':
+          description: Recent sample below the requested threshold.
+        '503':
+          description: Threshold reached or collector sample unavailable or stale.
   /friends/summary:
     get:
       tags: [Friends]
