@@ -91,7 +91,7 @@ jobs:
           if [ -f "$REPO_DIR/docker-compose.prod.yml" ]; then
             COMPOSE_ARGS+=(-f "$REPO_DIR/docker-compose.prod.yml")
           fi
-          # Keep benchmarked API capacity versioned and apply it after host overrides.
+          # Keep benchmarked API capacity and worker mode versioned and apply it after host overrides.
           COMPOSE_ARGS+=(-f "$REPO_DIR/docker-compose.api-capacity.yml")
 
           # Validate merged compose with production env interpolation before applying changes.
@@ -163,10 +163,22 @@ jobs:
             exit 1
           fi
 
-          # `bash -s` receives this deployment script through stdin. Prevent
-          # Compose exec from consuming the remaining worker-start commands.
-          docker compose "${COMPOSE_ARGS[@]}" exec -T -e APP_ENV=prod api php bin/console cache:clear --no-warmup </dev/null
-          docker compose "${COMPOSE_ARGS[@]}" exec -T -e APP_ENV=prod api php bin/console cache:warmup </dev/null
+          # The recreated API initializes its Symfony cache when workers boot.
+          # Verify the actual runtime, since a healthy classic API would otherwise
+          # pass the deployment checks while silently losing worker mode.
+          API_READY=false
+          for i in $(seq 1 30); do
+            if docker compose "${COMPOSE_ARGS[@]}" exec -T api php < "$REPO_DIR/scripts/collect-php-metrics.php" \
+              | python3 -c 'import json,sys; m=json.load(sys.stdin); assert m["status"] == "available" and m["totalWorkers"] == 6 and m["readyWorkers"] == 6'; then
+              API_READY=true
+              break
+            fi
+            sleep 2
+          done
+          if [ "$API_READY" != "true" ]; then
+            echo "API did not start all six FrankenPHP workers." >&2
+            exit 1
+          fi
 
           # These workers own the durable all-disconnected lifecycle: the
           # sweeper transitions hot grace -> hibernation -> expiry, and the
