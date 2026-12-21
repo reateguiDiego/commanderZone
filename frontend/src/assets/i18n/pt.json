@@ -666,8 +666,8 @@
       "subtitle": "Explore decks públicos da comunidade.",
       "filterCommanderPlaceholder": "Pesquisar Comandante...",
       "allFormats": "Todos os formatos",
-      "filterBracket": "Bracket",
-      "allBrackets": "Todos os brackets",
+      "filterBracket": "Faixa",
+      "allBrackets": "Todas as faixas",
       "error": "Não foi possível carregar os decks públicos.",
       "paginationLabel": "Paginação de decks públicos"
     },
@@ -1564,6 +1564,7 @@
       "duplicatingDeck": "A duplicar o deck...",
       "deckNameAlreadyExists": "Já existe um deck com este nome.",
       "deleteFolder": "Excluir pasta",
+      "deleteFolderKeepsDecks": "Os decks desta pasta serão mantidos e movidos para a lista principal.",
       "editDeck": "Editar deck",
       "deleteDeck": "Excluir deck",
       "deckSaved": "Deck salvo",
@@ -2717,46 +2718,53 @@
   },
   "bracket": {
     "pill": {
-      "label": "Bracket {{ bracket }} · {{ label }}",
-      "ariaLabel": "Commander Bracket {{ bracket }}: {{ label }}"
+      "label": "Faixa {{ bracket }} · {{ label }}",
+      "ariaLabel": "Faixa de Commander {{ bracket }}: {{ label }}"
     },
     "tooltip": {
-      "current": "Bracket {{ bracket }}"
+      "current": "Faixa {{ bracket }}"
     },
     "explanation": {
-      "button": "How is this calculated?",
-      "title": "Commander Bracket Estimate",
-      "currentBracket": "Bracket {{ bracket }} — {{ label }}",
-      "confidence": "Confidence: {{ confidence }}",
-      "detectedSignals": "Detected signals",
-      "officialSignals": "Official bracket limits and detectable deck signals.",
-      "officialCriteria": "Official criteria",
-      "reasons": "Reasons",
-      "noReasons": "No detailed reasons were returned for this estimate.",
-      "differenceModel": "Difference model",
-      "theme": "1 → 2: Theme",
-      "staples": "2 → 3: Staples",
-      "speed": "3 → 4: Speed",
-      "metagame": "4 → 5: Metagame",
-      "manaEfficiency": "Mana efficiency: key gate for Bracket 5",
-      "warning": "Commander Brackets are a pregame communication tool. CommanderZone assigns an operational bracket from detectable deck signals. This estimate is advisory and can be wrong, but every deck is evaluated with the same criteria."
+      "button": "Como é calculado?",
+      "title": "Estimativa da faixa de Commander",
+      "currentBracket": "Faixa {{ bracket }} — {{ label }}",
+      "confidence": "Confiança: {{ confidence }}",
+      "detectedSignals": "Sinais detetados",
+      "officialSignals": "Limites oficiais das faixas e sinais detetáveis do deck.",
+      "officialCriteria": "Critérios oficiais",
+      "reasons": "Motivos",
+      "noReasons": "Não foram fornecidos motivos detalhados para esta estimativa.",
+      "differenceModel": "Modelo de diferenças",
+      "theme": "1 → 2: Tema",
+      "staples": "2 → 3: Cartas essenciais",
+      "speed": "3 → 4: Velocidade",
+      "metagame": "4 → 5: Metajogo",
+      "manaEfficiency": "Eficiência de mana: limiar decisivo para a faixa 5",
+      "warning": "As faixas de Commander ajudam na comunicação antes da partida. O CommanderZone estima a faixa a partir dos sinais detetáveis do deck. A estimativa é indicativa e pode estar errada, mas todos os decks são avaliados pelos mesmos critérios."
     },
     "signals": {
-      "gameChangers": "Game Changers",
-      "massLandDenial": "Mass Land Denial",
-      "extraTurns": "Extra Turns",
-      "twoCardCombos": "Two-card combos",
-      "staples": "Staples",
-      "speed": "Speed",
-      "metagame": "Metagame",
-      "manaEfficiency": "Mana efficiency",
-      "detected": "Detected",
-      "notDetected": "Not detected"
+      "gameChangers": "Cartas que mudam o jogo",
+      "massLandDenial": "Bloqueio massivo de terrenos",
+      "extraTurns": "Turnos extras",
+      "twoCardCombos": "Combos de duas cartas",
+      "staples": "Cartas essenciais",
+      "speed": "Velocidade",
+      "metagame": "Metajogo",
+      "manaEfficiency": "Eficiência de mana",
+      "detected": "Detetado",
+      "notDetected": "Não detetado"
     },
     "confidence": {
       "high": "Alta",
       "medium": "Média",
       "low": "Baixa"
+    },
+    "labels": {
+      "exhibition": "Exibição",
+      "core": "Básico",
+      "upgraded": "Aprimorado",
+      "optimized": "Otimizado",
+      "cedh": "cEDH"
     }
   },
   "errors": {

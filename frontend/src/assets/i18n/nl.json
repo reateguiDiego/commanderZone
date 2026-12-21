@@ -1564,6 +1564,7 @@
       "duplicatingDeck": "Deck wordt gedupliceerd...",
       "deckNameAlreadyExists": "Er bestaat al een deck met deze naam.",
       "deleteFolder": "Map verwijderen",
+      "deleteFolderKeepsDecks": "De decks in deze map blijven behouden en worden naar de hoofdlijst verplaatst.",
       "editDeck": "Deck bewerken",
       "deleteDeck": "Deck verwijderen",
       "deckSaved": "Deck opgeslagen",
@@ -2718,7 +2719,7 @@
   "bracket": {
     "pill": {
       "label": "Bracket {{ bracket }} · {{ label }}",
-      "ariaLabel": "Commandant-bracket {{ bracket }}: {{ label }}"
+      "ariaLabel": "Commander-bracket {{ bracket }}: {{ label }}"
     },
     "tooltip": {
       "current": "Bracket {{ bracket }}"
@@ -2757,6 +2758,13 @@
       "high": "Hoog",
       "medium": "Gemiddeld",
       "low": "Laag"
+    },
+    "labels": {
+      "exhibition": "Expositie",
+      "core": "Kern",
+      "upgraded": "Verbeterd",
+      "optimized": "Geoptimaliseerd",
+      "cedh": "cEDH"
     }
   },
   "errors": {

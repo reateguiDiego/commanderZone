@@ -10,4 +10,5 @@ import { RuntimeTranslatePipe } from '../../../core/localization/runtime-transla
 })
 export class GlobalLoaderComponent {
   readonly mode = input<'overlay' | 'contained'>('overlay');
+  readonly animateEntrance = input(false);
 }

@@ -137,6 +137,7 @@
             @if (headerState.context === 'deck-editor' && headerState.deckMetadataActions; as metadataActions) {
               <app-deck-header-name-editor
                 [name]="headerState.title | runtimeTranslate"
+                [initialTooltipPreview]="true"
                 [ariaLabel]="'deckBuilder.deckList.editDeck' | runtimeTranslate"
                 tooltipKey="deckBuilder.deckEditor.clickToChangeTooltip"
                 [saving]="headerState.deckMetadataUpdating ?? false"
@@ -188,6 +189,7 @@
               >
                 <app-deck-visibility-pill
                   [visibility]="visibility"
+                  [initialTooltipPreview]="true"
                   tooltipKey="deckBuilder.deckEditor.clickToChangeTooltip"
                 />
               </app-deck-header-edit-control>

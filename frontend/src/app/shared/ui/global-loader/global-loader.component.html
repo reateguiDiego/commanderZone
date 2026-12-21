@@ -1,6 +1,7 @@
 <div
   class="global-loader"
   [class.global-loader--contained]="mode() === 'contained'"
+  [class.global-loader--enter]="animateEntrance() && mode() === 'overlay'"
   role="status"
   aria-live="polite"
   [attr.aria-label]="'common.app.app.loading' | runtimeTranslate"

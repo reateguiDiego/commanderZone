@@ -187,22 +187,28 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .deck-list-row.has-commander-art:not(:focus-within):hover .deck-card-info,
-  .deck-list-row.is-invalid:not(:focus-within):hover .deck-card-info {
+  .deck-list-row.has-commander-art:not(:focus-visible):hover .deck-card-info,
+  .deck-list-row.is-invalid:not(:focus-visible):hover .deck-card-info {
     opacity: 0;
     transform: translateY(0.4rem) scale(0.98);
     filter: blur(2px);
     pointer-events: none;
   }
 
-  .deck-list-row.has-commander-art:not(:focus-within):hover::after,
-  .deck-list-row.has-commander-art:not(:focus-within):hover .deck-dual-commander-art-pane::after {
+  .deck-list-row.has-commander-art:not(:focus-visible):hover::after,
+  .deck-list-row.has-commander-art:not(:focus-visible):hover .deck-dual-commander-art-pane::after {
     opacity: 0.96;
     transform: scale(1.035);
   }
+
+  .deck-list-row:focus:not(:focus-visible) .deck-card-actions:not(:has(.deck-card-actions-trigger[aria-expanded='true'])) {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(0.2rem);
+  }
 }
 
-.deck-list-row:has(.deck-card-actions:hover, .deck-card-actions:focus-within) .deck-card-info {
+.deck-list-row:has(.deck-card-actions:hover, .deck-card-actions :focus-visible, .deck-card-actions-trigger[aria-expanded='true']) .deck-card-info {
   opacity: 0;
   transform: translateY(0.4rem) scale(0.98);
   filter: blur(2px);
@@ -235,6 +241,42 @@
   gap: 0.55rem;
 }
 
+.deck-list-row--compact-metadata .deck-card-footer {
+  flex-wrap: nowrap;
+  gap: 0.3rem;
+  padding-right: 0;
+}
+
+.deck-list-row--compact-metadata .deck-card-badges {
+  --bracket-label-pill-height: 1.4rem;
+  --bracket-label-pill-gap: 0.15rem;
+  --bracket-label-pill-padding-start: 0.2rem;
+  --bracket-label-pill-padding-end: 0.35rem;
+  --bracket-label-pill-icon-size: 0.95rem;
+  --bracket-label-pill-font-size: 0.6rem;
+  --visibility-pill-height: 1.4rem;
+  --visibility-pill-gap: 0.15rem;
+  --visibility-pill-padding: 0.3rem;
+  --visibility-pill-icon-size: 0.7rem;
+  --visibility-pill-font-size: 0.6rem;
+
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+  gap: 0.3rem;
+}
+
+.deck-list-row--compact-metadata .deck-card-metrics {
+  flex: 0 0 auto;
+  gap: 0.15rem;
+}
+
+.deck-list-row--compact-metadata .deck-card-metric {
+  min-height: 1.4rem;
+  padding: 0 0.25rem;
+  gap: 0.12rem;
+  font-size: 0.6rem;
+}
+
 .deck-card-metrics {
   display: inline-flex;
   align-items: center;
@@ -249,16 +291,16 @@
 }
 
 @media (hover: none), (pointer: coarse) {
-  .deck-card-footer.has-actions {
+  .deck-list-row:not(.deck-list-row--compact-metadata) .deck-card-footer.has-actions {
     flex-wrap: wrap;
     padding-right: 2.8rem;
   }
 
-  .deck-card-footer.has-actions .deck-card-badges {
+  .deck-list-row:not(.deck-list-row--compact-metadata) .deck-card-footer.has-actions .deck-card-badges {
     flex: 1 1 100%;
   }
 
-  .deck-card-footer.has-actions .deck-card-metrics {
+  .deck-list-row:not(.deck-list-row--compact-metadata) .deck-card-footer.has-actions .deck-card-metrics {
     margin-left: auto;
   }
 }

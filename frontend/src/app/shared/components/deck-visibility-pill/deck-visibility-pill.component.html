@@ -1,4 +1,4 @@
-<app-tooltip [text]="(tooltipKey() ?? labelKey()) | runtimeTranslate">
+<app-tooltip [text]="(tooltipKey() ?? labelKey()) | runtimeTranslate" [initialPreview]="initialTooltipPreview()">
   <span
     class="visibility-pill"
     [class.public]="visibility() === 'public'"

@@ -756,8 +756,8 @@
       "subtitle": "Explorar les baralles públiques de la comunitat.",
       "filterCommanderPlaceholder": "Cerca comandant...",
       "allFormats": "Tots els formats",
-      "filterBracket": "Bracket",
-      "allBrackets": "Tots els brackets",
+      "filterBracket": "Nivell",
+      "allBrackets": "Tots els nivells",
       "error": "No s'han pogut carregar les baralles públiques.",
       "paginationLabel": "Paginació de baralles públiques"
     },
@@ -1654,6 +1654,7 @@
       "duplicatingDeck": "S'està duplicant la baralla...",
       "deckNameAlreadyExists": "Ja existeix una baralla amb aquest nom.",
       "deleteFolder": "Esborra la carpeta",
+      "deleteFolderKeepsDecks": "Les baralles d’aquesta carpeta es conservaran i tornaran a la llista principal.",
       "editDeck": "Editar la baralla",
       "deleteDeck": "Esborra la baralla",
       "deckSaved": "Baralla guardada",
@@ -2903,6 +2904,13 @@
       "high": "Alta",
       "medium": "Mitjana",
       "low": "Baixa"
+    },
+    "labels": {
+      "exhibition": "Exhibició",
+      "core": "Bàsic",
+      "upgraded": "Millorat",
+      "optimized": "Optimitzat",
+      "cedh": "cEDH"
     }
   }
 }

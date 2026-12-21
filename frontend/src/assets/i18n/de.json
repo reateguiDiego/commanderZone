@@ -1564,6 +1564,7 @@
       "duplicatingDeck": "Deck wird dupliziert...",
       "deckNameAlreadyExists": "Ein Deck mit diesem Namen existiert bereits.",
       "deleteFolder": "Ordner löschen",
+      "deleteFolderKeepsDecks": "Die Decks in diesem Ordner bleiben erhalten und werden in die Hauptliste verschoben.",
       "editDeck": "Deck bearbeiten",
       "deleteDeck": "Deck löschen",
       "deckSaved": "Deck gespeichert",
@@ -2813,6 +2814,13 @@
       "high": "Hoch",
       "medium": "Mittel",
       "low": "Niedrig"
+    },
+    "labels": {
+      "exhibition": "Ausstellung",
+      "core": "Basis",
+      "upgraded": "Aufgewertet",
+      "optimized": "Optimiert",
+      "cedh": "cEDH"
     }
   }
 }

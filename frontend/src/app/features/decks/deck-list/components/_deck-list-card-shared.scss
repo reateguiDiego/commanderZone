@@ -63,7 +63,9 @@
     }
 
     .deck-list-row:hover #{$actions-selector},
-    .deck-list-row:focus-within #{$actions-selector} {
+    .deck-list-row:focus-visible #{$actions-selector},
+    .deck-list-row:has(:focus-visible) #{$actions-selector},
+    .deck-list-row:has(.deck-card-actions-trigger[aria-expanded='true']) #{$actions-selector} {
       opacity: 1;
       pointer-events: auto;
       transform: translateY(0);

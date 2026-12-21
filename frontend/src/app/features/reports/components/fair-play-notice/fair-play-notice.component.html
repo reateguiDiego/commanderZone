@@ -1,5 +1,5 @@
 @if (open() !== null) {
-  <app-modal
+  <app-modal animate.leave="cz-modal-motion-leave"
     data-testid="fair-play-notice"
     [open]="true"
     ariaLabel="reports.fairPlay.title"

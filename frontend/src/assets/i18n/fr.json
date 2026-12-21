@@ -666,8 +666,8 @@
       "subtitle": "Explorez les decks publics de la communauté.",
       "filterCommanderPlaceholder": "Rechercher un commandant...",
       "allFormats": "Tous les formats",
-      "filterBracket": "Bracket",
-      "allBrackets": "Tous les brackets",
+      "filterBracket": "Niveau",
+      "allBrackets": "Tous les niveaux",
       "error": "Impossible de charger les decks publics.",
       "paginationLabel": "Pagination des decks publics"
     },
@@ -1564,6 +1564,7 @@
       "duplicatingDeck": "Duplication du deck...",
       "deckNameAlreadyExists": "Un deck porte déjà ce nom.",
       "deleteFolder": "Supprimer le dossier",
+      "deleteFolderKeepsDecks": "Les decks de ce dossier seront conservés et déplacés vers la liste principale.",
       "editDeck": "Modifier le deck",
       "deleteDeck": "Supprimer le deck",
       "deckSaved": "Deck enregistré",
@@ -2773,46 +2774,53 @@
   },
   "bracket": {
     "pill": {
-      "label": "Bracket {{ bracket }} · {{ label }}",
-      "ariaLabel": "Commander Bracket {{ bracket }}: {{ label }}"
+      "label": "Niveau {{ bracket }} · {{ label }}",
+      "ariaLabel": "Niveau Commander {{ bracket }} : {{ label }}"
     },
     "tooltip": {
-      "current": "Bracket {{ bracket }}"
+      "current": "Niveau {{ bracket }}"
     },
     "explanation": {
-      "button": "How is this calculated?",
-      "title": "Commander Bracket Estimate",
-      "currentBracket": "Bracket {{ bracket }} — {{ label }}",
-      "confidence": "Confidence: {{ confidence }}",
-      "detectedSignals": "Detected signals",
-      "officialSignals": "Official bracket limits and detectable deck signals.",
-      "officialCriteria": "Official criteria",
-      "reasons": "Reasons",
-      "noReasons": "No detailed reasons were returned for this estimate.",
-      "differenceModel": "Difference model",
-      "theme": "1 → 2: Theme",
-      "staples": "2 → 3: Staples",
-      "speed": "3 → 4: Speed",
-      "metagame": "4 → 5: Metagame",
-      "manaEfficiency": "Mana efficiency: key gate for Bracket 5",
-      "warning": "Commander Brackets are a pregame communication tool. CommanderZone assigns an operational bracket from detectable deck signals. This estimate is advisory and can be wrong, but every deck is evaluated with the same criteria."
+      "button": "Comment est-ce calculé ?",
+      "title": "Estimation du palier Commander",
+      "currentBracket": "Palier {{ bracket }} — {{ label }}",
+      "confidence": "Confiance : {{ confidence }}",
+      "detectedSignals": "Signaux détectés",
+      "officialSignals": "Limites officielles des paliers et signaux détectables du deck.",
+      "officialCriteria": "Critères officiels",
+      "reasons": "Motifs",
+      "noReasons": "Aucun motif détaillé n’a été fourni pour cette estimation.",
+      "differenceModel": "Modèle de différences",
+      "theme": "1 → 2 : Thème",
+      "staples": "2 → 3 : Cartes incontournables",
+      "speed": "3 → 4 : Vitesse",
+      "metagame": "4 → 5 : Métagame",
+      "manaEfficiency": "Efficacité du mana : seuil déterminant pour le palier 5",
+      "warning": "Les paliers Commander facilitent les échanges avant la partie. CommanderZone estime le palier à partir des signaux détectables du deck. Cette estimation est indicative et peut être erronée, mais tous les decks sont évalués selon les mêmes critères."
     },
     "signals": {
-      "gameChangers": "Game Changers",
-      "massLandDenial": "Mass Land Denial",
-      "extraTurns": "Extra Turns",
-      "twoCardCombos": "Two-card combos",
-      "staples": "Staples",
-      "speed": "Speed",
-      "metagame": "Metagame",
-      "manaEfficiency": "Mana efficiency",
-      "detected": "Detected",
-      "notDetected": "Not detected"
+      "gameChangers": "Cartes qui changent la donne",
+      "massLandDenial": "Blocage massif des terrains",
+      "extraTurns": "Tours supplémentaires",
+      "twoCardCombos": "Combos à deux cartes",
+      "staples": "Cartes incontournables",
+      "speed": "Vitesse",
+      "metagame": "Métagame",
+      "manaEfficiency": "Efficacité du mana",
+      "detected": "Détecté",
+      "notDetected": "Non détecté"
     },
     "confidence": {
       "high": "Élevée",
       "medium": "Moyenne",
       "low": "Faible"
+    },
+    "labels": {
+      "exhibition": "Exposition",
+      "core": "Essentiel",
+      "upgraded": "Amélioré",
+      "optimized": "Optimisé",
+      "cedh": "cEDH"
     }
   }
 }

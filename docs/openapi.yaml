@@ -2157,6 +2157,10 @@ paths:
           in: query
           schema: {type: string, enum: [all, W, U, B, R, G, C], default: all}
           description: Commander color identity; C also matches decks without colored commanders.
+        - name: bracket
+          in: query
+          schema: {type: string, enum: [all, '1', '2', '3', '4', '5'], default: all}
+          description: Estimated Commander bracket. Only valid decks with a bracket estimate match.
         - name: sort
           in: query
           schema: {type: string, enum: [updated-desc, name-asc, name-desc], default: updated-desc}
@@ -2175,7 +2179,7 @@ paths:
             default: 50
         - name: cursor
           in: query
-          description: Opaque nextCursor from the previous page. Keep the same folder, search, color and sort filters. Concurrent edits can move decks ahead of the cursor; restart pagination to refresh.
+          description: Opaque nextCursor from the previous page. Keep the same folder, search, color, bracket and sort filters. Concurrent edits can move decks ahead of the cursor; restart pagination to refresh.
           schema:
             type: string
       responses:

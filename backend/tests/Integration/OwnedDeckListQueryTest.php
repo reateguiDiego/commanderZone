@@ -17,6 +17,37 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 final class OwnedDeckListQueryTest extends KernelTestCase
 {
+    public function testBracketFilterAppliesBeforePagination(): void
+    {
+        self::bootKernel();
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $query = static::getContainer()->get(OwnedDeckListQuery::class);
+        $db = $em->getConnection();
+        try {
+            OwnedDeckListFixture::create($em, 4);
+            $db->executeStatement('UPDATE deck SET is_valid = TRUE');
+            $db->executeStatement(<<<'SQL'
+INSERT INTO deck_analysis_snapshot (id, deck_id, deck_hash, options_hash, analyzer_version,
+    semantic_data_version, mana_data_version, combo_data_version, rules_version, result_json,
+    calculated_at, created_at, updated_at)
+SELECT id, id, 'test', 'test', 'test', 'test', 'test', 'test', 'test',
+    jsonb_build_object('bracket', jsonb_build_object('bracket', CASE WHEN name = 'Deck 2' THEN 4 ELSE 3 END)),
+    updated_at, updated_at, updated_at FROM deck
+SQL);
+            $first = $query->page(OwnedDeckListFixture::OWNER, limit: 2, filters: ['bracket' => '3', 'sort' => 'name-asc']);
+            self::assertSame(['Deck 1', 'Deck 3'], array_column($first['data'], 'name'));
+            self::assertNotNull($first['nextCursor']);
+            $second = $query->page(OwnedDeckListFixture::OWNER, limit: 2, cursor: $first['nextCursor'], filters: ['bracket' => '3', 'sort' => 'name-asc']);
+            self::assertSame(['Deck 4'], array_column($second['data'], 'name'));
+            self::assertNull($second['nextCursor']);
+            self::assertSame([], $query->page(OwnedDeckListFixture::OWNER, filters: ['bracket' => '5'])['data']);
+            $this->expectException(\InvalidArgumentException::class);
+            $query->page(OwnedDeckListFixture::OWNER, cursor: $first['nextCursor'], filters: ['bracket' => '4', 'sort' => 'name-asc']);
+        } finally {
+            OwnedDeckListFixture::drop($em);
+        }
+    }
+
     public function testValidDeckShowsFreshBracketWhenMetadataTimestampIsNewerThanSnapshot(): void
     {
         self::bootKernel();

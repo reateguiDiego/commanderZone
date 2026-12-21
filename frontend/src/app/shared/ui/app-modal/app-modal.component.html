@@ -1,7 +1,14 @@
 @if (open) {
-  <div class="modal-backdrop" role="presentation" (click)="closeOnBackdrop ? close.emit() : null">
+  <div
+    class="modal-backdrop"
+    [class.modal-exit-disabled]="!animateExit"
+    animate.enter="cz-modal-motion-enter"
+    animate.leave="cz-modal-motion-leave"
+    role="presentation"
+    (click)="closeOnBackdrop ? close.emit() : null"
+  >
     <section
-      class="modal-panel"
+      class="modal-panel cz-modal-motion-panel"
       appPrettyScroll
       role="dialog"
       aria-modal="true"

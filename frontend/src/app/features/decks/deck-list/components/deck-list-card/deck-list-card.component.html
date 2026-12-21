@@ -1,6 +1,7 @@
 @if (deckHref(); as href) {
   <a
     class="deck-list-row deck-row-clickable deck-list-row-link"
+    [class.deck-list-row--compact-metadata]="metricsMode() === 'owner'"
     [class.has-commander-art]="hasCommanderArt()"
     [class.has-dual-commander-art]="hasDualCommanderArt()"
     [class.is-invalid]="deck().valid === false"
@@ -14,6 +15,7 @@
 } @else {
   <article
     class="deck-list-row deck-row-clickable"
+    [class.deck-list-row--compact-metadata]="metricsMode() === 'owner'"
     [class.deck-list-row--actions-top]="actionsAtTop()"
     [class.has-commander-art]="hasCommanderArt()"
     [class.has-dual-commander-art]="hasDualCommanderArt()"
@@ -36,7 +38,7 @@
     [class.community-deck-metric]="metricsMode() === 'community'"
     [attr.aria-label]="'community.deckCard.likes' | runtimeTranslate: { count: likes() }"
   >
-    <lucide-icon name="heart" size="14" aria-hidden="true" />
+    <lucide-icon name="heart" [size]="metricsMode() === 'owner' ? 12 : 14" aria-hidden="true" />
     <span>{{ likes() }}</span>
   </span>
   <span
@@ -44,7 +46,7 @@
     [class.community-deck-metric]="metricsMode() === 'community'"
     [attr.aria-label]="'community.deckCard.copies' | runtimeTranslate: { count: copies() }"
   >
-    <lucide-icon name="copy" size="14" aria-hidden="true" />
+    <lucide-icon name="copy" [size]="metricsMode() === 'owner' ? 12 : 14" aria-hidden="true" />
     <span>{{ copies() }}</span>
   </span>
 </ng-template>

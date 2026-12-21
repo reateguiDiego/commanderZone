@@ -58,6 +58,7 @@ export interface OwnedDeckListOptions {
   cursor?: string;
   q?: string;
   color?: string;
+  bracket?: 'all' | '1' | '2' | '3' | '4' | '5';
   sort?: 'updated-desc' | 'name-asc' | 'name-desc';
 }
 

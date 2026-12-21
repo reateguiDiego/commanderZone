@@ -14,26 +14,31 @@ import { AppModalComponent } from '../../../shared/ui/app-modal/app-modal.compon
 import { PrettyScrollDirective } from '../../../shared/ui/pretty-scroll/pretty-scroll.directive';
 import { ManaSymbolsComponent } from '../../../shared/mana/mana-symbols/mana-symbols.component';
 import { Card } from '../../../core/models/card.model';
-import { type DeckListColorFilter, type DeckListSortMode, DeckListStore } from '../data-access/deck-list.store';
+import { type DeckListBracketFilter, type DeckListColorFilter, type DeckListSortMode, DeckListStore } from '../data-access/deck-list.store';
 import { DeckListCardComponent } from './components/deck-list-card/deck-list-card.component';
 import { CzButtonDirective } from '../../../shared/ui/button/button.directive';
+import { BackButtonComponent } from '../../../shared/ui/back-button/back-button.component';
+import { DeckHeaderEditControlComponent } from '../../../shared/ui/deck-header-edit-control/deck-header-edit-control.component';
+import { DeckHeaderNameEditorComponent } from '../../../shared/ui/deck-header-name-editor/deck-header-name-editor.component';
 import { CompactCheckboxComponent } from '../../../shared/ui/compact-checkbox/compact-checkbox.component';
 import { HeroRuleComponent } from '../../../shared/ui/hero-rule/hero-rule.component';
 import { GlobalLoaderComponent } from '../../../shared/ui/global-loader/global-loader.component';
-import { BackButtonComponent } from '../../../shared/ui/back-button/back-button.component';
+import { DeckCosmeticsPreviewComponent, type DeckCosmeticSelectionKind } from '../../../shared/ui/deck-cosmetics-preview/deck-cosmetics-preview.component';
 import { TooltipComponent } from '../../../shared/ui/tooltip/tooltip.component';
 import { DeviceProfileService } from '../../../shared/services/device-profile.service';
 import {
   DEFAULT_PLAYMAT_PATH,
+  PLAYMAT_OPTIONS,
   playmatNameFromPath,
   playmatPathFromName,
 } from './components/create-playmat-spoiler/create-playmat-spoiler.component';
 import {
   DEFAULT_SLEEVE_PATH,
+  SLEEVE_OPTIONS,
   sleeveNameFromPath,
   sleevePathFromName,
 } from './components/create-sleeve-spoiler/create-sleeve-spoiler.component';
-import { DeckCosmeticSelectionComponent } from '../components/deck-cosmetic-selection/deck-cosmetic-selection.component';
+import { DeckCosmeticSelectionComponent, isCosmeticSelectionExpanded, type CosmeticTier } from '../components/deck-cosmetic-selection/deck-cosmetic-selection.component';
 
 interface CommanderHoverPreview {
   imageUrl: string;
@@ -60,15 +65,18 @@ type RootListSection = 'decks' | 'folders';
     ManaSymbolsComponent,
     DeckListCardComponent,
     CzButtonDirective,
+    BackButtonComponent,
+    DeckHeaderEditControlComponent,
+    DeckHeaderNameEditorComponent,
     CompactCheckboxComponent,
     GlobalLoaderComponent,
     HeroRuleComponent,
-    BackButtonComponent,
+    DeckCosmeticsPreviewComponent,
     TooltipComponent,
     DeckCosmeticSelectionComponent,
   ],
   templateUrl: './deck-list.component.html',
-  styleUrl: './deck-list.component.scss',
+  styleUrls: ['./deck-list.component.scss', './deck-list-modals.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [DeckListStore],
 })
@@ -84,6 +92,8 @@ export class DeckListComponent implements OnInit, OnDestroy {
   readonly collapsedRootSections = signal<ReadonlySet<RootListSection>>(new Set<RootListSection>());
   readonly activeCosmeticEditor = signal<CosmeticEditor>(null);
   readonly cosmeticEditorContext = signal<CosmeticEditorContext>(null);
+  readonly cosmeticTier = signal<CosmeticTier>('free');
+  readonly cosmeticSelectionExpanded = computed(() => isCosmeticSelectionExpanded(this.activeCosmeticEditor(), this.cosmeticTier()));
   readonly createPlaymatEditorOpen = computed(() => this.isCosmeticEditorOpen('create', 'playmat'));
   readonly createSleeveEditorOpen = computed(() => this.isCosmeticEditorOpen('create', 'sleeve'));
   readonly editPlaymatEditorOpen = computed(() => this.isCosmeticEditorOpen('edit', 'playmat'));
@@ -95,7 +105,26 @@ export class DeckListComponent implements OnInit, OnDestroy {
   readonly editSelectedPlaymatPath = computed(() => playmatPathFromName(this.store.editDeckBackgroundName));
   readonly editDraftPlaymatPath = signal(DEFAULT_PLAYMAT_PATH);
   readonly editSelectedSleevePath = computed(() => sleevePathFromName(this.store.editDeckSleevesName));
+  readonly selectedPlaymatIsPremium = computed(() => PLAYMAT_OPTIONS.some((option) => option.path === this.selectedPlaymatPath() && option.premium));
+  readonly selectedSleeveIsPremium = computed(() => SLEEVE_OPTIONS.some((option) => option.path === this.selectedSleevePath() && option.premium));
+  readonly editPlaymatIsPremium = computed(() => PLAYMAT_OPTIONS.some((option) => option.path === this.editSelectedPlaymatPath() && option.premium));
+  readonly editSleeveIsPremium = computed(() => SLEEVE_OPTIONS.some((option) => option.path === this.editSelectedSleevePath() && option.premium));
   readonly editDraftSleevePath = signal(DEFAULT_SLEEVE_PATH);
+  readonly canSaveCosmeticSelection = computed(() => {
+    const editing = this.cosmeticEditorContext() === 'edit';
+    switch (this.activeCosmeticEditor()) {
+      case 'playmat':
+        return editing
+          ? this.editDraftPlaymatPath() !== this.editSelectedPlaymatPath()
+          : this.draftPlaymatPath() !== this.selectedPlaymatPath();
+      case 'sleeve':
+        return editing
+          ? this.editDraftSleevePath() !== this.editSelectedSleevePath()
+          : this.draftSleevePath() !== this.selectedSleevePath();
+      default:
+        return false;
+    }
+  });
   readonly searchPanelOpen = signal(false);
   readonly createModalTitle = computed(() => {
     switch (this.createCosmeticEditor()) {
@@ -127,6 +156,14 @@ export class DeckListComponent implements OnInit, OnDestroy {
   readonly sortModeOptions: readonly FormatSelectOption[] = [
     { id: 'name-asc', labelKey: 'deckBuilder.deckList.sortMode.nameAsc' },
     { id: 'name-desc', labelKey: 'deckBuilder.deckList.sortMode.nameDesc' },
+  ];
+  readonly bracketFilterOptions: readonly FormatSelectOption[] = [
+    { id: 'all', labelKey: 'shared.text.all' },
+    ...([1, 2, 3, 4, 5] as const).map((bracket) => ({
+      id: String(bracket),
+      labelKey: 'bracket.tooltip.current',
+      translationParams: { bracket },
+    })),
   ];
   readonly folderOptions = computed<readonly FormatSelectOption[]>(() => [
     { id: '', labelKey: 'deckBuilder.deckList.noFolder' },
@@ -191,7 +228,16 @@ export class DeckListComponent implements OnInit, OnDestroy {
     );
   }
 
+  openCosmeticEditor(kind: DeckCosmeticSelectionKind, context: Exclude<CosmeticEditorContext, null>): void {
+    if (kind === 'playmat') {
+      this.openPlaymatEditor(context);
+    } else {
+      this.openSleeveEditor(context);
+    }
+  }
+
   openPlaymatEditor(context: Exclude<CosmeticEditorContext, null> = 'create'): void {
+    this.cosmeticTier.set('free');
     if (context === 'edit') {
       this.editDraftPlaymatPath.set(this.editSelectedPlaymatPath());
     } else {
@@ -203,6 +249,7 @@ export class DeckListComponent implements OnInit, OnDestroy {
   }
 
   openSleeveEditor(context: Exclude<CosmeticEditorContext, null> = 'create'): void {
+    this.cosmeticTier.set('free');
     if (context === 'edit') {
       this.editDraftSleevePath.set(this.editSelectedSleevePath());
     } else {
@@ -271,6 +318,12 @@ export class DeckListComponent implements OnInit, OnDestroy {
   setColorFilter(value: string): void {
     if (this.isDeckListColorFilter(value)) {
       this.store.setColorFilter(value);
+    }
+  }
+
+  setBracketFilter(value: string): void {
+    if (this.isDeckListBracketFilter(value)) {
+      this.store.setBracketFilter(value);
     }
   }
 
@@ -401,9 +454,44 @@ export class DeckListComponent implements OnInit, OnDestroy {
   }
 
   submitCreateModal(): void {
+    if (this.createPlaymatEditorOpen() || this.createSleeveEditorOpen()) {
+      this.saveActiveCosmeticSelection();
+      return;
+    }
     this.hideCommanderPreview();
     this.activeCosmeticEditor.set(null);
     this.store.submitCreateModal();
+  }
+
+  submitEditModal(): void {
+    if (this.editPlaymatEditorOpen() || this.editSleeveEditorOpen()) {
+      this.saveActiveCosmeticSelection();
+      return;
+    }
+    void this.store.saveDeckEdit();
+  }
+
+  closeEditModal(): void {
+    this.closeCosmeticEditor();
+    this.store.closeDeckEditModal();
+  }
+
+  closeCreateModalFromHeader(): void {
+    this.closeCosmeticEditor();
+    if (this.store.createdDeck()) {
+      this.store.closeCreateFlow();
+    } else {
+      void this.cancelCreateFlow();
+    }
+  }
+
+  private saveActiveCosmeticSelection(): void {
+    if (!this.canSaveCosmeticSelection()) return;
+    if (this.activeCosmeticEditor() === 'playmat') {
+      this.savePlaymatSelection();
+    } else if (this.activeCosmeticEditor() === 'sleeve') {
+      this.saveSleeveSelection();
+    }
   }
 
   async cancelCreateFlow(): Promise<void> {
@@ -483,6 +571,10 @@ export class DeckListComponent implements OnInit, OnDestroy {
 
   private isDeckListColorFilter(value: string): value is DeckListColorFilter {
     return ['all', 'W', 'U', 'B', 'R', 'G', 'C'].includes(value);
+  }
+
+  private isDeckListBracketFilter(value: string): value is DeckListBracketFilter {
+    return ['all', '1', '2', '3', '4', '5'].includes(value);
   }
 
   private isDeckListSortMode(value: string): value is DeckListSortMode {

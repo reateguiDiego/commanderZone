@@ -10,7 +10,7 @@ import {
   sleeveNameFromPath,
   sleevePathFromName,
 } from '../../deck-list/components/create-sleeve-spoiler/create-sleeve-spoiler.component';
-import { DeckCosmeticSelectionComponent, type DeckCosmeticSelectionKind } from '../deck-cosmetic-selection/deck-cosmetic-selection.component';
+import { DeckCosmeticSelectionComponent, isCosmeticSelectionExpanded, type CosmeticTier, type DeckCosmeticSelectionKind } from '../deck-cosmetic-selection/deck-cosmetic-selection.component';
 import { type DeckCosmeticsUpdate } from '../../models/deck-editor.models';
 
 @Component({
@@ -37,6 +37,8 @@ export class DeckCosmeticSelectionModalComponent {
     }
   });
   readonly draftPath = signal(DEFAULT_PLAYMAT_PATH);
+  readonly cosmeticTier = signal<CosmeticTier>('free');
+  readonly selectionExpanded = computed(() => isCosmeticSelectionExpanded(this.kind(), this.cosmeticTier()));
   readonly editorTitle = computed(() => this.kind() === 'sleeve'
     ? 'deckBuilder.deckList.sleeve'
     : 'deckBuilder.deckList.playmat');
@@ -54,11 +56,13 @@ export class DeckCosmeticSelectionModalComponent {
   }
 
   close(): void {
+    this.cosmeticTier.set('free');
     this.draftPath.set(this.selectedPath());
     this.closed.emit();
   }
 
   saveSelection(): void {
+    this.cosmeticTier.set('free');
     if (this.kind() === 'playmat') {
       this.selectionChange.emit({ backgroundName: playmatNameFromPath(this.draftPath()) });
     } else if (this.kind() === 'sleeve') {

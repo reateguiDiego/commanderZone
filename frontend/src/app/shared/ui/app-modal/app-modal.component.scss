@@ -105,6 +105,36 @@
   max-width: calc(100vw - 2rem);
 }
 
+:host(.cosmetic-selection-modal) {
+  --cosmetic-modal-width: 42rem;
+  --cosmetic-grid-max-height: min(60rem, max(10rem, calc(100dvh - 16rem)));
+}
+
+:host(.cosmetic-selection-modal--expanded) {
+  --cosmetic-modal-width: 76rem;
+}
+
+:host(.cosmetic-selection-modal) .modal-panel {
+  width: min(var(--cosmetic-modal-width), 100%);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 1rem;
+}
+
+:host(.cosmetic-selection-modal) .modal-panel header {
+  padding-bottom: 0.8rem;
+  border-bottom: 1px solid rgb(var(--cz-primary-rgb) / 24%);
+}
+
+:host(.cosmetic-selection-modal) .modal-body {
+  min-height: 0;
+  overflow: auto;
+}
+
+:host(.cosmetic-selection-modal) .modal-panel footer {
+  padding-top: 0.8rem;
+  border-top: 1px solid rgb(var(--cz-primary-rgb) / 24%);
+}
+
 .modal-panel-danger {
   border-color: rgb(var(--cz-danger-rgb) / 68%);
   background:

@@ -14,5 +14,6 @@ import { LucideAngularModule } from 'lucide-angular';
 export class DeckVisibilityPillComponent {
   readonly visibility = input<DeckVisibility>('private');
   readonly tooltipKey = input<string | null>(null);
+  readonly initialTooltipPreview = input(false);
   readonly labelKey = computed(() => this.visibility() === 'public' ? 'shared.text.public' : 'shared.text.private');
 }

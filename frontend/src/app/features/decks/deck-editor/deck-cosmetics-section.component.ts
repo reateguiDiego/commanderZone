@@ -1,7 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
-import { LucideAngularModule } from 'lucide-angular';
-import { RuntimeTranslatePipe } from '../../../core/localization/runtime-translate.pipe';
-import { TooltipComponent } from '../../../shared/ui/tooltip/tooltip.component';
+import { DeckCosmeticsPreviewComponent } from '../../../shared/ui/deck-cosmetics-preview/deck-cosmetics-preview.component';
 import {
   PLAYMAT_OPTIONS,
   playmatPathFromName,
@@ -14,9 +12,8 @@ import { type DeckCosmeticSelectionKind } from '../components/deck-cosmetic-sele
 
 @Component({
   selector: 'app-deck-cosmetics-section',
-  imports: [LucideAngularModule, RuntimeTranslatePipe, TooltipComponent],
+  imports: [DeckCosmeticsPreviewComponent],
   templateUrl: './deck-cosmetics-section.component.html',
-  styleUrl: './deck-cosmetics-section.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DeckCosmeticsSectionComponent {
@@ -34,15 +31,4 @@ export class DeckCosmeticsSectionComponent {
     SLEEVE_OPTIONS.find((sleeve) => sleeve.path === this.selectedSleevePath())?.premium ?? false,
   );
 
-  openPlaymatEditor(): void {
-    if (!this.saving()) {
-      this.selectionRequested.emit('playmat');
-    }
-  }
-
-  openSleeveEditor(): void {
-    if (!this.saving()) {
-      this.selectionRequested.emit('sleeve');
-    }
-  }
 }

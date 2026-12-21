@@ -251,8 +251,8 @@
       "availablePercentage": "{{ percent }}% available",
       "symbolsInCosts": "{{ count }} symbols in costs",
       "colorNeedsPercentage": "{{ percent }}% of color needs",
-      "deckCountSingular": "{{ count }} deck",
-      "deckCount": "{{ count }} decks",
+      "deckCountSingular": "{{ count }} mazo",
+      "deckCount": "{{ count }} mazos",
       "playerCount": "{{ count }} players",
       "fixed": "Fixed",
       "manual": "Manual",
@@ -1564,6 +1564,7 @@
       "duplicatingDeck": "Duplicando mazo...",
       "deckNameAlreadyExists": "Ya existe un mazo con ese nombre.",
       "deleteFolder": "Eliminar carpeta",
+      "deleteFolderKeepsDecks": "Los mazos de esta carpeta se conservarán y volverán a la lista principal.",
       "editDeck": "Editar mazo",
       "deleteDeck": "Eliminar mazo",
       "deckSaved": "Mazo guardado",
@@ -2774,14 +2775,14 @@
   "bracket": {
     "pill": {
       "label": "Bracket {{ bracket }} · {{ label }}",
-      "ariaLabel": "Commander Bracket {{ bracket }}: {{ label }}"
+      "ariaLabel": "Bracket de Commander {{ bracket }}: {{ label }}"
     },
     "tooltip": {
       "current": "Bracket {{ bracket }}"
     },
     "explanation": {
       "button": "¿Cómo se calcula?",
-      "title": "Commander Bracket Estimate",
+      "title": "Estimación del bracket de Commander",
       "currentBracket": "Bracket {{ bracket }} — {{ label }}",
       "confidence": "Confianza: {{ confidence }}",
       "detectedSignals": "Señales detectadas",
@@ -2794,12 +2795,12 @@
       "staples": "2 → 3: Staples",
       "speed": "3 → 4: Velocidad",
       "metagame": "4 → 5: Metajuego",
-      "manaEfficiency": "Eficiencia de maná: gate clave para Bracket 5",
+      "manaEfficiency": "Eficiencia de maná: umbral clave para el bracket 5",
       "warning": "Los Commander Brackets son una herramienta de comunicación previa a la partida. CommanderZone asigna un bracket operativo a partir de señales detectables del deck. Esta estimación es orientativa y podemos equivocarnos, pero todos los decks se valoran con los mismos criterios."
     },
     "signals": {
       "gameChangers": "Game Changers",
-      "massLandDenial": "Mass Land Denial",
+      "massLandDenial": "Restricción masiva de tierras",
       "extraTurns": "Turnos extra",
       "twoCardCombos": "Combos de dos cartas",
       "staples": "Staples",
@@ -2813,6 +2814,13 @@
       "high": "Alta",
       "medium": "Media",
       "low": "Baja"
+    },
+    "labels": {
+      "exhibition": "Exhibición",
+      "core": "Básico",
+      "upgraded": "Mejorado",
+      "optimized": "Optimizado",
+      "cedh": "cEDH"
     }
   }
 }

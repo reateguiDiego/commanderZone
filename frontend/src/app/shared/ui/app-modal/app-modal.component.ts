@@ -37,6 +37,7 @@ export class AppModalComponent implements OnChanges, OnDestroy {
   private readonly bodyScrollLock = inject(BodyScrollLockService);
 
   @Input() open = false;
+  @Input() animateExit = true;
   @Input() title = '';
   @Input() titleIcon = '';
   @Input() ariaLabel = '';

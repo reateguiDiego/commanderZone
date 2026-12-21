@@ -1,5 +1,5 @@
 @if (open() && card()) {
-  <app-modal
+  <app-modal animate.leave="cz-modal-motion-leave"
     [open]="true"
     [title]="'shared.text.addCard' | runtimeTranslate"
     [ariaLabel]="'shared.text.addCard' | runtimeTranslate"

@@ -1,0 +1,394 @@
+.form-stack {
+  display: grid;
+  align-content: start;
+  gap: 0.85rem;
+}
+
+:host ::ng-deep app-modal.create-deck-modal .modal-backdrop {
+  --create-deck-modal-gutter: clamp(0.75rem, 3vw, 2rem);
+  padding: var(--create-deck-modal-gutter);
+}
+
+:host ::ng-deep app-modal.create-deck-modal .modal-panel {
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: clamp(0.75rem, 1.5vw, 1.25rem);
+  width: min(var(--cosmetic-modal-width, 42rem), 100%);
+  max-width: 100%;
+  max-height: calc(100dvh - 2 * var(--create-deck-modal-gutter));
+  overflow: hidden;
+  padding: clamp(1rem, 2.5vw, 1.75rem);
+  border-color: rgb(var(--cz-primary-rgb) / 42%);
+  border-radius: 16px;
+}
+
+:host ::ng-deep app-modal.create-deck-modal--notice .modal-panel {
+  width: min(30rem, 100%);
+}
+
+:host ::ng-deep app-modal.create-deck-modal .modal-panel header {
+  padding-bottom: 0.8rem;
+  border-bottom: 1px solid rgb(var(--cz-primary-rgb) / 24%);
+}
+
+:host ::ng-deep app-modal.create-deck-modal--form .modal-title-row h2 {
+  color: var(--cz-accent);
+  font-weight: 900;
+  letter-spacing: 0.01em;
+}
+
+:host ::ng-deep app-modal.create-deck-modal .modal-body {
+  min-width: 0;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding-inline-end: 0.3rem;
+  scrollbar-color: transparent transparent;
+}
+
+:host ::ng-deep app-modal.create-deck-modal .modal-body::-webkit-scrollbar {
+  width: 0.55rem;
+}
+
+:host ::ng-deep app-modal.create-deck-modal .modal-body::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+:host ::ng-deep app-modal.create-deck-modal .modal-body::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: transparent;
+}
+
+:host ::ng-deep app-modal.create-deck-modal .modal-body.is-scrolling {
+  scrollbar-color: rgb(var(--cz-accent-rgb) / 62%) rgb(var(--cz-bg-rgb) / 42%);
+}
+
+:host ::ng-deep app-modal.create-deck-modal .modal-body.is-scrolling::-webkit-scrollbar-track {
+  background: rgb(var(--cz-bg-rgb) / 42%);
+}
+
+:host ::ng-deep app-modal.create-deck-modal .modal-body.is-scrolling::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, rgb(var(--cz-accent-rgb) / 86%), rgb(var(--cz-primary-rgb) / 88%));
+}
+
+:host ::ng-deep app-modal.create-deck-modal .modal-panel footer {
+  padding-top: 0.8rem;
+  border-top: 1px solid rgb(var(--cz-primary-rgb) / 24%);
+}
+
+.create-deck-form fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.create-deck-form fieldset:disabled {
+  opacity: 0.72;
+}
+
+.create-import-result {
+  display: grid;
+  gap: 0.85rem;
+  padding: 1rem;
+  border-radius: 12px;
+  line-height: 1.5;
+}
+
+.create-import-result p {
+  margin: 0;
+}
+
+.create-import-missing {
+  display: grid;
+  gap: 0.5rem;
+  overflow-wrap: anywhere;
+}
+
+.create-import-missing ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.create-import-missing li {
+  padding: 0.2rem 0.6rem;
+  border: 1px solid rgb(var(--cz-warning-rgb, var(--cz-primary-rgb)) / 30%);
+  border-radius: 999px;
+  background: rgb(var(--cz-primary-rgb) / 10%);
+}
+
+.field-hint {
+  display: block;
+  margin-top: 0.25rem;
+  color: var(--cz-warning);
+  font-size: 0.75rem;
+}
+
+.field-hint.error-text {
+  color: var(--cz-warning);
+}
+
+.create-deck-name-count-hint {
+  display: flex;
+  justify-content: flex-end;
+  width: 100%;
+  margin-top: 0.2rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.deck-modal-form {
+  color: rgb(var(--cz-text-rgb) / 70%);
+}
+
+.deck-modal-form label {
+  color: var(--cz-text);
+}
+
+.field-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+:host ::ng-deep .create-deck-form :is(.field-label, .format-select-label, .visibility-choice__label, .cosmetics-title) {
+  color: var(--cz-text);
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: normal;
+  text-transform: uppercase;
+}
+
+.required-mark {
+  color: var(--cz-warning);
+}
+
+.create-name-row {
+  display: grid;
+  grid-template-columns: 7fr 3fr;
+  gap: 0.75rem;
+}
+
+.create-meta-row.has-folder {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+
+.import-decklist-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.create-empty-checkbox {
+  justify-self: start;
+  margin-top: 2rem;
+}
+
+.deck-modal-form input,
+.deck-modal-form textarea {
+  border-color: rgb(var(--cz-primary-rgb) / 26%);
+  background: rgb(var(--cz-bg-rgb) / 84%);
+  color: var(--cz-text);
+}
+
+.deck-search input::placeholder,
+.deck-modal-form input::placeholder,
+.deck-modal-form textarea::placeholder {
+  color: var(--cz-input-placeholder-color);
+  opacity: 1;
+}
+
+.deck-modal-form input:focus,
+.deck-modal-form textarea:focus {
+  border-color: rgb(var(--cz-accent-rgb) / 78%);
+  box-shadow: 0 0 0 3px rgb(var(--cz-accent-rgb) / 16%);
+}
+
+.hidden-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  border: 0;
+  white-space: nowrap;
+}
+
+.commander-preview-card {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+}
+
+.selected-commanders-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+.commander-autocomplete-shell {
+  display: block;
+}
+
+.commander-autocomplete-shell.commander-autocomplete-shell-disabled {
+  cursor: not-allowed;
+}
+
+.commander-preview-body {
+  position: relative;
+  display: inline-block;
+  overflow: visible;
+  cursor: zoom-in;
+}
+
+.commander-preview-image {
+  position: relative;
+  display: block;
+  width: 7.5rem;
+  outline: none;
+}
+
+.commander-preview-remove-tooltip {
+  position: absolute;
+  top: -0.35rem;
+  right: -0.35rem;
+  z-index: 2;
+}
+
+.commander-preview-remove {
+  display: inline-grid;
+  place-items: center;
+  width: 1.15rem;
+  min-width: 1.15rem;
+  height: 1.15rem;
+  min-height: 1.15rem;
+  padding: 0;
+  border: 1px solid rgb(var(--cz-bg-rgb) / 92%);
+  border-radius: 999px;
+  background: rgb(var(--cz-danger-rgb) / 96%);
+  color: var(--cz-on-accent);
+  cursor: pointer;
+  line-height: 0;
+  box-shadow: 0 0.35rem 0.8rem rgb(var(--cz-bg-rgb) / 42%);
+}
+
+.commander-preview-thumb {
+  width: 7.5rem;
+  border-radius: 6px;
+  box-shadow: 0 12px 26px rgb(var(--cz-bg-rgb) / 34%);
+}
+
+.commander-floating-preview {
+  position: fixed;
+  z-index: 13100;
+  width: min(18rem, 70vw);
+  max-height: 80dvh;
+  border: 1px solid rgb(var(--cz-primary-rgb) / 46%);
+  border-radius: 12px;
+  object-fit: contain;
+  pointer-events: none;
+  box-shadow: 0 28px 80px rgb(var(--cz-bg-rgb) / 68%);
+  animation: commander-preview-in 90ms ease-out;
+}
+
+@keyframes commander-preview-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.25rem) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  border: 0;
+  white-space: nowrap;
+}
+
+@media (max-width: 520px) {
+  :host ::ng-deep app-modal.create-deck-modal .modal-backdrop {
+    overflow-x: hidden;
+    --create-deck-modal-gutter: 0.65rem;
+  }
+
+  :host ::ng-deep app-modal.create-deck-modal .modal-panel {
+    min-width: 0;
+    padding: 1rem;
+    border-radius: 12px;
+  }
+
+  :host ::ng-deep app-modal.create-deck-modal .modal-body {
+    max-width: 100%;
+    margin-inline-start: -0.25rem;
+    margin-inline-end: -0.35rem;
+    padding-inline-end: 0.9rem;
+    scrollbar-gutter: stable;
+  }
+
+  .create-deck-form,
+  .create-deck-form fieldset,
+  .create-name-row,
+  .create-meta-row.has-folder {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .create-name-row,
+  .create-meta-row.has-folder {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .create-deck-form app-format-select,
+  .create-deck-form app-visibility-choice,
+  .create-deck-form app-compact-checkbox {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .create-empty-checkbox {
+    margin-top: 0;
+  }
+
+
+}
+
+@media (max-height: 720px) {
+  :host ::ng-deep app-modal.create-deck-modal .modal-panel {
+    gap: 0.6rem;
+    padding: 0.75rem;
+  }
+
+  :host ::ng-deep app-modal.create-deck-modal .modal-body {
+    gap: 0.6rem;
+  }
+
+  .create-deck-form .form-stack {
+    gap: 0.65rem;
+  }
+
+  .create-deck-form textarea {
+    min-block-size: 6rem;
+    block-size: min(8rem, 24dvh);
+  }
+}

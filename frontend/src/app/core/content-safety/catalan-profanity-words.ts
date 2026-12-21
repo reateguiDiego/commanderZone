@@ -15,6 +15,7 @@ export const CATALAN_PROFANITY_WORDS: string[] = [
   'cagada',
   'cap de cul',
   'cap de suro',
+  'capdesuro',
   'capullo',
   'capulla',
   'carall',

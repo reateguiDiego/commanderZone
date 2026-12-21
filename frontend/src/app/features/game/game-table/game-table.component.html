@@ -54,7 +54,7 @@
     <app-global-loader />
   } @else if (store.snapshot(); as snapshot) {
     @if (store.reloadReason()) {
-      <app-modal
+      <app-modal animate.leave="cz-modal-motion-leave"
         data-testid="game-table-reload-required-modal"
         [open]="true"
         title="game.gameTable.reloadRequiredTitle"
@@ -853,6 +853,8 @@
 
       @if (numberActionDialog(); as dialog) {
         <app-number-action-dialog
+          class="cz-modal-motion-host"
+          animate.leave="cz-modal-motion-leave"
           [title]="dialog.title"
           [description]="dialog.description"
           [min]="dialog.min"
@@ -866,6 +868,8 @@
 
       @if (powerToughnessDialog(); as dialog) {
         <app-power-toughness-dialog
+          class="cz-modal-motion-host"
+          animate.leave="cz-modal-motion-leave"
           [cardName]="dialog.menu.card?.name ?? 'Card'"
           [power]="dialog.power"
           [toughness]="dialog.toughness"
@@ -941,7 +945,7 @@
       />
 
       @if (pendingDungeonReplacement(); as replacement) {
-        <app-modal
+        <app-modal animate.leave="cz-modal-motion-leave"
           [open]="true"
           [title]="'game.specialHelpers.dungeonReplacement.title' | runtimeTranslate"
           [message]="
@@ -963,7 +967,7 @@
       }
 
       @if (pendingCitysBlessingRemoval()) {
-        <app-modal
+        <app-modal animate.leave="cz-modal-motion-leave"
           [open]="true"
           [title]="'game.specialHelpers.citysBlessingRemoval.title' | runtimeTranslate"
           [message]="'game.specialHelpers.citysBlessingRemoval.message' | runtimeTranslate"
@@ -977,7 +981,7 @@
       }
 
       @if (store.pendingBattlefieldMove(); as pendingMove) {
-        <app-modal
+        <app-modal animate.leave="cz-modal-motion-leave"
           [open]="true"
           [title]="'game.gameTable.moveCardToAnotherBattlefield' | runtimeTranslate"
           message="common.ui.moveCardToAnotherBattlefield"
@@ -991,7 +995,7 @@
       }
 
       @if (handCardGiveDialog(); as giveRequest) {
-        <app-modal
+        <app-modal animate.leave="cz-modal-motion-leave"
           [open]="true"
           [title]="'game.gameTable.giveCard' | runtimeTranslate"
           message="common.ui.giveCardToPlayer"
@@ -1005,7 +1009,7 @@
       }
 
       @if (libraryCardMoveToHandDialog(); as libraryMoveRequest) {
-        <app-modal
+        <app-modal animate.leave="cz-modal-motion-leave"
           [open]="true"
           [title]="'game.gameTable.moveToHand' | runtimeTranslate"
           message="common.ui.revealWhileMovingToHand"
@@ -1025,7 +1029,7 @@
       }
 
       @if (store.pendingLibraryMove(); as pendingMove) {
-        <app-modal
+        <app-modal animate.leave="cz-modal-motion-leave"
           data-testid="pending-library-move-modal"
           [open]="true"
           [title]="'game.gameTable.putIntoLibrary' | runtimeTranslate"
@@ -1062,7 +1066,7 @@
       }
 
       @if (zoneMoveAllLibraryDialog(); as moveAllRequest) {
-        <app-modal
+        <app-modal animate.leave="cz-modal-motion-leave"
           [open]="true"
           [title]="'game.gameTable.moveAllToLibrary' | runtimeTranslate"
           message="common.ui.moveAllCardsToLibrary"
@@ -1157,6 +1161,8 @@
 
       @if (store.zoneModal(); as modal) {
         <app-zone-modal
+          class="cz-modal-motion-host"
+          animate.leave="cz-modal-motion-leave"
           [modal]="modal"
           [cardImage]="cardImage"
           (close)="store.closeZoneModal()"
@@ -1170,6 +1176,8 @@
 
     @if (rollModalOpen()) {
       <app-roll-modal
+        class="cz-modal-motion-host"
+        animate.leave="cz-modal-motion-leave"
         size="big"
         [authoritative]="true"
         [pending]="rollModalPending()"
@@ -1226,6 +1234,8 @@
 
     @if (arrowTargetDialog(); as dialog) {
       <app-arrow-target-dialog
+        class="cz-modal-motion-host"
+        animate.leave="cz-modal-motion-leave"
         [players]="arrowTargetPlayers()"
         [selectedPlayerId]="dialog.selectedPlayerId"
         [multipleTargets]="dialog.multipleTargets"

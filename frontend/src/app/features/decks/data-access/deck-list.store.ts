@@ -6,6 +6,7 @@ import { DeckFoldersApi } from '../../../core/api/deck-folders.api';
 import { ContentSafetyService } from '../../../core/content-safety/content-safety.service';
 import { DeckFormatsApi } from '../../../core/api/deck-formats.api';
 import { DecksApi, OwnedDeckSummary } from '../../../core/api/decks.api';
+import { LoadingStore } from '../../../core/loading/loading.store';
 import { ApiError } from '../../../core/models/api-responses.model';
 import { Card } from '../../../core/models/card.model';
 import { Deck, DeckFolder, DeckFolderVisibility, DeckFormat, DeckVisibility } from '../../../core/models/deck.model';
@@ -19,6 +20,7 @@ const DEFAULT_DECK_BACKGROUND_NAME = DEFAULT_PLAYMAT_NAME;
 const DEFAULT_DECK_SLEEVES_NAME = 'facedown_card';
 
 export type DeckListColorFilter = 'all' | 'W' | 'U' | 'B' | 'R' | 'G' | 'C';
+export type DeckListBracketFilter = 'all' | '1' | '2' | '3' | '4' | '5';
 export type DeckListSortMode = 'name-asc' | 'name-desc';
 
 export interface DeckColorFilterOption {
@@ -54,6 +56,7 @@ export class DeckListStore {
   private readonly deckFormatsApi = inject(DeckFormatsApi);
   private readonly router = inject(Router);
   private readonly zone = inject(NgZone);
+  private readonly loadingStore = inject(LoadingStore);
 
   readonly decks = signal<Deck[]>([]);
   readonly nextCursor = signal<string | null>(null);
@@ -63,6 +66,7 @@ export class DeckListStore {
   readonly folders = signal<DeckFolder[]>([]);
   readonly formats = signal<DeckFormat[]>([]);
   readonly loading = signal(false);
+  readonly showListLoading = computed(() => this.loading() && !this.loadingStore.blocking());
   readonly error = signal<string | null>(null);
   readonly createModalOpen = signal(false);
   readonly duplicateSource = signal<Deck | null>(null);
@@ -72,6 +76,7 @@ export class DeckListStore {
   readonly folderCreateModalOpen = signal(false);
   readonly folderRenameModalOpen = signal(false);
   readonly folderDeleteModalOpen = signal(false);
+  readonly folderUpdating = signal(false);
   readonly deckEditModalOpen = signal(false);
   readonly deleteModalOpen = signal(false);
   readonly deleteTarget = signal<Deck | null>(null);
@@ -85,6 +90,7 @@ export class DeckListStore {
   readonly createdMissing = signal<string[]>([]);
   readonly createdImportMessage = signal<string | null>(null);
   readonly createSubmitting = signal(false);
+  readonly createError = signal<string | null>(null);
   readonly createdDeckFileLoading = signal(false);
   readonly createFormLocked = signal(false);
   readonly selectedCommanders = signal<Card[]>([]);
@@ -98,6 +104,7 @@ export class DeckListStore {
   readonly editingDeckId = signal<string | null>(null);
   readonly searchQuery = signal('');
   readonly colorFilter = signal<DeckListColorFilter>('all');
+  readonly bracketFilter = signal<DeckListBracketFilter>('all');
   readonly sortMode = signal<DeckListSortMode>('name-asc');
   readonly folderSections = computed<DeckFolderSection[]>(() => {
     const sections: DeckFolderSection[] = this.folders().map((folder) => ({
@@ -142,10 +149,9 @@ export class DeckListStore {
   ));
   readonly hasVisibleRootContent = computed(() => this.hasVisibleRootDecks() || this.hasVisibleRootFolders());
   readonly hasVisibleActiveDecks = computed(() => this.visibleActiveDecks().length > 0);
-  readonly folderDeleteModalTitle = computed(() => {
+  readonly folderDeleteMessage = computed(() => {
     const folder = this.folderTarget();
-
-    return folder ? `Delete ${folder.name}?` : 'Delete folder';
+    return folder && this.folderDeckCount(folder.id) > 0 ? 'deckBuilder.deckList.deleteFolderKeepsDecks' : '';
   });
   readonly deleteModalTitle = computed(() => {
     if (this.deleteBlockedMessage()) {
@@ -235,7 +241,7 @@ export class DeckListStore {
   }
 
   private pageOptions() {
-    return { q: this.searchQuery().trim(), color: this.colorFilter(), sort: this.sortMode() };
+    return { q: this.searchQuery().trim(), color: this.colorFilter(), bracket: this.bracketFilter(), sort: this.sortMode() };
   }
 
   async loadPage(append = false): Promise<void> {
@@ -297,6 +303,7 @@ export class DeckListStore {
     this.createdMissing.set([]);
     this.createdImportMessage.set(null);
     this.createSubmitting.set(false);
+    this.createError.set(null);
     this.createdDeckFileLoading.set(false);
     this.createFormLocked.set(false);
     this.selectedCommanders.set([]);
@@ -530,6 +537,11 @@ export class DeckListStore {
     void this.loadPage();
   }
 
+  setBracketFilter(filter: DeckListBracketFilter): void {
+    this.bracketFilter.set(filter);
+    void this.loadPage();
+  }
+
   setSortMode(sortMode: DeckListSortMode): void {
     this.sortMode.set(sortMode);
     void this.loadPage();
@@ -610,6 +622,38 @@ export class DeckListStore {
     }
   }
 
+  async updateFolderName(folder: DeckFolder, name: string): Promise<void> {
+    const trimmedName = name.trim();
+    if (!trimmedName || trimmedName.length > this.maxFolderNameLength || trimmedName === folder.name) {
+      return;
+    }
+    if (this.contentSafety.hasProhibitedContent(trimmedName)) {
+      this.contentSafety.showProhibitedContentModal();
+      return;
+    }
+    await this.updateFolderMetadata(folder, trimmedName, folder.visibility ?? 'private');
+  }
+
+  async toggleFolderVisibility(folder: DeckFolder): Promise<void> {
+    const visibility = (folder.visibility ?? 'private') === 'private' ? 'public' : 'private';
+    await this.updateFolderMetadata(folder, folder.name, visibility);
+  }
+
+  private async updateFolderMetadata(folder: DeckFolder, name: string, visibility: DeckFolderVisibility): Promise<void> {
+    if (this.folderUpdating()) {
+      return;
+    }
+    this.folderUpdating.set(true);
+    try {
+      const response = await firstValueFrom(this.deckFoldersApi.rename(folder.id, name, visibility));
+      this.folders.update((folders) => folders.map((candidate) => candidate.id === folder.id ? response.folder : candidate));
+    } catch {
+      this.error.set('errors.runtime.could-not-rename-folder');
+    } finally {
+      this.folderUpdating.set(false);
+    }
+  }
+
   deleteFolder(folder: DeckFolder): void {
     this.folderTarget.set(folder);
     this.folderDeleteModalOpen.set(true);
@@ -656,9 +700,16 @@ export class DeckListStore {
     }
 
     this.createSubmitting.set(true);
+    this.createError.set(null);
     this.createdMissing.set([]);
     this.createdImportMessage.set(null);
     this.createFormLocked.set(false);
+
+    const showCreationLoading = !duplicateSource;
+    if (showCreationLoading) {
+      this.createModalOpen.set(false);
+      this.loadingStore.startBlocking();
+    }
 
     try {
       const response = duplicateSource
@@ -684,20 +735,23 @@ export class DeckListStore {
       this.createdMissing.set([]);
       this.createdImportMessage.set(null);
       this.decks.set([deck, ...this.decks()]);
-      void this.reloadAll();
 
       if (this.newDeckCreateEmpty) {
         this.closeCreateModal();
-        void this.router.navigate(['/decks', deckEditorIdentifier(deck)]);
+        await this.reloadAll();
+        await this.router.navigate(['/decks', deckEditorIdentifier(deck)]);
         return;
       }
 
       const imported = await this.importCreatedDeck(commanderScryfallIds);
+      await this.reloadAll();
       if (!imported) {
+        if (showCreationLoading) this.createModalOpen.set(true);
         return;
       }
       if (this.createdMissing().length > 0) {
         this.createFormLocked.set(true);
+        if (showCreationLoading) this.createModalOpen.set(true);
         return;
       }
 
@@ -705,11 +759,15 @@ export class DeckListStore {
     } catch (error) {
       if (duplicateSource && this.apiErrorCode(error) === 'deck.name_taken') {
         this.duplicateNameTaken.set(true);
+      } else if (showCreationLoading) {
+        this.createError.set(this.apiErrorMessage(error, 'Could not create deck.'));
       } else {
         this.error.set(this.apiErrorMessage(error, duplicateSource ? 'Could not duplicate deck.' : 'Could not create deck.'));
       }
+      if (showCreationLoading) this.createModalOpen.set(true);
     } finally {
       this.createSubmitting.set(false);
+      if (showCreationLoading) this.loadingStore.stopBlocking();
     }
   }
 
@@ -732,7 +790,6 @@ export class DeckListStore {
       this.createdMissing.set(response.missing);
       this.createdImportMessage.set(`${parsedCards} parsed cards, ${importedCards} imported, ${response.missing.length} missing.`);
       this.decks.set(this.decks().map((candidate) => candidate.id === response.deck.id ? response.deck : candidate));
-      void this.reloadAll();
       return true;
     } catch (error) {
       this.createdImportMessage.set(this.apiErrorMessage(error, 'Could not import deck.'));
@@ -1021,7 +1078,7 @@ export class DeckListStore {
   }
 
   private filteredFolders(): DeckFolder[] {
-    if (this.colorFilter() !== 'all') {
+    if (this.colorFilter() !== 'all' || this.bracketFilter() !== 'all') {
       return [];
     }
 

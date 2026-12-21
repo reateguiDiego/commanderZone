@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, ElementRef, ViewChild, computed, input, output, signal } from '@angular/core';
 import { LucideAngularModule } from 'lucide-angular';
-import { RuntimeTranslatePipe } from '../../../../../core/localization/runtime-translate.pipe';
-import { TooltipComponent } from '../../../../../shared/ui/tooltip/tooltip.component';
+import { RuntimeTranslatePipe } from '../../../core/localization/runtime-translate.pipe';
+import { TooltipComponent } from '../tooltip/tooltip.component';
 
 @Component({
   selector: 'app-deck-header-name-editor',
@@ -14,6 +14,7 @@ export class DeckHeaderNameEditorComponent {
   readonly name = input.required<string>();
   readonly ariaLabel = input.required<string>();
   readonly tooltipKey = input.required<string>();
+  readonly initialTooltipPreview = input(false);
   readonly maxLength = input(20);
   readonly saving = input(false);
   readonly saveName = output<string>();

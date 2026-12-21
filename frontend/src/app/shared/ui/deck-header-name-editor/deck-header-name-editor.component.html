@@ -1,7 +1,6 @@
-<app-tooltip [text]="editing() ? null : (tooltipKey() | runtimeTranslate)">
+<app-tooltip [text]="editing() ? null : (tooltipKey() | runtimeTranslate)" [initialPreview]="initialTooltipPreview()">
   <span
     class="deck-header-name-editor__frame"
-    [class.deck-header-name-editor__frame--editing]="editing()"
   >
     <button
       class="deck-header-name-editor__button"

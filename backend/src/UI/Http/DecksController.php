@@ -57,6 +57,7 @@ class DecksController extends ApiController
             $page = $query->page($user->id(), $folderId, $filterFolder, (int) $limit,
                 $request->query->has('cursor') ? $request->query->getString('cursor') : null, [
                     'q' => $request->query->getString('q'), 'color' => $request->query->getString('color', 'all'),
+                    'bracket' => $request->query->getString('bracket', 'all'),
                     'sort' => $request->query->getString('sort', 'updated-desc'),
                 ]);
         } catch (\InvalidArgumentException $error) {

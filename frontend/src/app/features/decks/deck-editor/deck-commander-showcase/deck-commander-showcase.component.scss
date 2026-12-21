@@ -67,6 +67,18 @@
   object-fit: cover;
 }
 
+.commander-card-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  max-width: 100%;
+  margin-top: 0.35rem;
+  color: var(--muted);
+  font-size: 0.78rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
 .commander-card-fallback {
   display: grid;
   place-items: center;

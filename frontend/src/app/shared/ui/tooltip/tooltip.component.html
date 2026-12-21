@@ -13,14 +13,15 @@
     <span
       #bubble
       class="cz-tooltip__bubble"
+      animate.leave="cz-tooltip__bubble--leaving"
       [class.cz-tooltip__bubble--visible]="visible()"
+      [class.cz-tooltip__bubble--initial-preview]="previewActive()"
       [class.cz-tooltip__bubble--multiline]="multiline()"
       [class.cz-tooltip__bubble--bottom]="effectivePlacement() === 'bottom'"
       [class.cz-tooltip__bubble--align-start]="effectiveAlign() === 'start'"
       [class.cz-tooltip__bubble--align-end]="effectiveAlign() === 'end'"
       [style.left.px]="position()?.left ?? 0"
       [style.top.px]="position()?.top ?? 0"
-      [style.color]="textColor()"
       role="tooltip"
     >
       <span class="cz-tooltip__content">{{ text() }}</span>

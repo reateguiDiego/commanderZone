@@ -1,7 +1,7 @@
 @let currentModal = modal();
 
-<section class="zone-modal-backdrop">
-  <div class="zone-modal" data-testid="zone-modal" [class.has-zone-filters]="currentModal.showFilters" (click)="stopClick($event)">
+<section class="zone-modal-backdrop" animate.enter="cz-modal-motion-enter">
+  <div class="zone-modal cz-modal-motion-panel" data-testid="zone-modal" [class.has-zone-filters]="currentModal.showFilters" (click)="stopClick($event)">
     <header class="zone-modal-header">
       <div class="zone-title-block">
         <span class="zone-eyebrow">{{ 'shared.text.countCards' | runtimeTranslate: { count: currentModal.total } }}</span>

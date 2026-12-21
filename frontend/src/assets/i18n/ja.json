@@ -1556,7 +1556,7 @@
       "searchCommanderByName": "統率者名で検索",
       "example1SolRingVoc168": "例: 1 Sol Ring (VOC) 168",
       "jeskaiBrewsTesting": "ジェスカイ、ビール、テスト中...",
-      "renameFolder": "フォルダーーーの名前を変更する",
+      "renameFolder": "フォルダーの名前を変更",
       "editFolder": "フォルダーを編集",
       "duplicateDeck": "デッキを複製",
       "duplicateDeckConfirmation": "デッキ「{{ name }}」を複製しますか？",
@@ -1564,6 +1564,7 @@
       "duplicatingDeck": "デッキを複製しています...",
       "deckNameAlreadyExists": "この名前のデッキはすでにあります。",
       "deleteFolder": "フォルダーーの削除",
+      "deleteFolderKeepsDecks": "このフォルダー内のデッキは削除されず、メインの一覧に移動します。",
       "editDeck": "デッキを編集する",
       "deleteDeck": "デッキの削除",
       "deckSaved": "デッキが保存されました",
@@ -1593,7 +1594,7 @@
       },
       "sortMode": {
         "nameAsc": "名前 (A ～ Z)",
-        "nameDesc": "名前 (Z-A)"
+        "nameDesc": "名前（Z ～ A）"
       },
       "cosmetics": {
         "sectionTitle": "外観",
@@ -2757,6 +2758,13 @@
       "high": "高",
       "medium": "中",
       "low": "低"
+    },
+    "labels": {
+      "exhibition": "エキシビション",
+      "core": "コア",
+      "upgraded": "アップグレード",
+      "optimized": "最適化",
+      "cedh": "cEDH"
     }
   },
   "errors": {
