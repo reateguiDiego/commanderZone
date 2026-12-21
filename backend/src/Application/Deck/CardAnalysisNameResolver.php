@@ -4,12 +4,17 @@ namespace App\Application\Deck;
 
 use Doctrine\DBAL\Connection;
 
-final class CardAnalysisNameResolver
+final class CardAnalysisNameResolver implements \Symfony\Contracts\Service\ResetInterface
 {
     /**
      * @var array<string,array<string,array{name:string,oracle_id:string,commander_legal:bool}>>
      */
     private array $index = [];
+
+    public function reset(): void
+    {
+        $this->index = [];
+    }
 
     public function __construct(private readonly Connection $connection)
     {

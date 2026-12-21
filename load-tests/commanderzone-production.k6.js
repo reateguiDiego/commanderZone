@@ -20,6 +20,11 @@ const ROOM_SIZE = 4;
 const httpEndpointMs = new Trend('cz_http_endpoint_ms', true);
 const httpUnexpectedFailureRate = new Rate('cz_http_unexpected_failure_rate');
 const wsConnectMs = new Trend('cz_ws_connect_ms', true);
+const wsTicketMs = new Trend('cz_ws_ticket_ms', true);
+const wsInitialStateMs = new Trend('cz_ws_initial_state_ms', true);
+const wsReadyMs = new Trend('cz_ws_ready_ms', true);
+const wsActorMs = new Trend('cz_ws_actor_ms', true);
+const wsLifecycleMs = new Trend('cz_ws_lifecycle_ms', true);
 const wsCommandAckMs = new Trend('cz_ws_command_ack_ms', true);
 const wsCommandErrorRate = new Rate('cz_ws_command_error_rate');
 const wsCommandResyncRate = new Rate('cz_ws_command_resync_rate');
@@ -28,6 +33,8 @@ const cleanupFailureRate = new Rate('cz_cleanup_failure_rate');
 const commandsSent = new Counter('cz_ws_commands_sent');
 const socketsOpened = new Counter('cz_ws_sockets_opened');
 const setupGames = new Counter('cz_setup_games');
+const completedSockets = new Counter('cz_ws_sockets_completed');
+const acknowledgedCommands = new Counter('cz_ws_commands_acknowledged');
 
 let runManifest = null;
 
@@ -51,9 +58,12 @@ export const options = {
   thresholds: {
     http_req_failed: ['rate<0.01'],
     cz_http_unexpected_failure_rate: ['rate<0.01'],
-    cz_ws_command_error_rate: ['rate<0.01'],
+    cz_ws_command_error_rate: ['rate<0.001'],
     cz_ws_command_resync_rate: ['rate<0.005'],
-    cz_ws_command_ack_ms: ['p(95)<750', 'p(99)<2000'],
+    cz_ws_command_ack_ms: ['p(95)<200', 'p(99)<500'],
+    cz_ws_sockets_opened: [`count==${ACTIVE_USERS}`],
+    cz_ws_sockets_completed: [`count==${ACTIVE_USERS}`],
+    cz_ws_commands_acknowledged: [`count>=${Math.floor(HOLD_MS / COMMAND_INTERVAL_MS * ACTIVE_USERS / ROOM_SIZE * 0.8)}`],
     cz_ws_connect_ms: ['p(95)<1500'],
     cz_setup_failure_rate: ['rate<0.001'],
     cz_cleanup_failure_rate: ['rate<0.001'],
@@ -132,8 +142,12 @@ export default function (data) {
     throw new Error(`No seeded user data for VU ${__VU}.`);
   }
 
+  const ticketStarted = Date.now();
   const ticket = runtimeTicket(user.gameId, user.token);
+  wsTicketMs.add(Date.now() - ticketStarted);
+  const initialStateStarted = Date.now();
   const driverState = user.driver ? loadDriverState(user) : null;
+  if (user.driver) wsInitialStateMs.add(Date.now() - initialStateStarted);
   const connectedAt = Date.now();
   const response = ws.connect(ticket.websocketUrl, {}, (socket) => {
     let currentVersion = driverState ? driverState.version : 1;
@@ -158,6 +172,9 @@ export default function (data) {
       if (!frame) {
         return;
       }
+      if (frame.kind === 'connection_state' && frame.status === 'connected') {
+        wsReadyMs.add(Date.now() - connectedAt);
+      }
       if (frame.kind === 'resync_required' || frame.status === 'resync_required') {
         wsCommandResyncRate.add(true);
         wsCommandErrorRate.add(true);
@@ -175,6 +192,9 @@ export default function (data) {
       if (frame.kind === 'command_ack' && pending && frame.clientActionId === pending.clientActionId) {
         if (frame.status !== 'duplicate') {
           wsCommandErrorRate.add(true);
+        } else {
+          wsCommandErrorRate.add(false);
+          acknowledgedCommands.add(1);
         }
         pending = null;
         return;
@@ -185,6 +205,7 @@ export default function (data) {
 
       const elapsed = Date.now() - pending.sentAt;
       wsCommandAckMs.add(elapsed, { command_type: pending.type });
+      acknowledgedCommands.add(1);
       wsCommandErrorRate.add(false);
       wsCommandResyncRate.add(false);
       if (typeof frame.version === 'number' && frame.version > 0) {
@@ -199,6 +220,12 @@ export default function (data) {
 
     if (user.driver) {
       socket.setInterval(() => {
+        if (pending && Date.now() - pending.sentAt > 5000) {
+          wsCommandErrorRate.add(true);
+          closed = true;
+          socket.close();
+          return;
+        }
         if (closed || pending) {
           return;
         }
@@ -211,10 +238,21 @@ export default function (data) {
     }
 
     socket.setTimeout(() => {
+      if (closed) return;
+      if (pending) wsCommandErrorRate.add(true);
+      completedSockets.add(1);
       closed = true;
       socket.close();
     }, HOLD_MS);
   });
+
+  const timing = Object.entries(response?.headers || {}).find(([name]) => name.toLowerCase() === 'server-timing')?.[1];
+  if (typeof timing === 'string') {
+    for (const [name, metric] of [['actor', wsActorMs], ['lifecycle', wsLifecycleMs]]) {
+      const match = new RegExp(`${name};dur=([0-9.]+)`).exec(timing);
+      if (match) metric.add(Number(match[1]));
+    }
+  }
 
   check(response, {
     'runtime websocket upgrade succeeded': (result) => result && result.status === 101,
@@ -235,7 +273,9 @@ export function teardown(data) {
       continue;
     }
     try {
-      concedeGameBestEffort(owner);
+      for (const player of data.users.filter(user => user.gameId === game.gameId).sort((a, b) => b.seatIndex - a.seatIndex)) {
+        leaveLoadTestRoom(player);
+      }
       cleanupFailureRate.add(false);
     } catch (error) {
       cleanupFailureRate.add(true);
@@ -265,8 +305,8 @@ export function handleSummary(data) {
 }
 
 function assertConfig() {
-  if (![100, 280, 500].includes(USERS_REQUESTED)) {
-    throw new Error(`USERS must be one of 100, 280, or 500. Received: ${USERS_REQUESTED}`);
+  if (![40, 100, 200, 280, 300, 500].includes(USERS_REQUESTED)) {
+    throw new Error(`USERS must be one of 40, 100, 200, 280, 300, or 500. Received: ${USERS_REQUESTED}`);
   }
   if (ACTIVE_USERS % ROOM_SIZE !== 0) {
     throw new Error(`Active users must be divisible by ${ROOM_SIZE}. Received: ${ACTIVE_USERS}`);
@@ -375,12 +415,35 @@ function createStartedCommanderGame(users, gameIndex) {
     throw new Error(`Room ${roomId} did not return game id.`);
   }
 
+  for (const player of users) keepOpeningHand(gameId, player);
+
   return {
     index: gameIndex,
     roomId,
     gameId,
     users,
   };
+}
+
+function keepOpeningHand(gameId, player) {
+  const ticket = runtimeTicket(gameId, player.token);
+  const actionId = `${RUN_ID}-keep-${player.index}`;
+  let acknowledged = false;
+  const response = ws.connect(ticket.websocketUrl, {}, socket => {
+    socket.on('open', () => socket.send(JSON.stringify({ kind: 'mulligan.keep', gameId, messageId: actionId, clientActionId: actionId })));
+    socket.on('message', raw => {
+      const frame = parseJson(raw);
+      if (frame?.kind === 'patch.v2' && frame.ackClientActionId === actionId) {
+        acknowledged = true;
+        socket.close();
+      } else if (frame?.kind === 'error' || frame?.kind === 'resync_required') socket.close();
+    });
+    socket.setTimeout(() => socket.close(), 10000);
+  });
+  if (response?.status !== 101 || !acknowledged) {
+    setupFailureRate.add(true);
+    throw new Error(`Opening hand was not confirmed for user ${player.index}`);
+  }
 }
 
 function resolveTurnOrder(roomId, users) {
@@ -537,42 +600,6 @@ function sendRuntimeCommand(socket, user, baseVersion, command) {
   };
 }
 
-function concedeGameBestEffort(owner) {
-  const token = cleanupToken(owner);
-  const snapshotResponse = getJson(`/games/${owner.gameId}/snapshot`, token, 'cleanup.snapshot', expectedSuccessOrForbiddenOrMissing);
-  if (snapshotResponse.status === 404 || snapshotResponse.status === 403) {
-    return;
-  }
-  const snapshotBody = expectJson(snapshotResponse, `cleanup snapshot ${owner.gameId}`, null);
-  const version = Math.max(1, Number(snapshotBody.game && snapshotBody.game.snapshot ? snapshotBody.game.snapshot.version || 1 : 1));
-  const ticket = runtimeTicketForCleanup(owner.gameId, token);
-  const response = ws.connect(ticket.websocketUrl, {}, (socket) => {
-    let settled = false;
-    socket.on('open', () => {
-      sendRuntimeCommand(socket, owner, version, {
-        type: 'game.concede',
-        payload: { playerId: owner.id },
-      });
-    });
-    socket.on('message', (raw) => {
-      const frame = parseJson(raw);
-      if (!frame || settled) {
-        return;
-      }
-      if (frame.kind === 'patch.v2' || frame.kind === 'error' || frame.kind === 'resync_required') {
-        settled = true;
-        socket.close();
-      }
-    });
-    socket.setTimeout(() => {
-      socket.close();
-    }, 5000);
-  });
-  if (!response || response.status !== 101) {
-    throw new Error(`cleanup websocket upgrade failed for ${owner.gameId}`);
-  }
-}
-
 function cleanupToken(owner) {
   const response = postJson('/auth/login', {
     email: owner.email,
@@ -586,13 +613,10 @@ function cleanupToken(owner) {
   return token;
 }
 
-function runtimeTicketForCleanup(gameId, token) {
-  const response = postJson(`/games/${gameId}/websocket-ticket`, {}, token, 'cleanup.websocket_ticket');
-  const body = expectJson(response, `create cleanup runtime ticket for ${gameId}`, null);
-  if (body.route !== 'runtime_ws' || !body.websocketUrl) {
-    throw new Error(`Expected cleanup runtime_ws ticket for ${gameId}, got ${JSON.stringify(body)}`);
-  }
-  return body;
+function leaveLoadTestRoom(player) {
+  const token = cleanupToken(player);
+  const response = postJson(`/rooms/${player.roomId}/leave`, {}, token, 'cleanup.room_leave', expectedSuccessOrForbiddenOrMissing);
+  if (![200, 201, 204, 403, 404].includes(response.status)) throw new Error(`Room cleanup failed: HTTP ${response.status}`);
 }
 
 function postJson(path, payload, token, name, expected = expectedSuccess) {
@@ -746,6 +770,9 @@ function markdownSummary(data, manifest) {
   lines.push(`- HTTP p95: ${formatMetric(metricValue(data, 'http_req_duration', 'p(95)'))} ms`);
   lines.push(`- HTTP p99: ${formatMetric(metricValue(data, 'http_req_duration', 'p(99)'))} ms`);
   lines.push(`- WS connect p95: ${formatMetric(metricValue(data, 'cz_ws_connect_ms', 'p(95)'))} ms`);
+  for (const [label, metric] of [['Ticket', 'cz_ws_ticket_ms'], ['Initial snapshot', 'cz_ws_initial_state_ms'], ['Actor ownership/recovery', 'cz_ws_actor_ms'], ['Lifecycle handoff', 'cz_ws_lifecycle_ms'], ['Connection ready', 'cz_ws_ready_ms']]) {
+    lines.push(`- ${label} p95: ${formatMetric(metricValue(data, metric, 'p(95)'))} ms`);
+  }
   lines.push(`- WS command ack p95: ${formatMetric(metricValue(data, 'cz_ws_command_ack_ms', 'p(95)'))} ms`);
   lines.push(`- WS command ack p99: ${formatMetric(metricValue(data, 'cz_ws_command_ack_ms', 'p(99)'))} ms`);
   lines.push(`- WS command error rate: ${formatMetric(metricValue(data, 'cz_ws_command_error_rate', 'rate'))}`);

@@ -6,10 +6,16 @@ use App\Domain\Card\Card;
 use App\Domain\Deck\Deck;
 use App\Domain\Deck\DeckCard;
 
-class DeckAnalysisService
+class DeckAnalysisService implements \Symfony\Contracts\Service\ResetInterface
 {
     private array $manaCostCache = [];
     private array $primaryTypeCache = [];
+
+    public function reset(): void
+    {
+        $this->manaCostCache = [];
+        $this->primaryTypeCache = [];
+    }
     private const COLORS = ['W', 'U', 'B', 'R', 'G', 'C'];
     private const COLORED = ['W', 'U', 'B', 'R', 'G'];
     private const PRIMARY_TYPES = [

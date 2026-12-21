@@ -24,6 +24,7 @@ use App\Application\Game\Runtime\GameRuntimeLifecycleCommandService;
 use App\Application\Game\Runtime\GameRuntimeVersionConflictException;
 use App\Application\Game\WebSocket\GameWebsocketRoomRegistry;
 use App\Application\Game\WebSocket\GameWebsocketTicketManager;
+use App\Application\Game\WebSocket\GameWebsocketAccessQuery;
 use App\Application\Game\WebSocket\GameRuntimeWebsocketConfigurationException;
 use App\Application\Game\WebSocket\GameRuntimeWebsocketUrlFactory;
 use App\Application\Moderation\GameModerationRetentionService;
@@ -34,6 +35,7 @@ use App\Domain\Room\Room;
 use App\Domain\User\User;
 use App\Infrastructure\Realtime\GameEventPublisher;
 use App\Infrastructure\Realtime\RoomEventPublisher;
+use App\Infrastructure\Observability\RequestPerformanceContext;
 use Doctrine\DBAL\Exception\DeadlockException;
 use Doctrine\DBAL\Exception\LockWaitTimeoutException;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
@@ -72,25 +74,31 @@ class GamesController extends ApiController
         ?GameplayV2Flags $flagsV2 = null,
         ?GameEventStoreV2 $eventStoreV2 = null,
         ?GameControlPlaneProjection $controlPlane = null,
+        ?RequestPerformanceContext $performance = null,
+        ?\App\Application\Game\GameSnapshotPlayerPreloader $playerPreloader = null,
     ): JsonResponse
     {
+        $performance ??= new RequestPerformanceContext();
         if (($response = $this->denyImpersonatedGameplay($this->impersonation)) instanceof JsonResponse) {
             return $response;
         }
 
-        $game = $entityManager->getRepository(Game::class)->find($id);
+        $game = $performance->measure('game.snapshot.load', fn () => $entityManager->getRepository(Game::class)->find($id));
         if (!$game instanceof Game) {
             return $this->fail('Game not found.', 404);
         }
         if (!$game->canBeViewedBy($user)) {
             return $this->fail('Game access denied.', 403);
         }
+        // Load player metadata in one batch without repeating the large game
+        // snapshot in every result row. The projection uses these managed entities.
+        $performance->measure('game.snapshot.players', fn () => $playerPreloader?->preload($game->room()));
         if (($flagsV2?->eventEnabled() ?? false) && $eventStoreV2?->enabled() === true) {
-            $eventStoreV2->hydrateGame($game);
+            $performance->measure('game.snapshot.replay', fn () => $eventStoreV2->hydrateGame($game));
         }
 
         $startedAt = microtime(true);
-        $projectedSnapshot = $projection->project($game, $user);
+        $projectedSnapshot = $performance->measure('game.snapshot.project', fn () => $projection->project($game, $user));
         $debugObserved = $debugHealth->isObserved($game->id());
         if ($debugObserved) {
             $debugHealth->recordBootstrapStage(
@@ -145,33 +153,34 @@ class GamesController extends ApiController
         GameWebsocketTicketManager $tickets,
         GameDebugHealthLiveStore $debugHealth,
         GameRuntimeWebsocketUrlFactory $runtimeWebsocketUrls,
+        GameWebsocketAccessQuery $accessQuery,
     ): JsonResponse {
         if (($response = $this->denyImpersonatedGameplay($this->impersonation)) instanceof JsonResponse) {
             return $response;
         }
 
-        $game = $entityManager->getRepository(Game::class)->find($id);
-        if (!$game instanceof Game) {
+        $access = $accessQuery->forUser($id, $user->id());
+        if ($access === null) {
             return $this->fail('Game not found.', 404);
         }
-        if (!$game->canBeViewedBy($user)) {
+        if (!$access['allowed']) {
             return $this->fail('Game access denied.', 403);
         }
 
         $startedAt = microtime(true);
-        $canControl = $game->canBeControlledBy($user);
+        $canControl = $access['canControl'];
         $role = $canControl ? 'player' : 'viewer';
         $permissions = $canControl ? ['view', 'command'] : ['view'];
         $ticket = $tickets->issue(
-            $game->id(),
+            $id,
             $user->id(),
             playerId: $user->id(),
             role: $role,
             permissions: $permissions,
-            viewerMask: $this->viewerMaskForSnapshot($game->snapshot(), $user->id()),
+            viewerMask: $this->viewerMaskForSnapshot($access['snapshot'], $user->id()),
         );
-        $debugObserved = $debugHealth->isObserved($game->id());
-        if ($debugObserved) {
+        $debugObserved = $debugHealth->isObserved($id);
+        if ($debugObserved && ($game = $entityManager->find(Game::class, $id)) instanceof Game) {
             $debugHealth->recordBootstrapStage(
                 $game->id(),
                 'websocket_ticket',

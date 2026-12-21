@@ -7,6 +7,7 @@ import (
 	"net"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -706,6 +707,12 @@ func TestWebSocketPrivateOnlyPatchSendsPublicVersionCarrier(t *testing.T) {
 	})
 	defer nonOwner.Close()
 
+	// An HTTP upgrade can complete before the gateway registers the peer.
+	// Wait for the application-level connection acknowledgement before sending
+	// a command whose patch must reach both players.
+	readUntil(t, owner, "connection_state")
+	readUntil(t, nonOwner, "connection_state")
+
 	writeCommand(t, owner, command("game-1", 1, "face-private", "card.face.changed", map[string]any{
 		"playerId":        "p1",
 		"instanceId":      "h1",
@@ -916,6 +923,69 @@ func TestWebSocketLifecycleRecoveryFailureDoesNotLeaveActorClosing(t *testing.T)
 	defer reconnected.Close()
 	assertPresenceHandoff(t, sink.handoffs, lifecycle.AllDisconnectedCanceled, gameID)
 	readUntil(t, reconnected, "connection_state")
+}
+
+func TestWebSocketConcurrentHandshakeConfirmsItsOwnCancellation(t *testing.T) {
+	const gameID = "game-concurrent-lifecycle"
+	store := persistence.NewInMemoryEventStore()
+	saveGatewayRuntimeSnapshot(t, store, testInitialState(gameID))
+	sink := &concurrentPresenceLifecycleSink{
+		firstStarted: make(chan struct{}),
+		releaseFirst: make(chan struct{}, 1),
+	}
+	runtimeService := runtimesvc.NewServiceWithStoreAndOptions(store, 128, nil, runtimesvc.WithLifecycleSink(sink, 1))
+	defer shutdownRuntimeService(t, runtimeService)
+	validator, err := NewHMACTicketValidator(testTicketSecret)
+	if err != nil {
+		t.Fatalf("validator: %v", err)
+	}
+	server := httptest.NewServer(NewWebSocketServer(validator, runtimeService))
+	defer server.Close()
+	defer close(sink.releaseFirst)
+
+	ticket, err := SignTicket(testTicketSecret, TicketClaims{
+		UserID: "u1", PlayerID: "p1", GameID: gameID, Role: "player",
+		Permissions: []string{"view", "command"}, Protocol: "v2",
+	}, time.Minute)
+	if err != nil {
+		t.Fatalf("sign ticket: %v", err)
+	}
+	wsURL := URLWithTicket("ws"+strings.TrimPrefix(server.URL, "http")+"/ws", ticket, 0)
+	dialer := websocket.Dialer{HandshakeTimeout: 2 * time.Second}
+	firstResult := make(chan error, 1)
+	go func() {
+		conn, response, err := dialer.Dial(wsURL, nil)
+		if conn != nil {
+			_ = conn.Close()
+		}
+		if response != nil && response.Body != nil {
+			_ = response.Body.Close()
+		}
+		firstResult <- err
+	}()
+	select {
+	case <-sink.firstStarted:
+	case <-time.After(2 * time.Second):
+		t.Fatal("first cancellation did not start")
+	}
+
+	second, _, err := dialer.Dial(wsURL, nil)
+	if err != nil {
+		t.Fatalf("second handshake: %v", err)
+	}
+	defer second.Close()
+	if sink.calls.Load() < 2 {
+		t.Fatal("second handshake was admitted without confirming cancellation")
+	}
+	sink.releaseFirst <- struct{}{}
+	select {
+	case err := <-firstResult:
+		if err == nil {
+			t.Fatal("first handshake succeeded despite cancellation failure")
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("first handshake did not finish")
+	}
 }
 
 func TestWebSocketLastDisconnectRetriesTransientLifecycleHandoffFailure(t *testing.T) {
@@ -1389,9 +1459,13 @@ func dialRuntimeWithClaims(t *testing.T, serverURL string, gameID string, lastAp
 		t.Fatalf("sign ticket: %v", err)
 	}
 	wsURL := URLWithTicket("ws"+strings.TrimPrefix(serverURL, "http")+"/ws", ticket, lastAppliedVersion)
-	conn, _, err := websocket.DefaultDialer.Dial(wsURL, nil)
+	conn, response, err := websocket.DefaultDialer.Dial(wsURL, nil)
 	if err != nil {
 		t.Fatalf("dial websocket: %v", err)
+	}
+	if timing := response.Header.Get("Server-Timing"); !strings.Contains(timing, "actor;dur=") || !strings.Contains(timing, "lifecycle;dur=") {
+		_ = conn.Close()
+		t.Fatalf("missing handshake timing: %q", timing)
 	}
 	return conn
 }
@@ -1571,6 +1645,25 @@ type fakeActivityStore struct {
 
 type recordingPresenceLifecycleSink struct {
 	handoffs chan lifecycle.Handoff
+}
+
+type concurrentPresenceLifecycleSink struct {
+	calls        atomic.Int32
+	firstStarted chan struct{}
+	releaseFirst chan struct{}
+}
+
+func (s *concurrentPresenceLifecycleSink) Deliver(ctx context.Context, handoff lifecycle.Handoff) error {
+	if handoff.Type != lifecycle.AllDisconnectedCanceled || s.calls.Add(1) != 1 {
+		return nil
+	}
+	close(s.firstStarted)
+	select {
+	case <-s.releaseFirst:
+		return errors.New("temporary lifecycle endpoint failure")
+	case <-ctx.Done():
+		return ctx.Err()
+	}
 }
 
 func (s *recordingPresenceLifecycleSink) Deliver(_ context.Context, handoff lifecycle.Handoff) error {

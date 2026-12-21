@@ -198,6 +198,25 @@ func (s *Service) LoadActorFromInitialState(ctx context.Context, gameID string, 
 }
 
 func (s *Service) LoadActorRecovered(ctx context.Context, gameID string, initial *state.GameState) (*actor.GameActor, bool, error) {
+	// Existing actors only need a read lock while checking their durable lease.
+	// Concurrent joins to warm games must not serialize PostgreSQL round trips
+	// behind the global exclusive actor registry lock.
+	s.mu.RLock()
+	if _, closing := s.closing[gameID]; closing {
+		s.mu.RUnlock()
+		return nil, false, ErrActorClosing
+	}
+	if gameActor, ok := s.actors[gameID]; ok {
+		err := s.ensureOwnershipLocked(ctx, gameID)
+		s.mu.RUnlock()
+		if err != nil {
+			return nil, false, err
+		}
+		s.recordActorCacheHit()
+		return gameActor, false, nil
+	}
+	s.mu.RUnlock()
+
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if _, closing := s.closing[gameID]; closing {

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-// php /tmp/explain-card-rules-search.php /app aterrizaje|landfall
+// php /tmp/explain-card-rules-search.php /app aterrizaje|landfall|sol|dragon
 // Diagnostic only: no authentication, HTTP traffic or result-cache population.
 use App\Application\Card\CardSearchFilterBuilder;
 use App\Application\Card\CardSearchSelection;
@@ -17,8 +17,8 @@ use Symfony\Component\HttpFoundation\Request;
 
 $backend = $argv[1] ?? dirname(__DIR__).'/backend';
 $term = $argv[2] ?? 'aterrizaje';
-if (!in_array($term, ['aterrizaje', 'landfall'], true)) {
-    fwrite(STDERR, "Expected aterrizaje or landfall.\n");
+if (!in_array($term, ['aterrizaje', 'landfall', 'sol', 'dragon'], true)) {
+    fwrite(STDERR, "Expected aterrizaje, landfall, sol or dragon.\n");
     exit(1);
 }
 require $backend.'/vendor/autoload.php';
@@ -35,7 +35,7 @@ try {
         public function log($level, string|Stringable $message, array $context = []): void
         {
             $sql = $context['sql'] ?? '';
-            if ($this->capture && preg_match('/^\s*SELECT\b/i', $sql)
+            if ($this->capture && preg_match('/^\s*(?:SELECT|WITH)\b/i', $sql)
                 && preg_match('/\b(?:FROM|JOIN)\s+(?:public\.)?card(?:_search_entry|_print_locale|_print)?\b/i', $sql)) {
                 // Driver middleware sees expanded positional parameters, not array bindings.
                 $this->queries[] = ['sql' => $sql, 'params' => array_values($context['params'] ?? []), 'types' => array_values($context['types'] ?? [])];
@@ -53,19 +53,29 @@ try {
     $connection->executeStatement("SET LOCAL statement_timeout = '30s'");
     $connection->executeStatement("SET LOCAL lock_timeout = '1s'");
     $connection->executeStatement('SET LOCAL jit = off');
-    $request = Request::create('/cards/search', 'GET', [
+    $requestParams = match ($term) {
+        'sol' => ['q' => 'sol', 'lang' => 'en', 'limit' => 25],
+        'dragon' => ['q' => 'dragon', 'commanderLegal' => 'true', 'lang' => 'en', 'limit' => 25, 'page' => 2],
+        default => [
         'q' => '', 'page' => 1, 'limit' => 20, 'lang' => 'es', 'sort' => 'name_asc',
         'oracleTextA' => $term, 'oracleTextMode' => 'and',
-    ]);
+        ],
+    };
+    $request = Request::create('/cards/search', 'GET', $requestParams);
+    $query = (string) $request->query->get('q');
+    $language = (string) $request->query->get('lang');
+    $page = (int) $request->query->get('page', 1);
+    $limit = (int) $request->query->get('limit');
+    $sort = (string) $request->query->get('sort', 'relevance');
     $builder = new CardSearchFilterBuilder();
     $filters = $builder->build($request);
-    $entryFilters = $builder->build($request, false, false);
+    $entryFilters = $query === '' ? $builder->build($request, false, false) : null;
     $controller = new CardsController();
     $logger->capture = true;
     $started = hrtime(true);
     $result = (new CardSearchSelection($connection))->run(fn () =>
         (new ReflectionMethod(CardsController::class, 'resolveSearchPage'))->invoke(
-            $controller, $manager, 'es', '', 1, 20, 21, 'name_asc', $filters, $entryFilters, $request,
+            $controller, $manager, $language, $query, $page, $limit, $limit + 1, $sort, $filters, $entryFilters, $request,
         ));
     $selectionMs = (hrtime(true) - $started) / 1e6;
     $logger->capture = false;
@@ -78,6 +88,7 @@ try {
     echo json_encode([
         'capturedAt' => gmdate('c'), 'term' => $term, 'request' => $request->query->all(),
         'cacheBypassed' => true, 'selectionMs' => $selectionMs, 'total' => $result['total'], 'returnedIds' => count($result['ids']),
+        'orderedIdsHash' => hash('sha256', json_encode($result['ids'], JSON_THROW_ON_ERROR)),
         'note' => 'The real selection runs once; EXPLAIN ANALYZE repeats its captured reads with warmed buffers. Each statement is limited to 30s. Transaction rolls back.',
         'serverVersion' => $connection->fetchOne('SHOW server_version'),
         'settings' => $connection->fetchAllAssociative("SELECT name, setting, unit FROM pg_settings WHERE name IN ('jit', 'work_mem', 'random_page_cost', 'effective_cache_size', 'statement_timeout', 'lock_timeout') ORDER BY name"),

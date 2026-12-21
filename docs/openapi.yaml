@@ -64,6 +64,22 @@ paths:
           description: Invalid or oversized request.
         '503':
           description: Presence cannot be established authoritatively; retry later without scheduling a deadline.
+  /capacity/{level}:
+    get:
+      security: []
+      summary: External capacity health probe.
+      parameters:
+        - name: level
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [preventive, warning, critical]
+      responses:
+        '200':
+          description: Recent sample below the requested threshold.
+        '503':
+          description: Threshold reached or collector sample unavailable or stale.
   /friends/summary:
     get:
       tags: [Friends]
@@ -3357,7 +3373,7 @@ paths:
     post:
       tags: [Games]
       summary: Issue a short-lived gameplay WebSocket ticket.
-      description: The ticket is scoped to the game and current authenticated user and opens the Go runtime gameplay WebSocket route (`runtime_ws`). PHP websocket routes are not returned for gameplay. In prod, `GAME_RUNTIME_WEBSOCKET_PUBLIC_URL` must be configured as the public `wss://` runtime `/ws` endpoint.
+      description: The ticket is scoped to the game and current authenticated user and opens the Go runtime gameplay WebSocket route (`runtime_ws`). PHP websocket routes are not returned for gameplay. In prod, `GAME_RUNTIME_WEBSOCKET_PUBLIC_URL` must be configured as the public `wss://` runtime `/ws` endpoint. The successful WebSocket upgrade includes a Server-Timing header with actor ownership/recovery (actor) and lifecycle handoff (lifecycle) durations in milliseconds.
       parameters:
         - $ref: '#/components/parameters/Id'
       responses:

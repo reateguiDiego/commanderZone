@@ -4,6 +4,7 @@ namespace App\Infrastructure\Scryfall;
 
 use App\Application\Card\CardSearchOptionsRebuilder;
 use App\Application\Card\CardSearchEntryRebuilder;
+use App\Application\Card\CardsLanguageService;
 use App\Domain\Card\Card;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
@@ -32,6 +33,7 @@ class ScryfallSyncCommand extends Command
         private readonly CardSearchEntryRebuilder $searchEntryRebuilder,
         #[Autowire('%env(default::SCRYFALL_SYNC_MEMORY_LIMIT)%')]
         private readonly string $defaultMemoryLimit = '512M',
+        private readonly ?CardsLanguageService $languages = null,
     ) {
         parent::__construct();
     }
@@ -130,6 +132,11 @@ class ScryfallSyncCommand extends Command
             $output->writeln('Rebuilding materialized card search entries...');
             $this->searchEntryRebuilder->rebuild();
             $output->writeln('Materialized card search entries rebuilt.');
+        }
+
+        if ($this->languages !== null && $this->printTablesAvailable()) {
+            $this->languages->warmCoverage();
+            $output->writeln('Card language coverage prepared.');
         }
 
         return Command::SUCCESS;

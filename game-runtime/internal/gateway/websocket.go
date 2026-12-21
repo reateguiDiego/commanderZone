@@ -205,6 +205,7 @@ func (s *WebSocketServer) Metrics() GatewayMetrics {
 }
 
 func (s *WebSocketServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	handshakeStarted := time.Now()
 	ticket := r.URL.Query().Get("ticket")
 	claims, err := s.validator.ValidateTicket(r.Context(), ticket)
 	if err != nil {
@@ -244,9 +245,9 @@ func (s *WebSocketServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	gameActor.SetInternalResultPublisher(s.PublishRuntimeResult)
-	// Every connection must confirm cancellation before admission. Another
-	// reserved handshake may still be waiting for the backend or may fail;
-	// its reservation alone cannot prove that the deadline was cancelled.
+	// Every connection must confirm cancellation before admission. A reserved
+	// handshake may still be waiting for the backend or may fail.
+	actorReady := time.Now()
 	presenceCtx, cancelPresence := context.WithTimeout(r.Context(), s.commandTimeout)
 	err = s.runtime.DeliverPresenceLifecycle(presenceCtx, claims.GameID, lifecycle.AllDisconnectedCanceled, time.Now().UTC())
 	cancelPresence()
@@ -261,8 +262,11 @@ func (s *WebSocketServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "gameplay lifecycle recovery failed", http.StatusServiceUnavailable)
 		return
 	}
-
-	conn, err := s.upgrader.Upgrade(w, r, nil)
+	// Expose durations without game identifiers or ticket contents. This lets
+	// load tests distinguish actor ownership/recovery from the lifecycle handoff.
+	responseHeaders := http.Header{}
+	responseHeaders.Set("Server-Timing", fmt.Sprintf("actor;dur=%.3f, lifecycle;dur=%.3f", float64(actorReady.Sub(handshakeStarted).Microseconds())/1000, float64(time.Since(actorReady).Microseconds())/1000))
+	conn, err := s.upgrader.Upgrade(w, r, responseHeaders)
 	if err != nil {
 		releaseConnection()
 		return

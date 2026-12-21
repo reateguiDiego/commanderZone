@@ -1,5 +1,5 @@
 param(
-    [ValidateScript({ $_ -in @(1, 10, 50, 100, 280, 500) })]
+    [ValidateScript({ $_ -in @(1, 10, 40, 50, 100, 200, 280, 300, 500) })]
     [int] $Users = 50,
 
     [switch] $AllPhases,
@@ -59,8 +59,8 @@ Required for production:
     -ConfirmProduction
 
 Modes:
-  -Users 1|10|50|100|280|500 Run one phase (1 and 10 for navigation).
-  -AllPhases             Run 50, 100, 280, then 500.
+  -Users 1|10|40|50|100|200|280|300|500 Run one phase (1, 10 and 50 for navigation).
+  -AllPhases             Navigation: 50, 100, 280, 500. Gameplay: 40, 100, 200, 300, 500.
   -LocalDryRun           Use 4 users for a short local validation while keeping the selected phase metadata.
   -SkipServerMetrics     Do not collect server-side metrics.
 
@@ -99,7 +99,12 @@ function Invoke-RemoteCommand([string] $Command) {
     # Windows PowerShell 5.1 strips embedded quotes in native argv. Transport
     # the script as UTF-8 base64 so nested SQL/shell quoting reaches bash intact.
     $encodedCommand = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($Command))
-    $output = & ssh @sshArgs $target "echo $encodedCommand | base64 -d | bash" 2>&1
+    # Retry only transport failures; keep remote command errors visible.
+    for ($attempt = 1; $attempt -le 3; $attempt++) {
+        $output = & ssh @sshArgs $target "echo $encodedCommand | base64 -d | bash" 2>&1
+        if ($LASTEXITCODE -ne 255 -or $attempt -eq 3) { break }
+        Start-Sleep -Seconds 1
+    }
     if ($LASTEXITCODE -ne 0) {
         throw "ssh command failed with exit code $LASTEXITCODE. Command: $Command`n$output"
     }
@@ -151,59 +156,47 @@ function Collect-ServerSnapshot([string] $PhaseDir, [string] $Label) {
         $compose += ' $(if test -f docker-compose.api-capacity.yml; then printf "%s" "-f docker-compose.api-capacity.yml"; fi)'
         $services = "api websocket game-runtime database"
 
-        try {
-            $statsCommand = "cd $quotedPath && $compose ps -q $services | xargs -r docker stats --no-stream --format '{{json .}}'"
-            $snapshot.dockerStats = @(ConvertFrom-JsonLines (Invoke-RemoteCommand $statsCommand))
-        } catch {
-            $snapshot.errors += "docker stats: $($_.Exception.Message)"
-        }
-
-        try {
-            $inspectCommand = "cd $quotedPath && $compose ps -q $services | xargs -r docker inspect --format '{`"Name`":{{json .Name}},`"RestartCount`":{{.RestartCount}},`"State`":{{json .State}},`"Config`":{`"Labels`":{{json .Config.Labels}}}}'"
-            $snapshot.dockerInspect = @(ConvertFrom-JsonLines (Invoke-RemoteCommand $inspectCommand))
-        } catch {
-            $snapshot.errors += "docker inspect: $($_.Exception.Message)"
-        }
-
-        try {
-            $phpPayload = (Invoke-RemoteCommand "cd $quotedPath && $compose exec -T api php < scripts/collect-php-metrics.php") -join "`n"
-            $snapshot.php = $phpPayload | ConvertFrom-Json
-        } catch {
-            $snapshot.errors += "PHP metrics unavailable: $($_.Exception.Message)"
-        }
-
-        try {
-            $runtimeUrl = if ([string]::IsNullOrWhiteSpace($RuntimeMetricsUrl)) { "http://127.0.0.1:8091/metrics" } else { $RuntimeMetricsUrl }
-            $runtimeCommand = "curl -fsS $(ShellQuote $runtimeUrl)"
-            $runtimePayload = (Invoke-RemoteCommand $runtimeCommand) -join "`n"
-            if (-not [string]::IsNullOrWhiteSpace($runtimePayload)) {
-                $snapshot.runtime = $runtimePayload | ConvertFrom-Json
-            }
-        } catch {
-            $snapshot.errors += "runtime metrics: $($_.Exception.Message)"
-        }
-
-        try {
+        # Capture all metrics through one SSH connection per snapshot.
+        $runtimeUrl = if ([string]::IsNullOrWhiteSpace($RuntimeMetricsUrl)) { "http://127.0.0.1:8091/metrics" } else { $RuntimeMetricsUrl }
             $sql = "select json_build_object('capturedAt',now(),'database',(select row_to_json(d) from pg_stat_database d where datname=current_database()),'activity',(select json_agg(a) from (select state,wait_event_type,wait_event,count(*) from pg_stat_activity where datname=current_database() group by 1,2,3) a),'locks',(select json_agg(l) from (select locktype,mode,granted,count(*) from pg_locks group by 1,2,3) l),'pool',json_build_object('used',(select count(*) from pg_stat_activity),'max',(select setting::int from pg_settings where name='max_connections')),'pgStatStatementsAvailable',to_regclass('public.pg_stat_statements') is not null)::text;"
-            $inner = "psql -U ""`$POSTGRES_USER"" -d ""`$POSTGRES_DB"" -At -c ""$sql"""
-            $dbCommand = "cd $quotedPath && $compose exec -T database sh -lc $(ShellQuote $inner)"
-            $dbPayload = (Invoke-RemoteCommand $dbCommand) -join "`n"
-            if (-not [string]::IsNullOrWhiteSpace($dbPayload)) {
-                $snapshot.postgres = $dbPayload | ConvertFrom-Json
-            }
-            $statementsComplete = if ($Label -eq 'live') { 'false' } else { 'true' }
-            $statementsLimit = if ($Label -eq 'live') { 'ORDER BY total_exec_time DESC LIMIT 25' } else { '' }
+        $inner = "psql -U ""`$POSTGRES_USER"" -d ""`$POSTGRES_DB"" -At -c ""$sql"""
+        $statementsComplete = if ($Label -eq 'live') { 'false' } else { 'true' }
+        $statementsLimit = if ($Label -eq 'live') { 'ORDER BY total_exec_time DESC LIMIT 25' } else { '' }
             $statementsSql = "select json_build_object('complete',$statementsComplete,'capturedAt',now(),'statsReset',(select stats_reset from pg_stat_statements_info),'dealloc',(select dealloc from pg_stat_statements_info),'statements',coalesce((select json_agg(x) from (select dbid,userid,toplevel,queryid::text queryid,calls,total_exec_time,mean_exec_time,rows,shared_blks_hit,shared_blks_read,temp_blks_written,query from pg_stat_statements where dbid=(select oid from pg_database where datname=current_database()) $statementsLimit) x),'[]'::json))::text"
-            $statementsInner = "psql -U ""`$POSTGRES_USER"" -d ""`$POSTGRES_DB"" -At -c ""$statementsSql"""
-            try {
-                $statementsPayload = (Invoke-RemoteCommand "cd $quotedPath && $compose exec -T database sh -lc $(ShellQuote $statementsInner)") -join "`n"
-                $statementsPayload | Set-Content -Path (Join-Path $PhaseDir "pg-stat-statements-$Label.json") -Encoding UTF8
-            } catch {
-                $snapshot.errors += "pg_stat_statements unavailable: $($_.Exception.Message)"
-            }
-        } catch {
-            $snapshot.errors += "postgres metrics: $($_.Exception.Message)"
+        $statementsInner = "psql -U ""`$POSTGRES_USER"" -d ""`$POSTGRES_DB"" -At -c ""$statementsSql"""
+        $commands = [ordered]@{
+            dockerStats = "$compose ps -q $services | xargs -r docker stats --no-stream --format '{{json .}}'"
+            dockerInspect = "$compose ps -q $services | xargs -r docker inspect --format '{`"Name`":{{json .Name}},`"RestartCount`":{{.RestartCount}},`"State`":{{json .State}},`"Config`":{`"Labels`":{{json .Config.Labels}}}}'"
+            php = "$compose exec -T api php < scripts/collect-php-metrics.php"
+            runtime = "curl -fsS --max-time 10 $(ShellQuote $runtimeUrl)"
+            postgres = "$compose exec -T database sh -lc $(ShellQuote $inner)"
+            statements = "$compose exec -T database sh -lc $(ShellQuote $statementsInner)"
         }
+        $remote = @("set -o pipefail; cd $quotedPath || exit 1")
+        foreach ($key in $commands.Keys) {
+            $remote += "printf '\n__CZ_METRIC_START__%s\n' '$key'; { $($commands[$key]); } </dev/null 2>&1; result=`$?; printf '\n__CZ_METRIC_END__%s:%s\n' '$key' `"`$result`""
+        }
+        try {
+            $output = (Invoke-RemoteCommand ($remote -join "`n")) -join "`n"
+            foreach ($key in $commands.Keys) {
+                $pattern = "(?ms)^__CZ_METRIC_START__$key\r?\n(.*?)\r?\n__CZ_METRIC_END__${key}:(\d+)(?:\r?\n|\z)"
+                $match = [regex]::Match($output, $pattern)
+                if (!$match.Success -or $match.Groups[2].Value -ne '0') {
+                    $snapshot.errors += "$key capture failed (marker found: $($match.Success))"
+                    continue
+                }
+                $payload = $match.Groups[1].Value.Trim()
+                try {
+                    if ($key -eq 'statements') {
+                        $payload | Set-Content -Path (Join-Path $PhaseDir "pg-stat-statements-$Label.json") -Encoding UTF8
+                    } elseif ($key -in @('dockerStats', 'dockerInspect')) {
+                        $snapshot[$key] = @(ConvertFrom-JsonLines ($payload -split "`n"))
+                    } else {
+                        $snapshot[$key] = $payload | ConvertFrom-Json
+                    }
+                } catch { $snapshot.errors += "$key invalid JSON: $($_.Exception.Message)" }
+            }
+        } catch { $snapshot.errors += "SSH snapshot: $($_.Exception.Message)" }
     } elseif (-not [string]::IsNullOrWhiteSpace($RuntimeMetricsUrl)) {
         try {
             $snapshot.runtime = Invoke-RestMethod -Uri $RuntimeMetricsUrl -TimeoutSec 10
@@ -399,8 +392,8 @@ function Assert-Safety {
 }
 
 function Invoke-Phase([int] $PhaseUsers, [string] $RunId, [string] $ReportRoot) {
-    if ($Scenario -eq "gameplay" -and $PhaseUsers -in @(1, 10)) {
-        throw "1 and 10 users are navigation-only phases."
+    if ($Scenario -eq "gameplay" -and $PhaseUsers -in @(1, 10, 50)) {
+        throw "1, 10 and 50 users are navigation-only phases."
     }
     $repoRoot = Split-Path -Parent $PSScriptRoot
     $loadTestsDir = Join-Path $repoRoot "load-tests"
@@ -492,7 +485,7 @@ if ($SnapshotDir) {
 
 Assert-Safety
 
-$phases = if ($AllPhases) { @(50, 100, 280, 500) } else { @($Users) }
+$phases = if ($AllPhases -and $Scenario -eq 'gameplay') { @(40, 100, 200, 300, 500) } elseif ($AllPhases) { @(50, 100, 280, 500) } else { @($Users) }
 $runId = "czlt-" + (Get-Date -Format "yyyyMMdd-HHmmss")
 if ($LocalDryRun) {
     $runId += "-dryrun"

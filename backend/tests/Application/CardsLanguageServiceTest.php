@@ -42,6 +42,25 @@ final class CardsLanguageServiceTest extends TestCase
         self::assertSame($first, $service->languageCoverage());
     }
 
+    public function testPrecomputedCoverageSurvivesFirstHttpReadAndRefreshesTheSignature(): void
+    {
+        $connection = $this->connectionReturning([
+            $this->signature(1),
+            $this->coverage(50),
+            $this->signature(1),
+            $this->signature(2),
+            $this->coverage(60),
+            $this->signature(2),
+        ]);
+        $cache = new ArrayAdapter();
+        $service = new CardsLanguageService($connection, $cache, 'prod');
+
+        self::assertSame(50, $service->warmCoverage()[1]['distinctCardNames']);
+        self::assertSame(50, $service->languageCoverage()[1]['distinctCardNames']);
+        self::assertSame(60, $service->warmCoverage()[1]['distinctCardNames']);
+        self::assertSame(60, (new CardsLanguageService($connection, $cache, 'prod'))->languageCoverage()[1]['distinctCardNames']);
+    }
+
     #[DataProvider('catalogChanges')]
     public function testCatalogChangesRefreshCoverageAfterOneMinute(int $revision): void
     {

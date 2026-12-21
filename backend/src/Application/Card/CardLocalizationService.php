@@ -6,7 +6,7 @@ use App\Domain\Card\Card;
 use App\Domain\Localization\LanguageCatalog;
 use Doctrine\ORM\EntityManagerInterface;
 
-class CardLocalizationService
+class CardLocalizationService implements \Symfony\Contracts\Service\ResetInterface
 {
     /**
      * @var array<string,Card>
@@ -18,6 +18,12 @@ class CardLocalizationService
      */
     private array $localizedBySourceAndLanguage = [];
     private ?CardLocalizedPayloadResolver $localizedPayloadResolver;
+
+    public function reset(): void
+    {
+        $this->cardsByScryfallId = [];
+        $this->localizedBySourceAndLanguage = [];
+    }
 
     public function __construct(
         private readonly EntityManagerInterface $entityManager,

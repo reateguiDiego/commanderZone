@@ -26,6 +26,13 @@ test('advanced calculations have a separate stop budget', () => {
   assert.ok(httpFailures(points).length);
 });
 
+test('gameplay watchdog detects sustained command failures and ack latency', () => {
+  const points = (metric, value) => Array.from({length: 20}, () => ({metric, data: {value}}));
+  assert.deepEqual(httpFailures([...points('cz_ws_command_error_rate', 0), ...points('cz_ws_command_ack_ms', 100)]), []);
+  assert.ok(httpFailures(points('cz_ws_command_error_rate', 1)).includes('WebSocket command errors above 2%'));
+  assert.ok(httpFailures(points('cz_ws_command_ack_ms', 2500)).includes('WebSocket command ack p95 above 2000ms'));
+});
+
 test('HTTP gates work without Object.groupBy during setup and mixed traffic', () => {
   const descriptor = Object.getOwnPropertyDescriptor(Object, 'groupBy');
   Object.defineProperty(Object, 'groupBy', { value: undefined, configurable: true });

@@ -1,11 +1,15 @@
 # Apply after docker-compose.prod.yml so host-specific limits do not override
-# the API capacity used by the external 100-user navigation benchmark.
+# the production API capacity and worker mode established by load testing.
 services:
   api:
     environment:
       FRANKENPHP_CONFIG: |
-        num_threads 4
-        max_threads 4
+        num_threads 1
+        max_threads 7
+        worker /app/public/index.php 6
+      FRANKENPHP_LOOP_MAX: 500
+    volumes:
+      - /var/lib/commanderzone-capacity-public:/var/lib/commanderzone-capacity-public:ro
     cpus: 1.5
     # Compose requires both resource-limit forms to agree after merging.
     mem_limit: 1200m

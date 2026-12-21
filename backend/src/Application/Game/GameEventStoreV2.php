@@ -13,12 +13,17 @@ use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
-final class GameEventStoreV2
+final class GameEventStoreV2 implements \Symfony\Contracts\Service\ResetInterface
 {
     /**
      * @var array<string,int|float>
      */
     private array $lastReplayMetrics = [];
+
+    public function reset(): void
+    {
+        $this->lastReplayMetrics = [];
+    }
 
     public function __construct(
         private ManagerRegistry $managerRegistry,

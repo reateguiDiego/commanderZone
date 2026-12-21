@@ -72,8 +72,8 @@ final class CardLocalizedPayloadReadTest extends ApiTestCase
                 $performance->reset();
                 $result = $resolver->withCandidateCache(fn () => $resolver->buildLocalizedLookupForScryfallIds(['source'], ['en']));
                 self::assertSame('english', $result['en']['source']['scryfallId']);
-                // Only fetch the source and selected payload; no candidate searches.
-                self::assertSame(2, $performance->metrics()['query_count']);
+                // English fallback was already selected and loaded in this scope.
+                self::assertSame(0, $performance->metrics()['query_count']);
                 throw new \RuntimeException('finish scope');
             });
             self::fail('Expected exception');
@@ -95,7 +95,7 @@ final class CardLocalizedPayloadReadTest extends ApiTestCase
             $performance->reset();
             $result = $resolver->buildLocalizedLookupForScryfallIds(['source'], ['es']);
             self::assertSame('source', $result['es']['source']['scryfallId']);
-            self::assertSame(1, $performance->metrics()['query_count']);
+            self::assertSame(0, $performance->metrics()['query_count']);
         });
         $this->seedChoice('new-spanish', 'es', 'aaa');
         $result = $resolver->buildLocalizedLookupForScryfallIds(['source'], ['es']);

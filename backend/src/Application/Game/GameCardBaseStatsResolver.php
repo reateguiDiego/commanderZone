@@ -5,7 +5,7 @@ namespace App\Application\Game;
 use App\Domain\Card\Card;
 use Doctrine\ORM\EntityManagerInterface;
 
-class GameCardBaseStatsResolver
+class GameCardBaseStatsResolver implements \Symfony\Contracts\Service\ResetInterface
 {
     /**
      * @var array<string,array{power:int|string|null,toughness:int|string|null,loyalty:int|string|null,defense:int|string|null}|null>
@@ -13,6 +13,11 @@ class GameCardBaseStatsResolver
     private array $cache = [];
 
     private ?EntityManagerInterface $entityManager = null;
+
+    public function reset(): void
+    {
+        $this->cache = [];
+    }
 
     public function __construct(?EntityManagerInterface $entityManager = null)
     {

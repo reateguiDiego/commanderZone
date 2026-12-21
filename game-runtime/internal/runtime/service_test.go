@@ -18,6 +18,62 @@ type confirmingLifecycleSink struct {
 	handoffs chan lifecycle.Handoff
 }
 
+type concurrentOwnershipCheck struct {
+	OwnershipManager
+	entered chan string
+	release chan struct{}
+}
+
+func (m *concurrentOwnershipCheck) EnsureHeld(ctx context.Context, lease OwnershipLease) error {
+	m.entered <- lease.GameID
+	select {
+	case <-m.release:
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+	return m.OwnershipManager.EnsureHeld(ctx, lease)
+}
+
+func TestWarmActorConnectionsCheckOwnershipConcurrently(t *testing.T) {
+	manager := &concurrentOwnershipCheck{OwnershipManager: NewSingleNodeOwnershipManager(), entered: make(chan string, 2), release: make(chan struct{})}
+	service := NewServiceWithStoreAndOptions(nil, 8, nil, WithOwnershipManager(manager))
+	defer shutdownService(t, service)
+	for _, id := range []string{"warm-a", "warm-b"} {
+		if _, _, err := service.LoadActorFromInitialState(context.Background(), id, runtimeTestState(id)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	results := make(chan error, 2)
+	for _, id := range []string{"warm-a", "warm-b"} {
+		go func(gameID string) {
+			_, _, release, err := service.AcquireConnection(ctx, gameID)
+			if release != nil {
+				release()
+			}
+			results <- err
+		}(id)
+	}
+	for i := 0; i < 2; i++ {
+		select {
+		case <-manager.entered:
+		case <-ctx.Done():
+			close(manager.release)
+			for j := 0; j < 2; j++ {
+				<-results
+			}
+			t.Fatal("warm ownership checks were serialized")
+		}
+	}
+	close(manager.release)
+	for i := 0; i < 2; i++ {
+		if err := <-results; err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
 func (s *confirmingLifecycleSink) Deliver(_ context.Context, handoff lifecycle.Handoff) error {
 	s.handoffs <- handoff
 	return nil
