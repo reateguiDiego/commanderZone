@@ -20,6 +20,50 @@ tags:
   - name: Rooms
   - name: Games
 paths:
+  /lifecycle/presence:
+    servers:
+      - url: http://game-runtime:8091
+        description: Internal Go runtime; never exposed through the public API proxy.
+    post:
+      tags: [Games]
+      security: []
+      summary: Inspect real runtime connections for orphaned-game reconciliation.
+      description: >-
+        Internal network only. Read-only bounded probe; includes reserved WebSocket handshakes
+        and does not load actors or read snapshots. Only single-node ownership can confirm
+        absence; other ownership modes return 503. Closing actors are treated as connected.
+        The caller must capture control_plane_revision before this probe and condition any
+        deadline update on that unchanged revision. Missing responses and errors are unknown,
+        never offline. The lifecycle worker probes at startup and every 60 seconds by default.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [gameIds]
+              properties:
+                gameIds:
+                  type: array
+                  minItems: 1
+                  maxItems: 100
+                  items: {type: string, minLength: 1, maxLength: 120}
+      responses:
+        '200':
+          description: A boolean for every requested game ID; true means a connection or handshake is present.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [connections]
+                properties:
+                  connections:
+                    type: object
+                    additionalProperties: {type: boolean}
+        '400':
+          description: Invalid or oversized request.
+        '503':
+          description: Presence cannot be established authoritatively; retry later without scheduling a deadline.
   /capacity/{level}:
     get:
       security: []
@@ -2144,6 +2188,10 @@ paths:
           in: query
           schema: {type: string, enum: [all, W, U, B, R, G, C], default: all}
           description: Commander color identity; C also matches decks without colored commanders.
+        - name: bracket
+          in: query
+          schema: {type: string, enum: [all, '1', '2', '3', '4', '5'], default: all}
+          description: Estimated Commander bracket. Only valid decks with a bracket estimate match.
         - name: sort
           in: query
           schema: {type: string, enum: [updated-desc, name-asc, name-desc], default: updated-desc}
@@ -2162,7 +2210,7 @@ paths:
             default: 50
         - name: cursor
           in: query
-          description: Opaque nextCursor from the previous page. Keep the same folder, search, color and sort filters. Concurrent edits can move decks ahead of the cursor; restart pagination to refresh.
+          description: Opaque nextCursor from the previous page. Keep the same folder, search, color, bracket and sort filters. Concurrent edits can move decks ahead of the cursor; restart pagination to refresh.
           schema:
             type: string
       responses:
@@ -2379,6 +2427,60 @@ paths:
                       code:
                         type: string
                         enum: [deck.in_use]
+  /decks/{id}/duplicate:
+    post:
+      tags: [Decks]
+      summary: Duplicate an owned deck with its current cached analysis snapshots.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+                  maxLength: 20
+                folderId:
+                  type: [string, 'null']
+                  format: uuid
+                visibility:
+                  $ref: '#/components/schemas/DeckVisibility'
+                backgroundName:
+                  type: string
+                  description: Selected playmat asset name without an extension.
+                sleevesName:
+                  type: string
+                  description: Selected sleeve asset name without an extension.
+      responses:
+        '201':
+          description: Created duplicate with copied analysis snapshots.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [deck]
+                properties:
+                  deck:
+                    $ref: '#/components/schemas/Deck'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          description: The requested deck name is already used by this owner.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Error'
+                  - type: object
+                    required: [code]
+                    properties:
+                      code:
+                        type: string
+                        enum: [deck.name_taken]
   /decks/{id}/analysis:
     get:
       tags: [Decks]
@@ -2499,7 +2601,7 @@ paths:
     get:
       tags: [Decks]
       summary: Return compact derived token cards for the deck editor.
-      description: Uses the deck modification hash and token catalog version to reuse a compact snapshot when the deck and token data have not changed. The full /tokens endpoint remains available for gameplay token creation.
+      description: Returns each source-to-token relation for the editor, including multiple tokens from one source. Token definitions are shared by reference. Uses the deck modification hash and token catalog version to reuse a compact snapshot when the deck and token data have not changed. The full /tokens endpoint remains available for gameplay token creation.
       parameters:
         - $ref: '#/components/parameters/Id'
       responses:
@@ -3679,7 +3781,7 @@ paths:
               $ref: '#/components/schemas/GameLifecycleHandoff'
       responses:
         '200':
-          description: Lifecycle projection result. Duplicate and stale handoffs are successful no-ops.
+          description: Lifecycle projection result. Duplicate, stale and gone handoffs acknowledge outbox delivery. WebSocket admission requires applied or duplicate confirmation of an all-disconnected cancellation; stale and gone do not permit admission.
           content:
             application/json:
               schema:
@@ -8847,6 +8949,10 @@ components:
       type: object
       required: [eventId, gameId, type, version, generation, fencing, occurredAt]
       properties:
+        ownershipMode:
+          type: string
+          enum: [single-node, postgres-lease]
+          description: Optional signed synchronous presence-admission metadata. A newer single-node reconnect at the same gameplay version may cancel grace after a fencing reset; distributed or legacy handoffs retain fencing checks.
         eventId:
           type: string
         gameId:
@@ -8881,14 +8987,21 @@ components:
           type: string
           format: date-time
     GameLifecycleHandoffResponse:
-      type: object
-      required: [result, game]
-      properties:
-        result:
-          type: string
-          enum: [applied, duplicate, stale]
-        game:
-          $ref: '#/components/schemas/GameLifecycleProjection'
+      oneOf:
+        - type: object
+          required: [result, game]
+          properties:
+            result:
+              type: string
+              enum: [applied, duplicate, stale]
+            game:
+              $ref: '#/components/schemas/GameLifecycleProjection'
+        - type: object
+          required: [result]
+          properties:
+            result:
+              type: string
+              enum: [gone]
     GameLifecycleProjection:
       type: object
       required: [id, status, controlPlaneRevision, winnerPlayerId, finishedAt, finishReason, nextLifecycleAt]

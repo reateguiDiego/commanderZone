@@ -874,6 +874,71 @@ TXT,
         self::assertResponseStatusCodeSame(404);
     }
 
+    public function testDeckUsesLocalizedNamesFromBothCardFaces(): void
+    {
+        $token = $this->registerAndLogin('localized-faces@example.test', 'Localized Faces');
+        $derivedToken = $this->seedCard('10000000-0000-0000-0000-000000000053', 'Plant Token', [
+            'type_line' => 'Token Creature - Plant',
+        ]);
+        $english = $this->seedCard('10000000-0000-0000-0000-000000000051', 'Front // Back', [
+            'lang' => 'en',
+            'set' => 'tst',
+            'collector_number' => '1',
+            'type_line' => 'Creature',
+            'card_faces' => [['name' => 'Front'], ['name' => 'Back']],
+            'all_parts' => [[
+                'id' => $derivedToken->scryfallId(),
+                'component' => 'token',
+                'name' => 'Plant Token',
+            ]],
+        ]);
+        $spanishFaces = [
+            ['name' => 'Front', 'printed_name' => 'Anverso'],
+            ['name' => 'Back', 'printed_name' => 'Reverso'],
+        ];
+        $spanish = $this->seedCard('10000000-0000-0000-0000-000000000052', 'Front // Back', [
+            'lang' => 'es',
+            'set' => 'esp',
+            'collector_number' => '1',
+            'type_line' => 'Creature',
+            'card_faces' => $spanishFaces,
+        ]);
+        // The Scryfall import stores the original face JSON in the locale table.
+        $this->entityManager->getConnection()->executeStatement(
+            'UPDATE card_print_locale SET card_faces = :faces WHERE print_scryfall_id = :id AND lang = :lang',
+            ['faces' => json_encode($spanishFaces, JSON_THROW_ON_ERROR), 'id' => $spanish->scryfallId(), 'lang' => 'es'],
+        );
+        $names = (new \App\Application\Card\CardLocalizedPayloadResolver($this->entityManager->getConnection()))
+            ->displayNamesForScryfallIds([$english->scryfallId()], 'es');
+        self::assertSame('Anverso // Reverso', $names[$english->scryfallId()] ?? null);
+        $this->jsonRequest('POST', '/decks/quick-build', [
+            'name' => 'Localized Faces',
+            'cards' => [['scryfallId' => $english->scryfallId()]],
+        ], $token);
+        self::assertResponseStatusCodeSame(201);
+        $deckId = (string) $this->jsonResponse()['deck']['id'];
+        $this->jsonRequest('PATCH', '/me', ['cardLanguage' => 'es'], $token);
+        self::assertResponseIsSuccessful();
+        $this->jsonRequest('GET', '/decks/'.$deckId, token: $token);
+        self::assertResponseIsSuccessful();
+        $card = $this->jsonResponse()['deck']['cards'][0]['card'];
+        self::assertSame($english->scryfallId(), $card['scryfallId']);
+        self::assertSame('Anverso // Reverso', $card['name']);
+        self::assertSame('Anverso', $card['cardFaces'][0]['name']);
+        self::assertSame('Reverso', $card['cardFaces'][1]['name']);
+
+        $this->jsonRequest('GET', '/decks/'.$deckId.'/sections', token: $token);
+        self::assertResponseIsSuccessful();
+        $sections = $this->jsonResponse()['sections'];
+        self::assertSame('Anverso // Reverso', $sections['main'][0]['card']['name']);
+        self::assertSame('Anverso // Reverso', $sections['tokens'][0]['sourceCard']['name'] ?? null);
+        foreach (['/tokens', '/tokens/editor'] as $endpoint) {
+            $this->jsonRequest('GET', '/decks/'.$deckId.$endpoint, token: $token);
+            self::assertResponseIsSuccessful();
+            self::assertSame('Anverso // Reverso', $this->jsonResponse()['data'][0]['sourceCard']['name'] ?? null);
+        }
+    }
+
     public function testDerivedTokensUseOracleRelationAcrossLocalizedPrints(): void
     {
         $token = $this->registerAndLogin('localized-tokens@example.test', 'Localized Tokens');
@@ -933,6 +998,26 @@ TXT,
             $tokens['data'][0]['token']['imageUris']['normal'] ?? null,
         );
         self::assertSame([], $tokens['unresolved']);
+
+        $this->jsonRequest('GET', '/decks/'.$deckId.'/tokens/editor', token: $token);
+        self::assertResponseIsSuccessful();
+        $editorTokens = $this->jsonResponse();
+        self::assertSame('Creador de fichas', $editorTokens['data'][0]['sourceCard']['name'] ?? null);
+        self::assertSame($spanishPrint->scryfallId(), $editorTokens['data'][0]['sourceCard']['scryfallId'] ?? null);
+
+        $this->jsonRequest('GET', '/decks/'.$deckId.'/tokens/editor', token: $token);
+        self::assertResponseIsSuccessful();
+        $cachedEditorTokens = $this->jsonResponse();
+        self::assertTrue($cachedEditorTokens['snapshot']['hit'] ?? false);
+        self::assertSame('Creador de fichas', $cachedEditorTokens['data'][0]['sourceCard']['name'] ?? null);
+
+        $this->jsonRequest('PATCH', '/me', ['cardLanguage' => 'en'], $token);
+        self::assertResponseIsSuccessful();
+        $this->jsonRequest('GET', '/decks/'.$deckId.'/tokens/editor', token: $token);
+        self::assertResponseIsSuccessful();
+        self::assertSame('Token Maker', $this->jsonResponse()['data'][0]['sourceCard']['name'] ?? null);
+        $this->jsonRequest('PATCH', '/me', ['cardLanguage' => 'es'], $token);
+        self::assertResponseIsSuccessful();
 
         $this->jsonRequest('GET', '/decks/'.$deckId.'/tokens', token: $otherToken);
         self::assertResponseStatusCodeSame(404);
@@ -1022,11 +1107,21 @@ TXT,
             'oracle_id' => '10000000-0000-0000-0000-000000000035',
             'type_line' => 'Token Artifact - Treasure',
         ]);
+        $clueToken = $this->seedCard('10000000-0000-0000-0000-000000000040', 'Clue Token', [
+            'oracle_id' => '10000000-0000-0000-0000-000000000041',
+            'type_line' => 'Token Artifact - Clue',
+        ]);
         $firstProducer = $this->seedCard('10000000-0000-0000-0000-000000000036', 'Treasure Maker A', [
             'oracle_id' => '10000000-0000-0000-0000-000000000037',
             'type_line' => 'Creature - Pirate',
             'oracle_text' => 'Create a Treasure token.',
             'all_parts' => [
+                [
+                    'id' => $clueToken->scryfallId(),
+                    'component' => 'token',
+                    'name' => 'Clue Token',
+                    'uri' => 'https://api.scryfall.com/cards/'.$clueToken->scryfallId(),
+                ],
                 [
                     'id' => $treasureToken->scryfallId(),
                     'component' => 'token',
@@ -1063,19 +1158,23 @@ TXT,
         self::assertResponseIsSuccessful();
         $payload = $this->jsonResponse();
 
-        self::assertCount(2, $payload['data']);
-        self::assertCount(1, $payload['tokens']);
-        self::assertSame($payload['data'][0]['tokenRef'], $payload['data'][1]['tokenRef']);
-        self::assertArrayNotHasKey('token', $payload['data'][0]);
-        self::assertArrayNotHasKey('token', $payload['data'][1]);
+        self::assertCount(3, $payload['data']);
+        self::assertCount(2, $payload['tokens']);
+        $treasureRef = 'scryfall:'.$treasureToken->scryfallId();
+        $treasureSources = array_values(array_filter(
+            $payload['data'],
+            static fn (array $entry): bool => $entry['tokenRef'] === $treasureRef,
+        ));
+        self::assertCount(2, $treasureSources);
+        self::assertArrayNotHasKey('token', $treasureSources[0]);
 
-        $tokenRef = (string) $payload['data'][0]['tokenRef'];
+        $tokenRef = $treasureRef;
         self::assertSame('Treasure Token', $payload['tokens'][$tokenRef]['name'] ?? null);
         self::assertSame($treasureToken->scryfallId(), $payload['tokens'][$tokenRef]['scryfallId'] ?? null);
         self::assertSame([
             $firstProducer->scryfallId(),
             $secondProducer->scryfallId(),
-        ], array_map(static fn (array $entry): string => (string) $entry['sourceCard']['scryfallId'], $payload['data']));
+        ], array_map(static fn (array $entry): string => (string) $entry['sourceCard']['scryfallId'], $treasureSources));
     }
 
     public function testDerivedTokensFallbackToSourceScryfallIdWhenOracleIdIsMissing(): void

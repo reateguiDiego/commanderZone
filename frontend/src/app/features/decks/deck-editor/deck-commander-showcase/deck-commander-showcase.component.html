@@ -43,6 +43,12 @@
           </span>
         }
       </div>
+      <strong class="commander-card-name">
+        <span>{{ store.displayCardName(entry.card) }}</span>
+        @if (entry.card.isGameChanger) {
+          <app-game-changer-icon />
+        }
+      </strong>
     </article>
 
     @if (interactive() && store.cardMenu()?.entryId === entry.id) {

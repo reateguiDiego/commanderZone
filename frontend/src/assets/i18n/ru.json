@@ -251,7 +251,8 @@
       "availablePercentage": "{{ percent }}% available",
       "symbolsInCosts": "{{ count }} symbols in costs",
       "colorNeedsPercentage": "{{ percent }}% of color needs",
-      "deckCount": "{{ count }} decks",
+      "deckCountSingular": "{{ count }} колода",
+      "deckCount": "Колоды: {{ count }}",
       "playerCount": "{{ count }} players",
       "fixed": "Fixed",
       "manual": "Manual",
@@ -665,8 +666,8 @@
       "subtitle": "Исследуйте общедоступные колоды сообщества.",
       "filterCommanderPlaceholder": "Искать командира...",
       "allFormats": "Все форматы",
-      "filterBracket": "Брекет",
-      "allBrackets": "Все брекеты",
+      "filterBracket": "Уровень силы",
+      "allBrackets": "Все уровни силы",
       "error": "Не удалось загрузить общедоступные колоды.",
       "paginationLabel": "Пагинация публичных колод"
     },
@@ -1484,6 +1485,8 @@
       "unknownType": "Неизвестный тип"
     },
     "deckEditor": {
+      "changeMade": "Изменение выполнено",
+      "viewMode": "Режим отображения:",
       "addCardsByName": "Добавить карты по имени",
       "searchAnotherCardName": "Найти другое имя карты",
       "deckEditorSections": "Разделы редактора колод",
@@ -1512,6 +1515,7 @@
       "noLocalHistoryForThisDeckYet": "Локальной истории этой колоды пока нет.",
       "noCards": "Нет карт",
       "saveName": "Сохранить имя",
+      "clickToChangeTooltip": "Нажмите, чтобы изменить",
       "plainTextDecklist": "Деклист обычным текстом",
       "loadFile": "Загрузить файл",
       "lastImport": "Последний импорт",
@@ -1534,6 +1538,8 @@
       "colorIdentity": "Цветовая идентичность: {{ colors }}",
       "commanderMode": "Режим командира: {{ mode }}",
       "fromSourceCard": "От {{ name }}",
+
+      "tokenSourceLabel": "Из",
       "historyCardsSummary": "Карты {{ count }} — {{ commanders }}",
       "importSummary": "Карт разобрано: {{ parsed }}, импортировано: {{ imported }}, отсутствует: {{ missing }}.",
       "noCommander": "Нет командира",
@@ -1553,7 +1559,14 @@
       "example1SolRingVoc168": "Пример: 1 Sol Ring (VOC) 168",
       "jeskaiBrewsTesting": "Jeskai, brew, тесты...",
       "renameFolder": "Переименовать папку",
+      "editFolder": "Изменить папку",
+      "duplicateDeck": "Дублировать колоду",
+      "duplicateDeckConfirmation": "Вы хотите дублировать колоду «{{ name }}»?",
+      "duplicateDeckCopySuffix": "копия",
+      "duplicatingDeck": "Дублирование колоды...",
+      "deckNameAlreadyExists": "Колода с таким названием уже существует.",
       "deleteFolder": "Удалить папку",
+      "deleteFolderKeepsDecks": "Колоды в этой папке сохранятся и будут перемещены в основной список.",
       "editDeck": "Редактировать колоду",
       "deleteDeck": "Удалить колоду",
       "deckSaved": "Колода сохранена",
@@ -1566,6 +1579,7 @@
       "noDecksInThisFolderYet": "В этой папке пока нет колод.",
       "missingCards": "Отсутствующие карты",
       "folder": "Папка",
+      "folders": "Папки",
       "noFolder": "Нет папки",
       "openDeck": "Открыть колоду",
       "thisDeckIsPublicButItsFolder": "Эта колода публичная, но ее папка приватная. Она не будет видна публично.",
@@ -1585,6 +1599,7 @@
         "nameDesc": "Имя (Я-А)"
       },
       "cosmetics": {
+        "sectionTitle": "Косметика",
         "playmatOptions": "Варианты игрового коврика",
         "playmatTiers": "Уровни игрового коврика",
         "selectPlaymat": "Выберите игровой коврик {{ name }}",
@@ -2761,46 +2776,53 @@
   },
   "bracket": {
     "pill": {
-      "label": "Bracket {{ bracket }} · {{ label }}",
-      "ariaLabel": "Commander Bracket {{ bracket }}: {{ label }}"
+      "label": "Уровень {{ bracket }} · {{ label }}",
+      "ariaLabel": "Уровень силы Commander {{ bracket }}: {{ label }}"
     },
     "tooltip": {
-      "current": "Bracket {{ bracket }}"
+      "current": "Уровень {{ bracket }}"
     },
     "explanation": {
-      "button": "How is this calculated?",
-      "title": "Commander Bracket Estimate",
-      "currentBracket": "Bracket {{ bracket }} — {{ label }}",
-      "confidence": "Confidence: {{ confidence }}",
-      "detectedSignals": "Detected signals",
-      "officialSignals": "Official bracket limits and detectable deck signals.",
-      "officialCriteria": "Official criteria",
-      "reasons": "Reasons",
-      "noReasons": "No detailed reasons were returned for this estimate.",
-      "differenceModel": "Difference model",
-      "theme": "1 → 2: Theme",
-      "staples": "2 → 3: Staples",
-      "speed": "3 → 4: Speed",
-      "metagame": "4 → 5: Metagame",
-      "manaEfficiency": "Mana efficiency: key gate for Bracket 5",
-      "warning": "Commander Brackets are a pregame communication tool. CommanderZone assigns an operational bracket from detectable deck signals. This estimate is advisory and can be wrong, but every deck is evaluated with the same criteria."
+      "button": "Как это рассчитывается?",
+      "title": "Оценка уровня силы Commander",
+      "currentBracket": "Уровень {{ bracket }} — {{ label }}",
+      "confidence": "Уверенность: {{ confidence }}",
+      "detectedSignals": "Обнаруженные признаки",
+      "officialSignals": "Официальные ограничения уровней и определяемые признаки колоды.",
+      "officialCriteria": "Официальные критерии",
+      "reasons": "Причины",
+      "noReasons": "Подробные причины для этой оценки не предоставлены.",
+      "differenceModel": "Модель различий",
+      "theme": "1 → 2: Тема",
+      "staples": "2 → 3: Основные карты",
+      "speed": "3 → 4: Скорость",
+      "metagame": "4 → 5: Метагейм",
+      "manaEfficiency": "Эффективность маны: ключевой порог для уровня 5",
+      "warning": "Уровни силы Commander помогают договориться перед игрой. CommanderZone оценивает уровень по определяемым признакам колоды. Оценка носит рекомендательный характер и может быть ошибочной, но все колоды оцениваются по одинаковым критериям."
     },
     "signals": {
-      "gameChangers": "Game Changers",
-      "massLandDenial": "Mass Land Denial",
-      "extraTurns": "Extra Turns",
-      "twoCardCombos": "Two-card combos",
-      "staples": "Staples",
-      "speed": "Speed",
-      "metagame": "Metagame",
-      "manaEfficiency": "Mana efficiency",
-      "detected": "Detected",
-      "notDetected": "Not detected"
+      "gameChangers": "Карты, меняющие игру",
+      "massLandDenial": "Массовое лишение земель",
+      "extraTurns": "Дополнительные ходы",
+      "twoCardCombos": "Комбинации из двух карт",
+      "staples": "Основные карты",
+      "speed": "Скорость",
+      "metagame": "Метагейм",
+      "manaEfficiency": "Эффективность маны",
+      "detected": "Обнаружено",
+      "notDetected": "Не обнаружено"
     },
     "confidence": {
       "high": "Высокая",
       "medium": "Средняя",
       "low": "Низкая"
+    },
+    "labels": {
+      "exhibition": "Выставочный",
+      "core": "Базовый",
+      "upgraded": "Улучшенный",
+      "optimized": "Оптимизированный",
+      "cedh": "cEDH"
     }
   }
 }

@@ -251,6 +251,7 @@
       "availablePercentage": "{{ percent }}% available",
       "symbolsInCosts": "{{ count }} symbols in costs",
       "colorNeedsPercentage": "Covers {{ percent }}% of colored mana requirements",
+      "deckCountSingular": "{{ count }} deck",
       "deckCount": "{{ count }} decks",
       "playerCount": "{{ count }} players",
       "fixed": "Fixed",
@@ -1484,6 +1485,8 @@
       "unknownType": "Unknown type"
     },
     "deckEditor": {
+      "changeMade": "Change made",
+      "viewMode": "View mode:",
       "addCardsByName": "Add cards by name",
       "searchAnotherCardName": "Search another card name",
       "deckEditorSections": "Deck editor sections",
@@ -1512,6 +1515,7 @@
       "noLocalHistoryForThisDeckYet": "No local history for this deck yet.",
       "noCards": "No cards",
       "saveName": "Save name",
+      "clickToChangeTooltip": "Click to change",
       "plainTextDecklist": "Plain text decklist",
       "loadFile": "Load file",
       "lastImport": "Last import",
@@ -1534,6 +1538,8 @@
       "colorIdentity": "Color identity: {{ colors }}",
       "commanderMode": "Commander mode: {{ mode }}",
       "fromSourceCard": "From {{ name }}",
+
+      "tokenSourceLabel": "From",
       "historyCardsSummary": "{{ count }} cards - {{ commanders }}",
       "importSummary": "{{ parsed }} parsed cards, {{ imported }} imported, {{ missing }} missing.",
       "noCommander": "No commander",
@@ -1553,7 +1559,14 @@
       "example1SolRingVoc168": "Example: 1 Sol Ring (VOC) 168",
       "jeskaiBrewsTesting": "Jeskai, Brews, Testing...",
       "renameFolder": "Rename folder",
+      "editFolder": "Edit folder",
+      "duplicateDeck": "Duplicate deck",
+      "duplicateDeckConfirmation": "Do you want to duplicate the deck {{ name }}?",
+      "duplicateDeckCopySuffix": "copy",
+      "duplicatingDeck": "Duplicating deck...",
+      "deckNameAlreadyExists": "A deck with this name already exists.",
       "deleteFolder": "Delete folder",
+      "deleteFolderKeepsDecks": "The decks in this folder will be kept and moved to the main list.",
       "editDeck": "Edit deck",
       "deleteDeck": "Delete deck",
       "deckSaved": "Deck saved",
@@ -1566,6 +1579,7 @@
       "noDecksInThisFolderYet": "No decks in this folder yet.",
       "missingCards": "Missing cards",
       "folder": "Folder",
+      "folders": "Folders",
       "noFolder": "No folder",
       "openDeck": "Open deck",
       "thisDeckIsPublicButItsFolder": "This deck is public, but its folder is private. It will not be publicly visible.",
@@ -1585,6 +1599,7 @@
         "nameDesc": "Name (Z-A)"
       },
       "cosmetics": {
+        "sectionTitle": "Cosmetics",
         "playmatOptions": "Playmat options",
         "playmatTiers": "Playmat tiers",
         "selectPlaymat": "Select playmat {{ name }}",
@@ -2801,6 +2816,13 @@
       "high": "High",
       "medium": "Medium",
       "low": "Low"
+    },
+    "labels": {
+      "exhibition": "Exhibition",
+      "core": "Core",
+      "upgraded": "Upgraded",
+      "optimized": "Optimized",
+      "cedh": "cEDH"
     }
   }
 }

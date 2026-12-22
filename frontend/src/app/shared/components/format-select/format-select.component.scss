@@ -18,11 +18,15 @@
 }
 
 .format-select-label {
-  color: var(--cz-text);
-  font-size: 0.72rem;
-  font-weight: 900;
-  letter-spacing: 0.08em;
+  color: var(--format-select-label-color, var(--cz-text));
+  font-size: var(--format-select-label-size, 0.72rem);
+  font-weight: var(--format-select-label-weight, 900);
+  letter-spacing: var(--format-select-label-spacing, 0.08em);
   text-transform: uppercase;
+}
+
+.format-select-label::after {
+  content: var(--format-select-label-suffix, none);
 }
 
 .required-mark {

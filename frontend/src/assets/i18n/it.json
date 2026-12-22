@@ -251,7 +251,8 @@
       "availablePercentage": "{{ percent }}% available",
       "symbolsInCosts": "{{ count }} symbols in costs",
       "colorNeedsPercentage": "{{ percent }}% of color needs",
-      "deckCount": "{{ count }} decks",
+      "deckCountSingular": "{{ count }} mazzo",
+      "deckCount": "{{ count }} mazzi",
       "playerCount": "{{ count }} players",
       "fixed": "Fixed",
       "manual": "Manual",
@@ -665,8 +666,8 @@
       "subtitle": "Esplora i mazzi pubblici della community.",
       "filterCommanderPlaceholder": "Cerca comandante...",
       "allFormats": "Tutti i formati",
-      "filterBracket": "Bracket",
-      "allBrackets": "Tutti i bracket",
+      "filterBracket": "Fascia",
+      "allBrackets": "Tutte le fasce",
       "error": "Impossibile caricare i mazzi pubblici.",
       "paginationLabel": "Paginazione dei mazzi pubblici"
     },
@@ -1484,6 +1485,8 @@
       "unknownType": "Tipo sconosciuto"
     },
     "deckEditor": {
+      "changeMade": "Modifica effettuata",
+      "viewMode": "Modalità di visualizzazione:",
       "addCardsByName": "Aggiungi le carte per nome",
       "searchAnotherCardName": "Cerca il nome di un'altra carta",
       "deckEditorSections": "Sezioni dell'editor del mazzo",
@@ -1512,6 +1515,7 @@
       "noLocalHistoryForThisDeckYet": "Nessuna cronologia locale ancora per questo mazzo.",
       "noCards": "Nessuna carta",
       "saveName": "Salva nome",
+      "clickToChangeTooltip": "Fai clic per modificare",
       "plainTextDecklist": "Elenco dei mazzi in testo semplice",
       "loadFile": "Carica file",
       "lastImport": "Ultima importazione",
@@ -1534,6 +1538,8 @@
       "colorIdentity": "Identità del colore: {{colors}}",
       "commanderMode": "Modalità comandante: {{mode}}",
       "fromSourceCard": "Da {{name}}",
+
+      "tokenSourceLabel": "Da",
       "historyCardsSummary": "Carte {{count}} - {{commanders}}",
       "importSummary": "Carte analizzate {{parsed}}, {{imported}} importate, {{missing}} mancanti.",
       "noCommander": "Nessun comandante",
@@ -1553,7 +1559,14 @@
       "example1SolRingVoc168": "Esempio: 1 Sol Ring (VOC) 168",
       "jeskaiBrewsTesting": "Jeskai, birre, test...",
       "renameFolder": "Rinomina cartella",
+      "editFolder": "Modifica cartella",
+      "duplicateDeck": "Duplica il mazzo",
+      "duplicateDeckConfirmation": "Vuoi duplicare il mazzo {{ name }}?",
+      "duplicateDeckCopySuffix": "copia",
+      "duplicatingDeck": "Duplicazione del mazzo...",
+      "deckNameAlreadyExists": "Esiste già un mazzo con questo nome.",
       "deleteFolder": "Elimina cartella",
+      "deleteFolderKeepsDecks": "I mazzi di questa cartella saranno conservati e spostati nell’elenco principale.",
       "editDeck": "Modifica mazzo",
       "deleteDeck": "Elimina mazzo",
       "deckSaved": "Mazzo salvato",
@@ -1566,6 +1579,7 @@
       "noDecksInThisFolderYet": "Nessun mazzo ancora in questa cartella.",
       "missingCards": "Carte mancanti",
       "folder": "Cartella",
+      "folders": "Cartelle",
       "noFolder": "Nessuna cartella",
       "openDeck": "Apri mazzo",
       "thisDeckIsPublicButItsFolder": "Questo mazzo è pubblico, ma la sua cartella è privata. Non sarà visibile pubblicamente.",
@@ -1585,6 +1599,7 @@
         "nameDesc": "Nome (Z-A)"
       },
       "cosmetics": {
+        "sectionTitle": "Cosmetici",
         "playmatOptions": "Opzioni del tappetino da gioco",
         "playmatTiers": "Livelli di tappetino da gioco",
         "selectPlaymat": "Seleziona il tappetino da gioco {{name}}",
@@ -2705,46 +2720,53 @@
   },
   "bracket": {
     "pill": {
-      "label": "Bracket {{ bracket }} · {{ label }}",
-      "ariaLabel": "Commander Bracket {{ bracket }}: {{ label }}"
+      "label": "Fascia {{ bracket }} · {{ label }}",
+      "ariaLabel": "Fascia Commander {{ bracket }}: {{ label }}"
     },
     "tooltip": {
-      "current": "Bracket {{ bracket }}"
+      "current": "Fascia {{ bracket }}"
     },
     "explanation": {
-      "button": "How is this calculated?",
-      "title": "Commander Bracket Estimate",
-      "currentBracket": "Bracket {{ bracket }} — {{ label }}",
-      "confidence": "Confidence: {{ confidence }}",
-      "detectedSignals": "Detected signals",
-      "officialSignals": "Official bracket limits and detectable deck signals.",
-      "officialCriteria": "Official criteria",
-      "reasons": "Reasons",
-      "noReasons": "No detailed reasons were returned for this estimate.",
-      "differenceModel": "Difference model",
-      "theme": "1 → 2: Theme",
-      "staples": "2 → 3: Staples",
-      "speed": "3 → 4: Speed",
+      "button": "Come viene calcolato?",
+      "title": "Stima della fascia Commander",
+      "currentBracket": "Fascia {{ bracket }} — {{ label }}",
+      "confidence": "Affidabilità: {{ confidence }}",
+      "detectedSignals": "Segnali rilevati",
+      "officialSignals": "Limiti ufficiali delle fasce e segnali rilevabili del mazzo.",
+      "officialCriteria": "Criteri ufficiali",
+      "reasons": "Motivi",
+      "noReasons": "Non sono stati restituiti motivi dettagliati per questa stima.",
+      "differenceModel": "Modello delle differenze",
+      "theme": "1 → 2: Tema",
+      "staples": "2 → 3: Carte fondamentali",
+      "speed": "3 → 4: Velocità",
       "metagame": "4 → 5: Metagame",
-      "manaEfficiency": "Mana efficiency: key gate for Bracket 5",
-      "warning": "Commander Brackets are a pregame communication tool. CommanderZone assigns an operational bracket from detectable deck signals. This estimate is advisory and can be wrong, but every deck is evaluated with the same criteria."
+      "manaEfficiency": "Efficienza del mana: soglia decisiva per la fascia 5",
+      "warning": "Le fasce Commander aiutano a comunicare prima della partita. CommanderZone stima la fascia dai segnali rilevabili del mazzo. La stima è indicativa e può essere errata, ma tutti i mazzi sono valutati con gli stessi criteri."
     },
     "signals": {
-      "gameChangers": "Game Changers",
-      "massLandDenial": "Mass Land Denial",
-      "extraTurns": "Extra Turns",
-      "twoCardCombos": "Two-card combos",
-      "staples": "Staples",
-      "speed": "Speed",
+      "gameChangers": "Carte che cambiano la partita",
+      "massLandDenial": "Blocco massiccio delle terre",
+      "extraTurns": "Turni extra",
+      "twoCardCombos": "Combo di due carte",
+      "staples": "Carte fondamentali",
+      "speed": "Velocità",
       "metagame": "Metagame",
-      "manaEfficiency": "Mana efficiency",
-      "detected": "Detected",
-      "notDetected": "Not detected"
+      "manaEfficiency": "Efficienza del mana",
+      "detected": "Rilevato",
+      "notDetected": "Non rilevato"
     },
     "confidence": {
       "high": "Alta",
       "medium": "Media",
       "low": "Bassa"
+    },
+    "labels": {
+      "exhibition": "Esibizione",
+      "core": "Base",
+      "upgraded": "Potenziato",
+      "optimized": "Ottimizzato",
+      "cedh": "cEDH"
     }
   },
   "errors": {

@@ -17,9 +17,25 @@
   gap: 0.8rem;
 }
 
+.deck-view-mode-control {
+  display: grid;
+  justify-items: end;
+  gap: 0.2rem;
+  min-width: 0;
+  margin-left: auto;
+}
+
+.deck-view-mode-label {
+  color: var(--gold);
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
 .deck-view-mode-tabs {
   flex: 0 0 auto;
-  margin-left: auto;
 }
 
 .deck-summary-status {
@@ -32,10 +48,6 @@
 .deck-summary-counts {
   display: grid;
   gap: 0.2rem;
-}
-
-.deck-summary-bracket-pill {
-  flex: 0 0 auto;
 }
 
 .deck-summary-counts span {
@@ -75,13 +87,21 @@
     flex-wrap: nowrap;
   }
 
-  app-tab-list.deck-view-mode-tabs {
+  .deck-view-mode-control {
     grid-column: 2;
     grid-row: 1;
     align-self: start;
-    justify-self: end;
     width: 100%;
     min-width: 0;
+    justify-items: stretch;
+  }
+
+  .deck-view-mode-label {
+    justify-self: end;
+  }
+
+  app-tab-list.deck-view-mode-tabs {
+    width: 100%;
   }
 
   .deck-summary-status {

@@ -250,6 +250,8 @@
 
       @if (replayModalOpen()) {
         <app-table-assistant-replay-modal
+          class="cz-modal-motion-host"
+          animate.leave="cz-modal-motion-leave"
           [mode]="replayModalMode()"
           [players]="players()"
           (closed)="closeReplayModal()"
@@ -259,7 +261,7 @@
       }
 
       @if (rollModalOpen()) {
-        <app-roll-modal (closed)="closeRollModal()" />
+        <app-roll-modal class="cz-modal-motion-host" animate.leave="cz-modal-motion-leave" (closed)="closeRollModal()" />
       }
     }
   </section>

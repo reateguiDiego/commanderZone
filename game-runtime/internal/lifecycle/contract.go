@@ -30,6 +30,7 @@ type Handoff struct {
 	Version        int64     `json:"version"`
 	Generation     int64     `json:"generation"`
 	Fencing        uint64    `json:"fencing"`
+	OwnershipMode  string    `json:"ownershipMode,omitempty"`
 	OccurredAt     time.Time `json:"occurredAt"`
 }
 
@@ -42,6 +43,9 @@ func (h Handoff) Validate() error {
 	}
 	if h.OccurredAt.IsZero() {
 		return errors.New("occurredAt is required")
+	}
+	if h.OwnershipMode != "" && h.OwnershipMode != "single-node" && h.OwnershipMode != "postgres-lease" {
+		return errors.New("unsupported ownershipMode")
 	}
 	switch h.Type {
 	case PlayerConceded, PlayerExpelled:
@@ -61,6 +65,12 @@ func (h Handoff) Validate() error {
 
 type Sink interface {
 	Deliver(context.Context, Handoff) error
+}
+
+// ReconnectConfirmer distinguishes cancellation from an outbox acknowledgement:
+// a stale or gone handoff can be acknowledged without permitting admission.
+type ReconnectConfirmer interface {
+	ConfirmReconnect(context.Context, Handoff) error
 }
 
 func FromPersistedEvent(event protocol.EventPayloadV2, fencing uint64, generation int64) (Handoff, bool) {

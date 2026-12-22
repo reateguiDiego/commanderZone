@@ -31,7 +31,10 @@
   --visibility-choice-rgb: var(--cz-primary-rgb);
   --visibility-choice-color: var(--cz-primary);
 
+  position: relative;
+  isolation: isolate;
   display: grid;
+  overflow: hidden;
   gap: 0.2rem;
   align-content: center;
   justify-items: start;
@@ -42,7 +45,40 @@
   background: rgb(var(--cz-bg-rgb) / 75%);
   color: var(--cz-text);
   font-weight: 700;
-  transition: border-color 150ms ease, background-color 150ms ease;
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 rgb(var(--cz-text-rgb) / 5%);
+  transition:
+    border-color 260ms ease,
+    box-shadow 320ms ease,
+    transform 160ms ease;
+}
+
+.visibility-choice__button::before,
+.visibility-choice__button::after {
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  content: '';
+}
+
+.visibility-choice__button::before {
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 12% 0%, rgb(var(--visibility-choice-rgb) / 25%), transparent 72%),
+    linear-gradient(130deg, rgb(var(--visibility-choice-rgb) / 18%), transparent 85%);
+  opacity: 0;
+  transition: opacity 320ms ease;
+}
+
+.visibility-choice__button::after {
+  top: -45%;
+  bottom: -45%;
+  left: -70%;
+  width: 65%;
+  background: linear-gradient(110deg, transparent 30%, rgb(var(--cz-text-rgb) / 19%) 50%, transparent 70%);
+  opacity: 0;
+  transform: translateX(0);
+  transition: none;
 }
 
 .visibility-choice__button--public {
@@ -61,8 +97,29 @@
 
 .visibility-choice__button.is-selected {
   border-color: rgb(var(--visibility-choice-rgb) / 62%);
-  background:
-    linear-gradient(130deg, rgb(var(--visibility-choice-rgb) / 24%), rgb(var(--cz-bg-rgb) / 92%));
+  box-shadow:
+    0 0 0 1px rgb(var(--visibility-choice-rgb) / 12%),
+    0 0.3rem 1rem rgb(var(--visibility-choice-rgb) / 15%),
+    inset 0 1px 0 rgb(var(--visibility-choice-rgb) / 25%);
+}
+
+.visibility-choice__button.is-selected::before {
+  opacity: 1;
+}
+
+.visibility-choice__button.is-selected::after {
+  opacity: 1;
+  transform: translateX(280%);
+  transition: transform 620ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.visibility-choice__button:active {
+  transform: scale(0.98);
+}
+
+.visibility-choice__button:focus-visible {
+  outline: 2px solid var(--visibility-choice-color);
+  outline-offset: 3px;
 }
 
 .visibility-choice__main {
@@ -85,9 +142,31 @@
   white-space: nowrap;
 }
 
+.visibility-choice__main lucide-icon {
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.visibility-choice__button.is-selected .visibility-choice__main lucide-icon {
+  transform: scale(1.08);
+}
+
 .visibility-choice__subtitle {
   color: rgb(var(--cz-text-rgb) / 64%);
   font-size: 0.75rem;
   line-height: 1.2;
   overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .visibility-choice__button,
+  .visibility-choice__button::before,
+  .visibility-choice__button::after,
+  .visibility-choice__main lucide-icon {
+    transition: none;
+  }
+
+  .visibility-choice__button.is-selected::after {
+    transition: none;
+    opacity: 0;
+  }
 }

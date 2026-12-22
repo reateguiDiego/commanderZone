@@ -1,5 +1,5 @@
 @if (reports.activeDraft(); as draft) {
-  <app-modal
+  <app-modal animate.leave="cz-modal-motion-leave"
     [open]="true"
     [ariaLabel]="'reports.modal.title'"
     [title]="reports.submissionSucceeded() ? '' : 'reports.modal.title'"

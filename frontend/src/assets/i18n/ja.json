@@ -251,6 +251,7 @@
       "availablePercentage": "{{ percent }}%利用可能",
       "symbolsInCosts": "コスト内のシンボル: {{ count }}個",
       "colorNeedsPercentage": "色マナ需要の {{ percent }}%",
+      "deckCountSingular": "{{ count }}個のデッキ",
       "deckCount": "{{ count }}個のデッキ",
       "playerCount": "{{ count }}人のプレイヤー",
       "fixed": "固定",
@@ -1484,6 +1485,8 @@
       "unknownType": "不明なタイプ"
     },
     "deckEditor": {
+      "changeMade": "変更完了",
+      "viewMode": "表示モード：",
       "addCardsByName": "カードを名前で追加する",
       "searchAnotherCardName": "別のカード名を検索する",
       "deckEditorSections": "デッキエディターのセクション",
@@ -1512,6 +1515,7 @@
       "noLocalHistoryForThisDeckYet": "このデッキのローカル履歴はまだありません。",
       "noCards": "カードなし",
       "saveName": "名前を保存",
+      "clickToChangeTooltip": "クリックして変更",
       "plainTextDecklist": "プレーンテキストのデッキリスト",
       "loadFile": "ファイルをロードする",
       "lastImport": "最後のインポート",
@@ -1534,6 +1538,8 @@
       "colorIdentity": "固有色: {{ colors }}",
       "commanderMode": "統率者モード: {{ mode }}",
       "fromSourceCard": "{{ name }} より",
+
+      "tokenSourceLabel": "生成元",
       "historyCardsSummary": "{{ count }} カード - {{ commanders }}",
       "importSummary": "{{ parsed }} 枚を解析、{{ imported }} 枚をインポート、{{ missing }} 枚が見つかりませんでした。",
       "noCommander": "統率者なし",
@@ -1552,8 +1558,15 @@
       "searchCommanderByName": "統率者名で検索",
       "example1SolRingVoc168": "例: 1 Sol Ring (VOC) 168",
       "jeskaiBrewsTesting": "ジェスカイ、ビール、テスト中...",
-      "renameFolder": "フォルダーーーの名前を変更する",
+      "renameFolder": "フォルダーの名前を変更",
+      "editFolder": "フォルダーを編集",
+      "duplicateDeck": "デッキを複製",
+      "duplicateDeckConfirmation": "デッキ「{{ name }}」を複製しますか？",
+      "duplicateDeckCopySuffix": "コピー",
+      "duplicatingDeck": "デッキを複製しています...",
+      "deckNameAlreadyExists": "この名前のデッキはすでにあります。",
       "deleteFolder": "フォルダーーの削除",
+      "deleteFolderKeepsDecks": "このフォルダー内のデッキは削除されず、メインの一覧に移動します。",
       "editDeck": "デッキを編集する",
       "deleteDeck": "デッキの削除",
       "deckSaved": "デッキが保存されました",
@@ -1566,6 +1579,7 @@
       "noDecksInThisFolderYet": "このフォルダーーにはまだデッキがありません。",
       "missingCards": "不足しているカード",
       "folder": "フォルダーーー",
+      "folders": "フォルダーーー",
       "noFolder": "フォルダーーがありません",
       "openDeck": "デッキを開く",
       "thisDeckIsPublicButItsFolder": "このデッキは公開されていますが、フォルダーーーは非公開です。公に公開されることはありません。",
@@ -1582,9 +1596,10 @@
       },
       "sortMode": {
         "nameAsc": "名前 (A ～ Z)",
-        "nameDesc": "名前 (Z-A)"
+        "nameDesc": "名前（Z ～ A）"
       },
       "cosmetics": {
+        "sectionTitle": "外観",
         "playmatOptions": "プレイマットのオプション",
         "playmatTiers": "プレイマットのティア",
         "selectPlaymat": "プレイマット {{ name }} を選択",
@@ -2745,6 +2760,13 @@
       "high": "高",
       "medium": "中",
       "low": "低"
+    },
+    "labels": {
+      "exhibition": "エキシビション",
+      "core": "コア",
+      "upgraded": "アップグレード",
+      "optimized": "最適化",
+      "cedh": "cEDH"
     }
   },
   "errors": {

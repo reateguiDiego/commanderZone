@@ -4,6 +4,7 @@ namespace App\Application\Deck;
 
 use App\Domain\Card\Card;
 use App\Domain\Deck\DeckCard;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -21,12 +22,14 @@ final class OwnedDeckListQuery
         }
         $q = trim((string) ($filters['q'] ?? ''));
         $color = (string) ($filters['color'] ?? 'all');
+        $bracket = (string) ($filters['bracket'] ?? 'all');
         $sort = (string) ($filters['sort'] ?? 'updated-desc');
         if (mb_strlen($q) > 100 || !in_array($color, ['all', 'W', 'U', 'B', 'R', 'G', 'C'], true)
+            || !in_array($bracket, ['all', '1', '2', '3', '4', '5'], true)
             || !in_array($sort, ['updated-desc', 'name-asc', 'name-desc'], true)) {
             throw new \InvalidArgumentException('Invalid deck list filters.');
         }
-        $scope = hash('sha256', json_encode([$q, $color, $sort], JSON_THROW_ON_ERROR));
+        $scope = hash('sha256', json_encode($bracket === 'all' ? [$q, $color, $sort] : [$q, $color, $sort, $bracket], JSON_THROW_ON_ERROR));
         $orderColumn = $sort === 'updated-desc' ? 'd.updated_at' : 'LOWER(d.name) COLLATE "C"';
         $direction = $sort === 'name-asc' ? 'ASC' : 'DESC';
         $params = ['owner' => $ownerId];
@@ -56,9 +59,23 @@ final class OwnedDeckListQuery
             $where .= " AND ($orderColumn, d.id) $comparison (:position, :id)";
             $params += ['position' => $sort === 'updated-desc' ? $position['updated'] : $position['name'], 'id' => $position['id']];
         }
+        $filteredLabels = null;
+        $types = [];
+        if ($bracket !== 'all') {
+            // Brackets are derived from analysis, including decks without a cached snapshot.
+            $candidateIds = $this->connection->fetchFirstColumn('SELECT d.id FROM deck d WHERE '.$where.' AND d.is_valid = TRUE', $params);
+            $filteredLabels = array_filter($this->brackets->labelsByDeckIds($candidateIds, true),
+                static fn (array $label): bool => $label['bracket'] === (int) $bracket);
+            if ($filteredLabels === []) {
+                return ['data' => [], 'nextCursor' => null];
+            }
+            $where .= ' AND d.id IN (:bracketIds)';
+            $params['bracketIds'] = array_keys($filteredLabels);
+            $types['bracketIds'] = ArrayParameterType::STRING;
+        }
         $rows = $this->connection->fetchAllAssociative('SELECT d.id, d.name, d.format, d.is_valid, d.visibility, d.slug, d.public_slug,
             d.creator_user_id, d.likes, d.copies, d.background_name, d.sleeves_name, d.folder_id, d.updated_at, LOWER(d.name) AS cursor_name
-            FROM deck d WHERE '.$where.' ORDER BY '.$orderColumn.' '.$direction.', d.id '.$direction.' LIMIT '.($limit + 1), $params);
+            FROM deck d WHERE '.$where.' ORDER BY '.$orderColumn.' '.$direction.', d.id '.$direction.' LIMIT '.($limit + 1), $params, $types);
         $hasMore = count($rows) > $limit;
         $rows = array_slice($rows, 0, $limit);
         $ids = array_column($rows, 'id');
@@ -87,15 +104,20 @@ final class OwnedDeckListQuery
                 $commanders[$deckId][] = $entry;
             }
         }
-        // Missing/stale snapshots stay null: list reads never calculate full decks.
-        $labels = $this->brackets->labelsByDeckIds($ids);
+        $validDeckIds = array_values(array_map(
+            static fn (array $row): string => (string) $row['id'],
+            array_filter($rows, static fn (array $row): bool => (bool) $row['is_valid']),
+        ));
+        // The list's updated_at also changes for visual and visibility edits.
+        // Let the analysis snapshot service validate its content hash instead.
+        $labels = $filteredLabels ?? $this->brackets->labelsByDeckIds($validDeckIds, true);
         $data = array_map(static fn (array $row): array => [
             'id' => $row['id'], 'name' => $row['name'], 'format' => $row['format'], 'valid' => (bool) $row['is_valid'],
             'visibility' => $row['visibility'], 'slug' => $row['slug'], 'publicSlug' => $row['public_slug'],
             'canonicalPath' => $row['public_slug'] === null ? null : '/community/decks/'.$row['public_slug'].'/',
             'creatorUserId' => $row['creator_user_id'], 'likes' => (int) $row['likes'], 'copies' => (int) $row['copies'],
             'backgroundName' => $row['background_name'], 'sleevesName' => $row['sleeves_name'], 'folderId' => $row['folder_id'],
-            'commanders' => $commanders[$row['id']] ?? [], 'bracket' => $labels[$row['id']] ?? null,
+            'commanders' => $commanders[$row['id']] ?? [], 'bracket' => (bool) $row['is_valid'] ? ($labels[$row['id']] ?? null) : null,
         ], $rows);
         $last = $rows === [] ? null : $rows[array_key_last($rows)];
         $nextCursor = $hasMore ? rtrim(strtr(base64_encode(json_encode([

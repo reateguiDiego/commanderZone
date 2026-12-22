@@ -2532,8 +2532,10 @@ func TestDisconnectVoteDeadlineTickPublishesResolvedWaitPatch(t *testing.T) {
 	initial := testState()
 	initial.Players["p3"] = map[string]any{"life": 40, "status": "active"}
 	gameActor := NewGameActor("game-1", initial, nil, 8, DefaultAppliers())
+	connected := []string{}
+	gameActor.SetDisconnectVotePresence(func(context.Context, string) ([]string, error) { return connected, nil })
 	open := command("game-1", 1, "open-p2", "disconnect.vote", map[string]any{
-		"targetPlayerId": "p2", "status": "offline", "connectedUserIds": []string{"p1"},
+		"targetPlayerId": "p2", "status": "offline", "connectedUserIds": []string{"p1", "p3"},
 	})
 	open.Client = map[string]any{"source": "runtime_ws_presence"}
 	if result := gameActor.ApplyDirect(context.Background(), open, ""); result.Err != nil {
@@ -2545,6 +2547,12 @@ func TestDisconnectVoteDeadlineTickPublishesResolvedWaitPatch(t *testing.T) {
 	published := make(chan CommandResult, 1)
 	gameActor.SetInternalResultPublisher(func(_ context.Context, result CommandResult) { published <- result })
 
+	before := gameActor.Version()
+	gameActor.resolveDueDisconnectVotes(context.Background())
+	if gameActor.Version() != before || len(published) != 0 {
+		t.Fatal("empty table generated a timeout event instead of deferring to lifecycle grace")
+	}
+	connected = []string{"p1"}
 	gameActor.resolveDueDisconnectVotes(context.Background())
 	select {
 	case result := <-published:
@@ -2557,12 +2565,18 @@ func TestDisconnectVoteDeadlineTickPublishesResolvedWaitPatch(t *testing.T) {
 	if vote := gameActor.Snapshot().DisconnectVotes["p2"]; vote["status"] != "resolved_wait" {
 		t.Fatalf("deadline vote status = %#v", vote)
 	}
+	if votes := gameActor.Snapshot().DisconnectVotes["p2"]["votes"].(map[string]any); len(votes) != 1 || votes["p1"] == nil {
+		t.Fatalf("timeout assigned a wait to a disconnected voter: %#v", votes)
+	}
 }
 
 func TestDisconnectVoteCooldownTickReopensVote(t *testing.T) {
-	gameActor := NewGameActor("game-1", testState(), nil, 8, DefaultAppliers())
+	initial := testState()
+	initial.Players["p3"] = map[string]any{"life": 40, "status": "active"}
+	gameActor := NewGameActor("game-1", initial, nil, 8, DefaultAppliers())
+	gameActor.SetDisconnectVotePresence(func(context.Context, string) ([]string, error) { return []string{"p3"}, nil })
 	open := command("game-1", 1, "open-p2", "disconnect.vote", map[string]any{
-		"targetPlayerId": "p2", "status": "offline", "connectedUserIds": []string{"p1"},
+		"targetPlayerId": "p2", "status": "offline", "connectedUserIds": []string{"p1", "p3"},
 	})
 	open.Client = map[string]any{"source": "runtime_ws_presence"}
 	if result := gameActor.ApplyDirect(context.Background(), open, ""); result.Err != nil {
@@ -2573,6 +2587,12 @@ func TestDisconnectVoteCooldownTickReopensVote(t *testing.T) {
 	})
 	if result := gameActor.ApplyDirect(context.Background(), wait, "p1"); result.Err != nil {
 		t.Fatalf("resolve wait vote: %v", result.Err)
+	}
+	waitAgain := command("game-1", gameActor.Version(), "wait-p2-again", "disconnect.vote", map[string]any{
+		"targetPlayerId": "p2", "playerId": "p3", "vote": "wait",
+	})
+	if result := gameActor.ApplyDirect(context.Background(), waitAgain, "p3"); result.Err != nil {
+		t.Fatalf("resolve remaining wait vote: %v", result.Err)
 	}
 	gameActor.stateMu.Lock()
 	gameActor.state.DisconnectVotes["p2"]["cooldownUntil"] = "2000-01-01T00:00:00Z"
@@ -2592,6 +2612,9 @@ func TestDisconnectVoteCooldownTickReopensVote(t *testing.T) {
 	vote := gameActor.Snapshot().DisconnectVotes["p2"]
 	if vote["status"] != "open" || vote["openedAt"] == nil || vote["deadlineAt"] == nil || vote["cooldownUntil"] != nil || len(vote["votes"].(map[string]any)) != 0 {
 		t.Fatalf("cooldown vote was not reopened cleanly: %#v", vote)
+	}
+	if !reflect.DeepEqual(vote["eligible"], []string{"p3"}) {
+		t.Fatalf("reopened vote reused old voters: %#v", vote["eligible"])
 	}
 }
 

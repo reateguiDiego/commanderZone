@@ -113,6 +113,7 @@ func main() {
 	mux.Handle("/internal/state/", gateway.NewInternalStateHTTPServer(runtimeService, os.Getenv("GAME_RUNTIME_TICKET_SECRET")))
 	mux.Handle("/internal/projection/", gateway.NewInternalStateHTTPServer(runtimeService, os.Getenv("GAME_RUNTIME_TICKET_SECRET")))
 	mux.Handle("/lifecycle/stop", gateway.NewLifecycleHTTPServer(runtimeService))
+	mux.Handle("/lifecycle/presence", gateway.NewPresenceHTTPServer(runtimeService))
 	mux.Handle("/metrics", gateway.NewMetricsHTTPServer(runtimeService, webSocketServer))
 
 	addr := os.Getenv("GAME_RUNTIME_LISTEN")

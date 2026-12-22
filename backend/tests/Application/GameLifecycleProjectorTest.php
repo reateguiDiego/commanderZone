@@ -122,15 +122,39 @@ final class GameLifecycleProjectorTest extends TestCase
             4, 1, 2, $offlineAt,
         ));
 
+        $hibernateAt = $offlineAt->modify('+120 seconds');
+        $expiresAt = $offlineAt->modify('+1800 seconds');
+        self::assertTrue($game->scheduleAllDisconnectedHibernation($hibernateAt, $expiresAt));
+        self::assertSame(GameLifecycleProjector::APPLIED, $projector->apply($game, new GameLifecycleHandoff(
+            'repeated-offline', $game->id(), GameLifecycleHandoff::ALL_PLAYERS_DISCONNECTED,
+            4, 1, 2, $offlineAt->modify('+5 minutes'),
+        )));
+        self::assertEquals($offlineAt, $game->allDisconnectedSince());
+        self::assertEquals($hibernateAt, $game->allDisconnectedHibernateRequestedAt());
+        self::assertEquals($expiresAt, $game->nextLifecycleAt());
+
         $result = $projector->apply($game, new GameLifecycleHandoff(
             'presence-online', $game->id(), GameLifecycleHandoff::ALL_DISCONNECTED_CANCELLED,
-            4, 1, 2, $offlineAt->modify('+10 seconds'),
+            4, 1, 2, $offlineAt->modify('+6 minutes'),
         ));
 
         self::assertSame(GameLifecycleProjector::APPLIED, $result);
         self::assertNull($game->allDisconnectedSince());
         self::assertNull($game->allDisconnectedHibernateRequestedAt());
         self::assertNull($game->nextLifecycleAt());
+    }
+
+    public function testLowerFencingWithoutReconciliationRemainsStale(): void
+    {
+        $game = $this->game();
+        $offlineAt = new \DateTimeImmutable('2026-12-01T10:00:00+00:00');
+        $game->markAllDisconnected($offlineAt, $offlineAt->modify('+120 seconds'));
+        $game->recordLifecycleCursor(1, 45, 947, 'offline', $offlineAt);
+        self::assertSame(GameLifecycleProjector::STALE, (new GameLifecycleProjector())->apply($game, new GameLifecycleHandoff(
+            'stale-owner', $game->id(), GameLifecycleHandoff::ALL_DISCONNECTED_CANCELLED,
+            947, 1, 1, $offlineAt->modify('+10 seconds'),
+        )));
+        self::assertNotNull($game->nextLifecycleAt());
     }
 
     private function game(): Game
@@ -144,5 +168,22 @@ final class GameLifecycleProjectorTest extends TestCase
                 'player-2' => ['status' => 'active', 'life' => 40, 'commanderDamage' => []],
             ],
         ]);
+    }
+
+    public function testSingleNodeReconnectBeforeReconciliationAdvancesRevisionAfterFencingReset(): void
+    {
+        $game = $this->game();
+        $before = new \DateTimeImmutable('2026-12-01T10:00:00+00:00');
+        $game->recordLifecycleCursor(1, 45, 947, 'before-restart', $before);
+        $revision = $game->controlPlaneRevision();
+        $handoff = GameLifecycleHandoff::fromArray([
+            'eventId' => 'reconnect-after-restart', 'gameId' => $game->id(),
+            'type' => GameLifecycleHandoff::ALL_DISCONNECTED_CANCELLED,
+            'version' => 947, 'generation' => 1, 'fencing' => 1,
+            'occurredAt' => $before->modify('+1 day')->format(DATE_ATOM), 'ownershipMode' => 'single-node',
+        ]);
+        self::assertSame(GameLifecycleProjector::APPLIED, (new GameLifecycleProjector())->apply($game, $handoff));
+        self::assertSame($revision + 1, $game->controlPlaneRevision());
+        self::assertNull($game->nextLifecycleAt());
     }
 }

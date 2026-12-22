@@ -251,7 +251,8 @@
       "availablePercentage": "{{ percent }}% available",
       "symbolsInCosts": "{{ count }} symbols in costs",
       "colorNeedsPercentage": "{{ percent }}% of color needs",
-      "deckCount": "{{ count }} decks",
+      "deckCountSingular": "{{ count }} mazo",
+      "deckCount": "{{ count }} mazos",
       "playerCount": "{{ count }} players",
       "fixed": "Fixed",
       "manual": "Manual",
@@ -1484,6 +1485,8 @@
       "unknownType": "Tipo desconocido"
     },
     "deckEditor": {
+      "changeMade": "Cambio realizado",
+      "viewMode": "Modo de vista:",
       "addCardsByName": "Añadir cartas por nombre",
       "searchAnotherCardName": "Buscar otro nombre de carta",
       "deckEditorSections": "Secciones del editor de mazos",
@@ -1512,6 +1515,7 @@
       "noLocalHistoryForThisDeckYet": "Aún no hay historial local para este mazo.",
       "noCards": "Sin cartas",
       "saveName": "Guardar nombre",
+      "clickToChangeTooltip": "Haz clic para cambiar",
       "plainTextDecklist": "Lista de mazo en texto plano",
       "loadFile": "Cargar archivo",
       "lastImport": "Última importación",
@@ -1534,6 +1538,8 @@
       "colorIdentity": "Identidad de color: {{ colors }}",
       "commanderMode": "Modo Commander: {{ mode }}",
       "fromSourceCard": "Desde {{ name }}",
+
+      "tokenSourceLabel": "Desde",
       "historyCardsSummary": "{{ count }} cartas - {{ commanders }}",
       "importSummary": "{{ parsed }} cartas analizadas, {{ imported }} importadas, {{ missing }} faltantes.",
       "noCommander": "Sin comandante",
@@ -1553,7 +1559,14 @@
       "example1SolRingVoc168": "Ejemplo: 1 Sol Ring (COV) 168",
       "jeskaiBrewsTesting": "Jeskai, ideas, pruebas...",
       "renameFolder": "Cambiar nombre de carpeta",
+      "editFolder": "Editar carpeta",
+      "duplicateDeck": "Duplicar mazo",
+      "duplicateDeckConfirmation": "¿Quieres duplicar el mazo {{ name }}?",
+      "duplicateDeckCopySuffix": "copia",
+      "duplicatingDeck": "Duplicando mazo...",
+      "deckNameAlreadyExists": "Ya existe un mazo con ese nombre.",
       "deleteFolder": "Eliminar carpeta",
+      "deleteFolderKeepsDecks": "Los mazos de esta carpeta se conservarán y volverán a la lista principal.",
       "editDeck": "Editar mazo",
       "deleteDeck": "Eliminar mazo",
       "deckSaved": "Mazo guardado",
@@ -1566,6 +1579,7 @@
       "noDecksInThisFolderYet": "Aún no hay mazos en esta carpeta.",
       "missingCards": "Cartas faltantes",
       "folder": "Carpeta",
+      "folders": "Carpetas",
       "noFolder": "Sin carpeta",
       "openDeck": "Abrir mazo",
       "thisDeckIsPublicButItsFolder": "Este mazo es público, pero su carpeta es privada. No será visible públicamente.",
@@ -1585,6 +1599,7 @@
         "nameDesc": "Nombre (Z-A)"
       },
       "cosmetics": {
+        "sectionTitle": "Cosméticos",
         "playmatOptions": "Opciones de tapete",
         "playmatTiers": "Niveles de tapete",
         "selectPlaymat": "Seleccionar tapete {{ name }}",
@@ -2762,14 +2777,14 @@
   "bracket": {
     "pill": {
       "label": "Bracket {{ bracket }} · {{ label }}",
-      "ariaLabel": "Commander Bracket {{ bracket }}: {{ label }}"
+      "ariaLabel": "Bracket de Commander {{ bracket }}: {{ label }}"
     },
     "tooltip": {
       "current": "Bracket {{ bracket }}"
     },
     "explanation": {
       "button": "¿Cómo se calcula?",
-      "title": "Commander Bracket Estimate",
+      "title": "Estimación del bracket de Commander",
       "currentBracket": "Bracket {{ bracket }} — {{ label }}",
       "confidence": "Confianza: {{ confidence }}",
       "detectedSignals": "Señales detectadas",
@@ -2782,12 +2797,12 @@
       "staples": "2 → 3: Staples",
       "speed": "3 → 4: Velocidad",
       "metagame": "4 → 5: Metajuego",
-      "manaEfficiency": "Eficiencia de maná: gate clave para Bracket 5",
+      "manaEfficiency": "Eficiencia de maná: umbral clave para el bracket 5",
       "warning": "Los Commander Brackets son una herramienta de comunicación previa a la partida. CommanderZone asigna un bracket operativo a partir de señales detectables del deck. Esta estimación es orientativa y podemos equivocarnos, pero todos los decks se valoran con los mismos criterios."
     },
     "signals": {
       "gameChangers": "Game Changers",
-      "massLandDenial": "Mass Land Denial",
+      "massLandDenial": "Restricción masiva de tierras",
       "extraTurns": "Turnos extra",
       "twoCardCombos": "Combos de dos cartas",
       "staples": "Staples",
@@ -2801,6 +2816,13 @@
       "high": "Alta",
       "medium": "Media",
       "low": "Baja"
+    },
+    "labels": {
+      "exhibition": "Exhibición",
+      "core": "Básico",
+      "upgraded": "Mejorado",
+      "optimized": "Optimizado",
+      "cedh": "cEDH"
     }
   }
 }

@@ -251,6 +251,7 @@
       "availablePercentage": "{{ percent }}% available",
       "symbolsInCosts": "{{ count }} symbols in costs",
       "colorNeedsPercentage": "{{ percent }}% of color needs",
+      "deckCountSingular": "{{ count }} deck",
       "deckCount": "{{ count }} decks",
       "playerCount": "{{ count }} players",
       "fixed": "Fixed",
@@ -665,8 +666,8 @@
       "subtitle": "Explorez les decks publics de la communauté.",
       "filterCommanderPlaceholder": "Rechercher un commandant...",
       "allFormats": "Tous les formats",
-      "filterBracket": "Bracket",
-      "allBrackets": "Tous les brackets",
+      "filterBracket": "Niveau",
+      "allBrackets": "Tous les niveaux",
       "error": "Impossible de charger les decks publics.",
       "paginationLabel": "Pagination des decks publics"
     },
@@ -1484,6 +1485,8 @@
       "unknownType": "Type inconnu"
     },
     "deckEditor": {
+      "changeMade": "Modification effectuée",
+      "viewMode": "Mode d’affichage :",
       "addCardsByName": "Ajouter des cartes par nom",
       "searchAnotherCardName": "Rechercher un autre nom de carte",
       "deckEditorSections": "Sections de l’éditeur de deck",
@@ -1512,6 +1515,7 @@
       "noLocalHistoryForThisDeckYet": "Aucun historique local pour ce deck pour l’instant.",
       "noCards": "Pas de cartes",
       "saveName": "Enregistrer le nom",
+      "clickToChangeTooltip": "Cliquez pour modifier",
       "plainTextDecklist": "Liste de deck en texte brut",
       "loadFile": "Charger le fichier",
       "lastImport": "Dernière importation",
@@ -1534,6 +1538,8 @@
       "colorIdentity": "Identité couleur : {{ colors }}",
       "commanderMode": "Mode commandant : {{ mode }}",
       "fromSourceCard": "De {{ name }}",
+
+      "tokenSourceLabel": "Depuis",
       "historyCardsSummary": "Cartes {{ count }} - {{ commanders }}",
       "importSummary": "Cartes analysées {{ parsed }}, {{ imported }} importées, {{ missing }} manquantes.",
       "noCommander": "Pas de commandant",
@@ -1553,7 +1559,14 @@
       "example1SolRingVoc168": "Exemple : 1 Sol Ring (COV) 168",
       "jeskaiBrewsTesting": "Jeskai, idées, tests...",
       "renameFolder": "Renommer le dossier",
+      "editFolder": "Modifier le dossier",
+      "duplicateDeck": "Dupliquer le deck",
+      "duplicateDeckConfirmation": "Voulez-vous dupliquer le deck {{ name }} ?",
+      "duplicateDeckCopySuffix": "copie",
+      "duplicatingDeck": "Duplication du deck...",
+      "deckNameAlreadyExists": "Un deck porte déjà ce nom.",
       "deleteFolder": "Supprimer le dossier",
+      "deleteFolderKeepsDecks": "Les decks de ce dossier seront conservés et déplacés vers la liste principale.",
       "editDeck": "Modifier le deck",
       "deleteDeck": "Supprimer le deck",
       "deckSaved": "Deck enregistré",
@@ -1566,6 +1579,7 @@
       "noDecksInThisFolderYet": "Aucun deck dans ce dossier pour l’instant.",
       "missingCards": "Cartes manquantes",
       "folder": "Dossier",
+      "folders": "Dossiers",
       "noFolder": "Aucun dossier",
       "openDeck": "Ouvrir le deck",
       "thisDeckIsPublicButItsFolder": "Ce deck est public, mais son dossier est privé. Il ne sera pas visible publiquement.",
@@ -1585,6 +1599,7 @@
         "nameDesc": "Nom (Z-A)"
       },
       "cosmetics": {
+        "sectionTitle": "Cosmétiques",
         "playmatOptions": "Options de tapis",
         "playmatTiers": "Niveaux de tapis",
         "selectPlaymat": "Sélectionner le tapis {{ name }}",
@@ -2761,46 +2776,53 @@
   },
   "bracket": {
     "pill": {
-      "label": "Bracket {{ bracket }} · {{ label }}",
-      "ariaLabel": "Commander Bracket {{ bracket }}: {{ label }}"
+      "label": "Niveau {{ bracket }} · {{ label }}",
+      "ariaLabel": "Niveau Commander {{ bracket }} : {{ label }}"
     },
     "tooltip": {
-      "current": "Bracket {{ bracket }}"
+      "current": "Niveau {{ bracket }}"
     },
     "explanation": {
-      "button": "How is this calculated?",
-      "title": "Commander Bracket Estimate",
-      "currentBracket": "Bracket {{ bracket }} — {{ label }}",
-      "confidence": "Confidence: {{ confidence }}",
-      "detectedSignals": "Detected signals",
-      "officialSignals": "Official bracket limits and detectable deck signals.",
-      "officialCriteria": "Official criteria",
-      "reasons": "Reasons",
-      "noReasons": "No detailed reasons were returned for this estimate.",
-      "differenceModel": "Difference model",
-      "theme": "1 → 2: Theme",
-      "staples": "2 → 3: Staples",
-      "speed": "3 → 4: Speed",
-      "metagame": "4 → 5: Metagame",
-      "manaEfficiency": "Mana efficiency: key gate for Bracket 5",
-      "warning": "Commander Brackets are a pregame communication tool. CommanderZone assigns an operational bracket from detectable deck signals. This estimate is advisory and can be wrong, but every deck is evaluated with the same criteria."
+      "button": "Comment est-ce calculé ?",
+      "title": "Estimation du palier Commander",
+      "currentBracket": "Palier {{ bracket }} — {{ label }}",
+      "confidence": "Confiance : {{ confidence }}",
+      "detectedSignals": "Signaux détectés",
+      "officialSignals": "Limites officielles des paliers et signaux détectables du deck.",
+      "officialCriteria": "Critères officiels",
+      "reasons": "Motifs",
+      "noReasons": "Aucun motif détaillé n’a été fourni pour cette estimation.",
+      "differenceModel": "Modèle de différences",
+      "theme": "1 → 2 : Thème",
+      "staples": "2 → 3 : Cartes incontournables",
+      "speed": "3 → 4 : Vitesse",
+      "metagame": "4 → 5 : Métagame",
+      "manaEfficiency": "Efficacité du mana : seuil déterminant pour le palier 5",
+      "warning": "Les paliers Commander facilitent les échanges avant la partie. CommanderZone estime le palier à partir des signaux détectables du deck. Cette estimation est indicative et peut être erronée, mais tous les decks sont évalués selon les mêmes critères."
     },
     "signals": {
-      "gameChangers": "Game Changers",
-      "massLandDenial": "Mass Land Denial",
-      "extraTurns": "Extra Turns",
-      "twoCardCombos": "Two-card combos",
-      "staples": "Staples",
-      "speed": "Speed",
-      "metagame": "Metagame",
-      "manaEfficiency": "Mana efficiency",
-      "detected": "Detected",
-      "notDetected": "Not detected"
+      "gameChangers": "Cartes qui changent la donne",
+      "massLandDenial": "Blocage massif des terrains",
+      "extraTurns": "Tours supplémentaires",
+      "twoCardCombos": "Combos à deux cartes",
+      "staples": "Cartes incontournables",
+      "speed": "Vitesse",
+      "metagame": "Métagame",
+      "manaEfficiency": "Efficacité du mana",
+      "detected": "Détecté",
+      "notDetected": "Non détecté"
     },
     "confidence": {
       "high": "Élevée",
       "medium": "Moyenne",
       "low": "Faible"
+    },
+    "labels": {
+      "exhibition": "Exposition",
+      "core": "Essentiel",
+      "upgraded": "Amélioré",
+      "optimized": "Optimisé",
+      "cedh": "cEDH"
     }
   }
 }

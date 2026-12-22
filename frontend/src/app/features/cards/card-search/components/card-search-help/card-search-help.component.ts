@@ -25,15 +25,32 @@ export class CardSearchHelpComponent {
 
   constructor() {
     const closeFromOutsidePointerDown = (event: Event): void => this.closeFromOutsidePointerDown(event);
+    const closeFromOutsideScroll = (event: Event): void => {
+      if (this.open() && !this.containsTarget(event.target)) {
+        this.setOpen(false);
+      }
+    };
 
     this.document.addEventListener('pointerdown', closeFromOutsidePointerDown, true);
+    this.document.addEventListener('scroll', closeFromOutsideScroll, true);
+    this.document.addEventListener('wheel', closeFromOutsideScroll, { capture: true, passive: true });
     this.destroyRef.onDestroy(() => {
       this.document.removeEventListener('pointerdown', closeFromOutsidePointerDown, true);
+      this.document.removeEventListener('scroll', closeFromOutsideScroll, true);
+      this.document.removeEventListener('wheel', closeFromOutsideScroll, true);
     });
   }
 
   toggle(): void {
     this.setOpen(!this.open());
+  }
+
+  close(): void {
+    this.setOpen(false);
+  }
+
+  private containsTarget(target: EventTarget | null): boolean {
+    return target instanceof Node && this.elementRef.nativeElement.contains(target);
   }
 
   private closeFromOutsidePointerDown(event: Event): void {
@@ -42,7 +59,11 @@ export class CardSearchHelpComponent {
     }
 
     const target = event.target;
-    if (target instanceof Node && this.elementRef.nativeElement.contains(target)) {
+    if (this.containsTarget(target)) {
+      return;
+    }
+
+    if (target instanceof Element && target.closest('[data-action-id="card-search-help"]')) {
       return;
     }
 

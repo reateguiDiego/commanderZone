@@ -37,7 +37,7 @@ class CommunityApiTest extends ApiTestCase
         self::assertSame(1, $response['publicDeckCount']);
         self::assertSame($publicValidDeckId, $response['decks'][0]['id']);
         self::assertSame('https://cards.scryfall.io/art_crop/front/home-commander.jpg', $response['decks'][0]['cropImage']);
-        self::assertNull($response['decks'][0]['bracket'], 'List reads do not calculate missing brackets.');
+        self::assertNotNull($response['decks'][0]['bracket'], 'Community summaries calculate missing brackets.');
         self::assertCount(3, $response['commanders']);
         self::assertCount(3, $response['cards']);
     }
@@ -69,7 +69,7 @@ class CommunityApiTest extends ApiTestCase
         self::assertCount(1, $response['decks']);
         self::assertSame($matchingDeckId, $response['decks'][0]['id']);
         self::assertSame(['G'], $response['decks'][0]['colorIdentity']);
-        self::assertNull($response['decks'][0]['bracket'], 'List reads do not calculate missing brackets.');
+        self::assertNotNull($response['decks'][0]['bracket'], 'Community summaries calculate missing brackets.');
         self::assertSame(1, $response['page']);
         self::assertSame(20, $response['limit']);
         self::assertSame(1, $response['total']);

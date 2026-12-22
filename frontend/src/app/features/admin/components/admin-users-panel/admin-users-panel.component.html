@@ -732,7 +732,7 @@
   }
 
   @if (pendingConfirmation(); as confirmation) {
-    <app-modal
+    <app-modal animate.leave="cz-modal-motion-leave"
       [open]="true"
       [title]="confirmation.title"
       [message]="confirmation.message"

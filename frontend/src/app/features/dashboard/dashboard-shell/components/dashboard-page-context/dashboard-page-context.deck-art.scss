@@ -1,0 +1,59 @@
+.page-header-content {
+  display: contents;
+}
+
+// The compact crop belongs to the desktop header. Mobile uses the full-width artwork.
+@media (min-width: 721px) {
+  .page-header-content .page-header-commander-art {
+    display: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .page-header-context:is([data-page-context="deck-editor"], [data-page-context="community-deck-detail"]) > .page-header-commander-art {
+    display: none;
+  }
+
+  .page-header-content.has-deck-art {
+    --deck-header-padding: clamp(0.65rem, 1.4vw, 1.1rem);
+
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    gap: 0.4rem;
+    min-width: 0;
+    padding-inline: var(--deck-header-padding);
+  }
+
+  .page-header-content.has-deck-art .page-header-title-line {
+    min-height: clamp(3.25rem, 12vw, 4.5rem);
+  }
+
+  .page-header-content.has-deck-art .page-header-title-line .page-header-commander-art,
+  .page-header-content.has-deck-art .page-header-title-line .page-header-commander-art.is-pair {
+    inset:
+      0
+      calc(-1 * (var(--deck-header-padding) + var(--dashboard-page-gutter, 0.8rem)))
+      calc(-1 * var(--deck-header-bottom-space, 0.8rem))
+      28%;
+    overflow: hidden;
+    border-radius: 0;
+    background-position: center 30%;
+    opacity: 1;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 42%);
+    mask-image: linear-gradient(90deg, transparent, #000 42%);
+    pointer-events: none;
+  }
+
+  .page-header-content.has-deck-art .page-header-commander-art-pane {
+    background-position: center 30%;
+  }
+
+  .page-header-content.has-deck-art .page-header-commander-art::after {
+    position: absolute;
+    inset: 0;
+    content: '';
+    background: linear-gradient(115deg, transparent 55%, rgb(var(--cz-primary-rgb) / 10%));
+    pointer-events: none;
+  }
+}

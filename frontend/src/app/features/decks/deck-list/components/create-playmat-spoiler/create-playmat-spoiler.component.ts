@@ -1,7 +1,6 @@
 import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, HostListener, OnDestroy, computed, input, output, signal, viewChild } from '@angular/core';
 import { DEFAULT_PLAYMAT_NAME, PLAYMAT_NAMES, playmatImageUrl } from '../../../../../core/assets/playmat-assets';
 import { RuntimeTranslatePipe } from '../../../../../core/localization/runtime-translate.pipe';
-import { CzButtonDirective } from '../../../../../shared/ui/button/button.directive';
 import { PrettyScrollDirective } from '../../../../../shared/ui/pretty-scroll/pretty-scroll.directive';
 import { TabListComponent, type TabListItem } from '../../../../../shared/ui/tab-list/tab-list.component';
 
@@ -81,16 +80,15 @@ export function playmatPathFromName(name: string | null | undefined): string {
 
 @Component({
   selector: 'app-create-playmat-spoiler',
-  imports: [CzButtonDirective, PrettyScrollDirective, RuntimeTranslatePipe, TabListComponent],
+  imports: [PrettyScrollDirective, RuntimeTranslatePipe, TabListComponent],
   templateUrl: './create-playmat-spoiler.component.html',
   styleUrl: './create-playmat-spoiler.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CreatePlaymatSpoilerComponent implements AfterViewInit, OnDestroy {
   readonly selectedPlaymatPath = input.required<string>();
-  readonly initialPlaymatPath = input.required<string>();
   readonly playmatSelected = output<string>();
-  readonly save = output<void>();
+  readonly tierChange = output<'free' | 'premium'>();
   readonly playmatGrid = viewChild<ElementRef<HTMLElement>>('playmatGrid');
   readonly activeTier = signal<PlaymatTierTab>('free');
   readonly tierTabItems: readonly TabListItem[] = [
@@ -103,7 +101,6 @@ export class CreatePlaymatSpoilerComponent implements AfterViewInit, OnDestroy {
 
     return PLAYMAT_OPTIONS.filter((playmat) => playmat.premium === premium);
   });
-  readonly canSave = computed(() => this.selectedPlaymatPath() !== this.initialPlaymatPath());
   private hoverPreviewTimer: ReturnType<typeof setTimeout> | null = null;
   private pendingHoverPreview: PendingPlaymatHoverPreview | null = null;
 
@@ -123,17 +120,10 @@ export class CreatePlaymatSpoilerComponent implements AfterViewInit, OnDestroy {
   switchTierFromList(tier: string): void {
     if (tier === 'free' || tier === 'premium') {
       this.activeTier.set(tier);
+      this.tierChange.emit(tier);
       this.hideHoverPreview();
       this.scrollPlaymatGridToTop();
     }
-  }
-
-  saveSelection(): void {
-    if (!this.canSave()) {
-      return;
-    }
-
-    this.save.emit();
   }
 
   showHoverPreview(event: MouseEvent, playmat: PlaymatOption): void {

@@ -978,8 +978,17 @@ class AuthController extends ApiController
     }
 
     #[Route('/me/offline', methods: ['POST'])]
-    public function offline(#[CurrentUser] User $user, EntityManagerInterface $entityManager, FriendEventPublisher $friendEventPublisher): JsonResponse
+    public function offline(
+        #[CurrentUser] User $user,
+        EntityManagerInterface $entityManager,
+        FriendEventPublisher $friendEventPublisher,
+        ImpersonationContext $impersonation,
+    ): JsonResponse
     {
+        if ($impersonation->isImpersonated()) {
+            return $this->json(null, 204);
+        }
+
         $user->markOffline();
         $entityManager->flush();
         $friendEventPublisher->publishPresenceChanged($user);

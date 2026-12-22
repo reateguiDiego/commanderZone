@@ -1,19 +1,15 @@
 :host {
   display: block;
   min-width: 0;
-  --create-playmat-image-width: 14.1rem;
-  --create-playmat-image-height: 7.94rem;
   --create-playmat-option-width: 14.74rem;
-  --create-playmat-option-height: 8.58rem;
 }
 
 .create-playmat-spoiler {
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  gap: 0.7rem;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 1rem;
   min-width: 0;
-  height: min(56.5rem, calc(100dvh - 9rem));
-  padding: 0.65rem;
+  max-height: var(--cosmetic-grid-max-height, min(32rem, max(10rem, calc(100dvh - 14rem))));
 }
 
 .create-playmat-tier-tabs {
@@ -23,15 +19,10 @@
   --cz-tab-track-size: minmax(0, 1fr);
 }
 
-.create-playmat-spoiler-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 0.75rem;
-}
-
 .create-playmat-spoiler-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(var(--create-playmat-option-width), var(--create-playmat-option-width)));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--create-playmat-option-width)), 1fr));
+  grid-auto-rows: max-content;
   gap: 0.7rem;
   align-content: start;
   justify-content: center;
@@ -42,14 +33,19 @@
   padding: 0.1rem 0.25rem 0.1rem 0;
 }
 
+.create-playmat-spoiler-grid:has(> :only-child) {
+  grid-template-columns: minmax(0, var(--create-playmat-option-width));
+}
+
 .create-playmat-option {
   all: unset;
   box-sizing: border-box;
   position: relative;
-  display: grid;
-  place-items: center;
-  width: var(--create-playmat-option-width);
-  height: var(--create-playmat-option-height);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  aspect-ratio: 14.74 / 8.58;
   min-width: 0;
   padding: 0.32rem;
   border: 1px solid rgb(var(--cz-primary-rgb) / 18%);
@@ -136,10 +132,25 @@
     0 0.65rem 1.3rem rgb(var(--cz-bg-rgb) / 28%);
 }
 
+.create-playmat-option.is-selected::after {
+  position: absolute;
+  top: 0.55rem;
+  right: 0.55rem;
+  display: grid;
+  place-items: center;
+  width: 1.4rem;
+  height: 1.4rem;
+  border-radius: 50%;
+  background: var(--cz-accent);
+  color: var(--cz-bg);
+  font-weight: 900;
+  content: '✓';
+}
+
 .create-playmat-option-image {
   display: block;
-  width: var(--create-playmat-image-width);
-  height: var(--create-playmat-image-height);
+  width: 100%;
+  height: auto;
   aspect-ratio: 196 / 110;
   border-radius: 10px;
   object-fit: cover;
@@ -183,14 +194,7 @@
 
 @media (max-width: 520px) {
   :host {
-    --create-playmat-image-width: 10.8rem;
-    --create-playmat-image-height: 6.06rem;
     --create-playmat-option-width: 11.44rem;
-    --create-playmat-option-height: 6.7rem;
-  }
-
-  .create-playmat-spoiler {
-    height: min(34rem, calc(100dvh - 8rem));
   }
 
   .create-playmat-hover-preview {

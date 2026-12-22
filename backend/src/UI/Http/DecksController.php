@@ -16,6 +16,8 @@ use App\Application\Deck\DeckValidator;
 use App\Application\Deck\DecklistExporter;
 use App\Application\Deck\DecklistParser;
 use App\Application\Deck\DecklistPreviewer;
+use App\Application\Deck\DeckNameAlreadyExists;
+use App\Application\Deck\OwnedDeckDuplicator;
 use App\Application\Card\CardLocalizationService;
 use App\Application\Card\CardPrintVersionProvider;
 use App\Domain\Localization\LanguageCatalog;
@@ -55,6 +57,7 @@ class DecksController extends ApiController
             $page = $query->page($user->id(), $folderId, $filterFolder, (int) $limit,
                 $request->query->has('cursor') ? $request->query->getString('cursor') : null, [
                     'q' => $request->query->getString('q'), 'color' => $request->query->getString('color', 'all'),
+                    'bracket' => $request->query->getString('bracket', 'all'),
                     'sort' => $request->query->getString('sort', 'updated-desc'),
                 ]);
         } catch (\InvalidArgumentException $error) {
@@ -111,6 +114,60 @@ class DecksController extends ApiController
         $entityManager->flush();
 
         return $this->json(['deck' => $this->localizeDeckPayload($deck->toArray(true), $user, $localization)], 201);
+    }
+
+    #[Route('/decks/{id}/duplicate', methods: ['POST'])]
+    public function duplicate(
+        string $id,
+        Request $request,
+        #[CurrentUser] User $user,
+        EntityManagerInterface $entityManager,
+        CardLocalizationService $localization,
+        OwnedDeckDuplicator $duplicator,
+    ): JsonResponse {
+        $source = $this->ownedDeck($id, $user, $entityManager);
+        if (!$source instanceof Deck) {
+            return $this->fail('Deck not found.', 404);
+        }
+
+        $payload = $this->payload($request);
+        $name = trim((string) ($payload['name'] ?? ''));
+        $nameError = $this->deckNameError($name);
+        if ($nameError !== null) {
+            return $this->fail($nameError);
+        }
+
+        $folder = array_key_exists('folderId', $payload)
+            ? $this->folderFromPayload($payload, $user, $entityManager)
+            : $source->folder();
+        if ($folder === false) {
+            return $this->fail('Folder not found.', 404);
+        }
+
+        $visibility = $payload['visibility'] ?? $source->visibility();
+        if (!is_string($visibility) || !in_array($visibility, [Deck::VISIBILITY_PRIVATE, Deck::VISIBILITY_PUBLIC], true)) {
+            return $this->fail('Deck visibility is invalid.');
+        }
+
+        $backgroundName = trim((string) ($payload['backgroundName'] ?? $source->backgroundName()));
+        if (!DeckVisualCatalog::isSupportedBackgroundName($backgroundName)) {
+            return $this->fail('Deck background is invalid.');
+        }
+
+        $sleevesName = trim((string) ($payload['sleevesName'] ?? $source->sleevesName()));
+        if (!DeckVisualCatalog::isSupportedSleevesName($sleevesName)) {
+            return $this->fail('Deck sleeves are invalid.');
+        }
+
+        try {
+            $copy = $duplicator->duplicate($source, $name, $folder, $visibility, $backgroundName, $sleevesName);
+        } catch (DeckNameAlreadyExists $error) {
+            return $this->fail($error->getMessage(), 409, ['code' => 'deck.name_taken']);
+        }
+
+        return $this->json([
+            'deck' => $this->localizeDeckPayload($copy->toArray(true), $user, $localization),
+        ], 201);
     }
 
     #[Route('/decks/quick-build', methods: ['POST'])]
@@ -1384,6 +1441,16 @@ class DecksController extends ApiController
      */
     private function localizeSectionsPayload(array $sections, User $user, CardLocalizationService $localization): array
     {
+        $language = LanguageCatalog::normalize($user->cardLanguage()) ?? LanguageCatalog::DEFAULT_LANGUAGE;
+        if ($language !== LanguageCatalog::DEFAULT_LANGUAGE && is_array($sections['tokens'] ?? null)) {
+            $tokenSources = $this->localizeTokenSources(
+                ['data' => $sections['tokens'], 'unresolved' => []],
+                $language,
+                $localization,
+            );
+            $sections['tokens'] = $tokenSources['data'];
+        }
+
         $payloads = [];
         $locations = [];
         foreach ([DeckCard::SECTION_COMMANDER, DeckCard::SECTION_MAIN, DeckCard::SECTION_SIDEBOARD, DeckCard::SECTION_MAYBEBOARD, 'tokens'] as $section) {
@@ -1417,10 +1484,43 @@ class DecksController extends ApiController
      */
     private function localizeTokensPayload(array $payload, User $user, CardLocalizationService $localization): array
     {
+        $language = LanguageCatalog::normalize($user->cardLanguage()) ?? LanguageCatalog::DEFAULT_LANGUAGE;
+        if ($language !== LanguageCatalog::DEFAULT_LANGUAGE) {
+            $payload = $this->localizeTokenSources($payload, $language, $localization);
+        }
+
         return [
             'data' => $this->localizeTokensData($payload['data'] ?? [], $user, $localization),
             'unresolved' => $payload['unresolved'] ?? [],
         ];
+    }
+
+    /**
+     * @param array{data:list<array<string,mixed>>,unresolved:list<array<string,mixed>>} $payload
+     * @return array{data:list<array<string,mixed>>,unresolved:list<array<string,mixed>>}
+     */
+    private function localizeTokenSources(array $payload, string $language, CardLocalizationService $localization): array
+    {
+        $sourceIds = [];
+        foreach (['data', 'unresolved'] as $section) {
+            foreach ($payload[$section] as $entry) {
+                $id = $entry['sourceCard']['scryfallId'] ?? null;
+                if (is_string($id) && $id !== '') {
+                    $sourceIds[$id] = true;
+                }
+            }
+        }
+        $names = $localization->displayNamesForScryfallIds(array_keys($sourceIds), $language);
+        foreach (['data', 'unresolved'] as $section) {
+            foreach ($payload[$section] as $index => $entry) {
+                $id = $entry['sourceCard']['scryfallId'] ?? null;
+                if (is_string($id) && isset($names[$id])) {
+                    $payload[$section][$index]['sourceCard']['name'] = $names[$id];
+                }
+            }
+        }
+
+        return $payload;
     }
 
     /**

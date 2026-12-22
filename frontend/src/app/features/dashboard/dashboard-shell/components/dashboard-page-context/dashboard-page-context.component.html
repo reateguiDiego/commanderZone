@@ -1,35 +1,34 @@
 @if (header(); as headerState) {
-  <div class="page-header-context" [attr.data-page-context]="headerState.context ?? null">
-    <div class="page-header-title" [class.has-title-actions]="headerState.titleActions?.length">
-      @if (headerState.context === 'deck-editor' && (backAction() || visibleActions().length)) {
-        <div class="page-header-navigation-row">
+  <div
+    class="page-header-context"
+    [attr.data-page-context]="headerState.context ?? null"
+    [class.has-commander-art]="(headerState.context === 'deck-editor' || headerState.context === 'community-deck-detail') && !!headerState.commanderArt?.primaryBackground"
+  >
+    @if (headerState.context === 'deck-editor' || headerState.context === 'community-deck-detail') {
+      <ng-container [ngTemplateOutlet]="commanderArtwork" />
+    }
+    <div
+      class="page-header-title"
+      [class.has-title-actions]="headerState.titleActions?.length"
+    >
+      @if ((headerState.context === 'deck-editor' || headerState.context === 'community-deck-detail') && (backAction() || visibleActions().length || headerState.deckMetrics)) {
+        <div class="page-header-navigation-row" [class.has-metrics]="!!headerState.deckMetrics">
           @if (backAction(); as backActionValue) {
             <app-back-button class="page-header-title-back-button" [disabled]="backActionValue.disabled ?? false" (pressed)="backActionValue.execute()" />
           }
+          @if (headerState.deckMetrics) {
+            <div class="page-header-mobile-metrics">
+              <ng-container [ngTemplateOutlet]="deckMetricsTemplate" />
+            </div>
+          }
           <div class="page-header-detail-row" [class.has-actions]="visibleActions().length">
-            @if (headerState.deckMetrics; as metrics) {
-              <div class="deck-card-metrics owner-metrics page-header-owner-metrics">
-                <app-tooltip [text]="'community.deckCard.likes' | runtimeTranslate: { count: metrics.likes }" [stretch]="true">
-                  <span class="deck-card-metric deck-card-metric-likes" [attr.aria-label]="'community.deckCard.likes' | runtimeTranslate: { count: metrics.likes }">
-                    <lucide-icon name="heart" size="14" aria-hidden="true" />
-                    <span>{{ metrics.likes }}</span>
-                  </span>
-                </app-tooltip>
-                <app-tooltip [text]="'community.deckCard.copies' | runtimeTranslate: { count: metrics.copies }" [stretch]="true">
-                  <span class="deck-card-metric deck-card-metric-copies" [attr.aria-label]="'community.deckCard.copies' | runtimeTranslate: { count: metrics.copies }">
-                    <lucide-icon name="copy" size="14" aria-hidden="true" />
-                    <span>{{ metrics.copies }}</span>
-                  </span>
-                </app-tooltip>
-              </div>
-            }
             @if (visibleActions().length) {
               <div class="page-header-actions-stack">
                 <div class="page-header-actions">
                   @for (action of visibleActions(); track action.id) {
                     <div class="page-header-action-item">
                       <app-tooltip
-                        [text]="action.tooltip ? (action.tooltip | runtimeTranslate) : null"
+                        [text]="action.tooltip && !(action.iconOnlyOnMobile && isMobileHeader()) ? (action.tooltip | runtimeTranslate) : null"
                         [placement]="action.tooltipPlacement ?? 'top'"
                         [align]="action.tooltipAlign ?? 'center'"
                       >
@@ -40,11 +39,11 @@
                           czButtonSize="sm"
                           class="compact"
                           type="button"
-                          [class.icon-only]="action.iconOnly"
+                          [class.icon-only]="action.iconOnly || (action.iconOnlyOnMobile && isMobileHeader())"
                           [class.primary-button]="action.variant === 'primary'"
                           [class.secondary-button]="action.variant === 'secondary'"
                           [attr.data-action-id]="action.id"
-                          [attr.aria-label]="action.iconOnly ? (action.label | runtimeTranslate) : null"
+                          [attr.aria-label]="action.iconOnly || (action.iconOnlyOnMobile && isMobileHeader()) ? (action.label | runtimeTranslate) : null"
                           [attr.aria-pressed]="action.id === 'like-deck' ? action.variant === 'primary' : null"
                           [disabled]="action.disabled"
                           (click)="action.execute()"
@@ -52,7 +51,7 @@
                           @if (action.icon) {
                             <lucide-icon [name]="action.icon" size="16" />
                           }
-                          <span [class.sr-only]="action.iconOnly">{{ action.label | runtimeTranslate }}</span>
+                          <span [class.sr-only]="action.iconOnly || (action.iconOnlyOnMobile && isMobileHeader())">{{ action.label | runtimeTranslate }}</span>
                         </button>
                       </app-tooltip>
                       @if (action.counter !== undefined) {
@@ -83,179 +82,165 @@
           </div>
         </div>
       }
-      @if (headerState.titleActions?.length) {
-        <div class="page-header-title-actions">
-          @for (action of headerState.titleActions; track action.id) {
-            <app-tooltip
-              [text]="action.tooltip ? (action.tooltip | runtimeTranslate) : null"
-              [placement]="action.tooltipPlacement ?? 'top'"
-              [align]="action.tooltipAlign ?? 'center'"
-            >
-              <button
-                [czButton]="action.variant === 'primary' ? 'primary' : 'secondary'"
-                [czButtonTone]="action.tone ?? 'default'"
-                czButtonSize="sm"
-                class="compact icon-only"
-                type="button"
-                [class.primary-button]="action.variant === 'primary'"
-                [class.secondary-button]="action.variant === 'secondary'"
-                [attr.data-action-id]="action.id"
-                [attr.aria-label]="action.label | runtimeTranslate"
-                [disabled]="action.disabled"
-                (click)="action.execute()"
+      <div class="page-header-content" [class.has-deck-art]="(headerState.context === 'deck-editor' || headerState.context === 'community-deck-detail') && !!headerState.commanderArt?.primaryBackground">
+        @if (headerState.titleActions?.length) {
+          <div class="page-header-title-actions">
+            @for (action of headerState.titleActions; track action.id) {
+              <app-tooltip
+                [text]="action.tooltip ? (action.tooltip | runtimeTranslate) : null"
+                [placement]="action.tooltipPlacement ?? 'top'"
+                [align]="action.tooltipAlign ?? 'center'"
               >
-                @if (action.icon) {
-                  <lucide-icon [name]="action.icon" size="16" />
-                }
-                <span class="sr-only">{{ action.label | runtimeTranslate }}</span>
-              </button>
-            </app-tooltip>
-          }
-        </div>
-      }
-      @if (headerState.eyebrow) {
-        <span class="eyebrow">{{ headerState.eyebrow | runtimeTranslate }}</span>
-      }
-      @if (headerState.context !== 'deck-editor') {
-        @if (backAction(); as backActionValue) {
-          <app-back-button class="page-header-title-back-button" [disabled]="backActionValue.disabled ?? false" (pressed)="backActionValue.execute()" />
-        }
-      }
-      <div class="page-header-title-line">
-        <div class="page-header-title-main">
-          <h1 czTextFit czTextFitMinScale="0.72">{{ headerState.title | runtimeTranslate }}</h1>
-          @if (headerState.context !== 'deck-editor') {
-            @if (headerState.bracket; as bracket) {
-              <app-bracket-pill class="page-header-bracket-pill" [bracket]="bracket" />
+                <button
+                  [czButton]="action.variant === 'primary' ? 'primary' : 'secondary'"
+                  [czButtonTone]="action.tone ?? 'default'"
+                  czButtonSize="sm"
+                  class="compact icon-only"
+                  type="button"
+                  [class.primary-button]="action.variant === 'primary'"
+                  [class.secondary-button]="action.variant === 'secondary'"
+                  [attr.data-action-id]="action.id"
+                  [attr.aria-label]="action.label | runtimeTranslate"
+                  [attr.aria-expanded]="action.expanded ?? null"
+                  [disabled]="action.disabled"
+                  (click)="action.execute()"
+                >
+                  @if (action.icon) {
+                    <lucide-icon [name]="action.icon" size="16" />
+                  }
+                  <span class="sr-only">{{ action.label | runtimeTranslate }}</span>
+                </button>
+              </app-tooltip>
             }
-          }
-          @if (headerState.titleWarning; as warning) {
-            <app-tooltip [text]="warning.tooltip | runtimeTranslate">
-              <span
-                class="page-title-warning"
-                [class.tone-danger]="warning.tone === 'danger'"
-                [attr.aria-label]="warning.label | runtimeTranslate"
-              >
-                <lucide-icon [name]="warning.icon" size="20" />
-              </span>
-            </app-tooltip>
-          }
-        </div>
-      </div>
-      @if (headerState.context === 'community-deck-detail' && headerState.sharedBy; as sharedBy) {
-        <div class="page-header-title-meta page-header-shared-by-mobile" [class.is-own-deck]="headerState.sharedByOwnDeck">
-          <span class="page-header-title-meta-label">{{ headerState.sharedByLabel || ('community.detail.readonly.historyOwner' | runtimeTranslate) }}</span>
-          @if (!headerState.sharedByOwnDeck) {
-            <app-player-info
-              class="page-header-title-player-info"
-              [displayName]="sharedBy.displayName"
-              [avatar]="sharedBy.avatar ?? null"
-              [nameStyle]="sharedBy.nameStyle ?? null"
-              [profileUserId]="sharedBy.id ?? null"
-              [profileUsername]="sharedBy.username ?? null"
-              [profileCanonicalPath]="sharedBy.canonicalPath ?? null"
-              size="sm"
-              [interactive]="!!(sharedBy.username || sharedBy.canonicalPath)"
-            />
-          }
-        </div>
-      }
-      @if (headerState.context === 'deck-editor') {
-        @if (headerState.heroRule) {
-          <app-hero-rule class="page-header-title-hero" />
+          </div>
         }
-      }
-      @if (headerState.description) {
-        <p class="page-header-description">{{ headerState.description | runtimeTranslate }}</p>
-      }
-      @if (headerState.heroRule && headerState.context !== 'deck-editor') {
-        <app-hero-rule />
-      }
+        @if (headerState.eyebrow) {
+          <span class="eyebrow">{{ headerState.eyebrow | runtimeTranslate }}</span>
+        }
+        @if (headerState.context !== 'deck-editor' && headerState.context !== 'community-deck-detail') {
+          @if (backAction(); as backActionValue) {
+            <app-back-button class="page-header-title-back-button" [disabled]="backActionValue.disabled ?? false" (pressed)="backActionValue.execute()" />
+          }
+        }
+        <div
+          class="page-header-title-line"
+          [class.has-inline-meta]="(headerState.context === 'deck-editor' || headerState.context === 'community-deck-detail') && !!headerState.bracket"
+        >
+          @if (headerState.context === 'deck-editor' || headerState.context === 'community-deck-detail') {
+            <ng-container [ngTemplateOutlet]="commanderArtwork" />
+          }
+          <div class="page-header-title-main">
+            <h1 czTextFit czTextFitMinScale="0.72">
+              @if (headerState.context === 'deck-editor' && headerState.deckMetadataActions; as metadataActions) {
+                <app-deck-header-name-editor
+                  [name]="headerState.title | runtimeTranslate"
+                  [initialTooltipPreview]="true"
+                  [ariaLabel]="'deckBuilder.deckList.editDeck' | runtimeTranslate"
+                  tooltipKey="deckBuilder.deckEditor.clickToChangeTooltip"
+                  [saving]="headerState.deckMetadataUpdating ?? false"
+                  (saveName)="metadataActions.updateName($event)"
+                />
+              } @else {
+                {{ headerState.title | runtimeTranslate }}
+              }
+            </h1>
+            @if (headerState.context !== 'deck-editor' && headerState.context !== 'community-deck-detail') {
+              @if (headerState.bracket; as bracket) {
+                <app-bracket-pill class="page-header-bracket-pill" [bracket]="bracket" />
+              }
+            }
+            @if (headerState.titleWarning; as warning) {
+              <app-tooltip [text]="warning.tooltip | runtimeTranslate">
+                <span
+                  class="page-title-warning"
+                  [class.tone-danger]="warning.tone === 'danger'"
+                  [attr.aria-label]="warning.label | runtimeTranslate"
+                >
+                  <lucide-icon [name]="warning.icon" size="20" aria-hidden="true" />
+                </span>
+              </app-tooltip>
+            }
+          </div>
+          @if ((headerState.context === 'deck-editor' || headerState.context === 'community-deck-detail') && headerState.bracket; as bracket) {
+            <app-bracket-pill class="page-header-bracket-pill" [bracket]="bracket" [compactOnMobile]="true" />
+          }
+        </div>
+        @if ((headerState.context === 'deck-editor' || headerState.context === 'community-deck-detail') && (headerState.commanderNames?.length || headerState.deckMetrics || (headerState.context === 'deck-editor' && headerState.deckVisibility))) {
+          <div class="page-header-title-main page-header-commander-meta">
+            @if (headerState.commanderNames?.length) {
+              <div class="eyebrow page-header-commander-names">
+                @for (commanderName of headerState.commanderNames; track $index; let first = $first) {
+                  @if (!first) {
+                    <span aria-hidden="true"> - </span>
+                  }
+                  <span>{{ commanderName }}</span>
+                }
+              </div>
+            }
+            @if (headerState.context === 'deck-editor' && headerState.deckVisibility; as visibility) {
+              @if (headerState.deckMetadataActions; as metadataActions) {
+                <app-deck-header-edit-control
+                  [ariaLabel]="'shared.text.visibility' | runtimeTranslate"
+                  [disabled]="headerState.deckMetadataUpdating ?? false"
+                  (activate)="metadataActions.toggleVisibility()"
+                >
+                  <app-deck-visibility-pill
+                    [visibility]="visibility"
+                    [initialTooltipPreview]="true"
+                    tooltipKey="deckBuilder.deckEditor.clickToChangeTooltip"
+                  />
+                </app-deck-header-edit-control>
+              } @else {
+                <app-deck-visibility-pill
+                  [visibility]="visibility"
+                  tooltipKey="deckBuilder.deckEditor.clickToChangeTooltip"
+                />
+              }
+            }
+            @if (headerState.deckMetrics) {
+              <ng-container [ngTemplateOutlet]="deckMetricsTemplate" />
+            }
+          </div>
+        }
+        @if (headerState.context === 'community-deck-detail' && headerState.sharedBy; as sharedBy) {
+          <div class="page-header-title-meta page-header-shared-by" [class.is-own-deck]="headerState.sharedByOwnDeck">
+            <span class="page-header-title-meta-label">{{ headerState.sharedByLabel || ('community.detail.readonly.historyOwner' | runtimeTranslate) }}</span>
+            @if (!headerState.sharedByOwnDeck) {
+              <app-player-info
+                class="page-header-title-player-info"
+                [displayName]="sharedBy.displayName"
+                [avatar]="sharedBy.avatar ?? null"
+                [nameStyle]="sharedBy.nameStyle ?? null"
+                [profileUserId]="sharedBy.id ?? null"
+                [profileUsername]="sharedBy.username ?? null"
+                [profileCanonicalPath]="sharedBy.canonicalPath ?? null"
+                size="sm"
+                [interactive]="!!(sharedBy.username || sharedBy.canonicalPath)"
+              />
+            }
+          </div>
+        }
+        @if (headerState.context === 'deck-editor' || headerState.context === 'community-deck-detail') {
+          @if (headerState.heroRule) {
+            <app-hero-rule class="page-header-title-hero" />
+          }
+        }
+        @if (headerState.description) {
+          <p class="page-header-description">{{ headerState.description | runtimeTranslate }}</p>
+        }
+        @if (headerState.heroRule && headerState.context !== 'deck-editor' && headerState.context !== 'community-deck-detail') {
+          <app-hero-rule />
+        }
+      </div>
     </div>
 
-    @if (headerState.context !== 'deck-editor') {
+    @if (headerState.context !== 'deck-editor' && headerState.context !== 'community-deck-detail') {
       <div
         class="page-header-detail-row"
         [class.has-stats]="headerState.context !== 'community-deck-detail' && headerState.stats?.length"
         [class.has-actions]="visibleActions().length"
       >
-        @if (headerState.context === 'community-deck-detail') {
-          @if (visibleActions().length) {
-            <div class="page-header-actions-stack">
-              <div class="page-header-actions">
-                @for (action of visibleActions(); track action.id) {
-                  <div class="page-header-action-item">
-                    <app-tooltip
-                      [text]="action.tooltip ? (action.tooltip | runtimeTranslate) : null"
-                      [placement]="action.tooltipPlacement ?? 'top'"
-                      [align]="action.tooltipAlign ?? 'center'"
-                    >
-                      <button
-                        [czButton]="action.variant === 'primary' ? 'primary' : 'secondary'"
-                        [czButtonTone]="action.tone ?? 'default'"
-                        [czButtonActive]="action.id === 'like-deck' && action.variant === 'primary'"
-                        czButtonSize="sm"
-                        class="compact"
-                        type="button"
-                        [class.icon-only]="action.iconOnly"
-                        [class.primary-button]="action.variant === 'primary'"
-                        [class.secondary-button]="action.variant === 'secondary'"
-                        [attr.data-action-id]="action.id"
-                        [attr.aria-label]="action.iconOnly ? (action.label | runtimeTranslate) : null"
-                        [attr.aria-pressed]="action.id === 'like-deck' ? action.variant === 'primary' : null"
-                        [disabled]="action.disabled"
-                        (click)="action.execute()"
-                      >
-                        @if (action.icon) {
-                          <lucide-icon [name]="action.icon" size="16" />
-                        }
-                        <span [class.sr-only]="action.iconOnly">{{ action.label | runtimeTranslate }}</span>
-                      </button>
-                    </app-tooltip>
-                    @if (action.counter !== undefined) {
-                      <span
-                        class="page-header-action-counter"
-                        [class.tone-danger]="action.tone === 'danger'"
-                        [class.tone-success]="action.tone === 'success'"
-                        [class.tone-warning]="action.tone === 'warning'"
-                        [attr.data-counter-value]="action.counter"
-                      >
-                        @if (action.counterLabel) {
-                          {{ action.counterLabel | runtimeTranslate: { count: action.counter } }}
-                        } @else {
-                          {{ action.counter }}
-                        }
-                      </span>
-                    }
-                  </div>
-                }
-              </div>
-              @if (headerState.actionFeedback; as feedback) {
-                <span class="page-header-action-feedback" [class.tone-success]="feedback.tone === 'success'">
-                  {{ feedback.message | runtimeTranslate }}
-                </span>
-              }
-              @if (headerState.sharedBy; as sharedBy) {
-                <div class="page-header-title-meta page-header-shared-by" [class.is-own-deck]="headerState.sharedByOwnDeck">
-                  <span class="page-header-title-meta-label">{{ headerState.sharedByLabel || ('community.detail.readonly.historyOwner' | runtimeTranslate) }}</span>
-                  @if (!headerState.sharedByOwnDeck) {
-                    <app-player-info
-                      class="page-header-title-player-info"
-                      [displayName]="sharedBy.displayName"
-                      [avatar]="sharedBy.avatar ?? null"
-                      [nameStyle]="sharedBy.nameStyle ?? null"
-                      [profileUserId]="sharedBy.id ?? null"
-                      [profileUsername]="sharedBy.username ?? null"
-                      [profileCanonicalPath]="sharedBy.canonicalPath ?? null"
-                      size="sm"
-                      [interactive]="!!(sharedBy.username || sharedBy.canonicalPath)"
-                    />
-                  }
-                </div>
-              }
-            </div>
-          }
-        } @else if (headerState.stats?.length) {
+        @if (headerState.stats?.length) {
           <div class="page-header-stats" [attr.aria-label]="'navigation.dashboard.dashboardHeaderContext.pageSummary' | runtimeTranslate">
             @for (stat of headerState.stats; track stat.id) {
               <div
@@ -275,7 +260,7 @@
           </div>
         }
 
-        @if (headerState.context !== 'community-deck-detail' && visibleActions().length) {
+        @if (visibleActions().length) {
           <div class="page-header-actions-stack">
             <div class="page-header-actions">
               @for (action of visibleActions(); track action.id) {
@@ -335,4 +320,40 @@
       </div>
     }
   </div>
+  <ng-template #commanderArtwork>
+    @if (headerState.commanderArt; as commanderArt) {
+      @if (commanderArt.primaryBackground) {
+        <div
+          class="page-header-commander-art"
+          [class.is-pair]="!!commanderArt.secondaryBackground"
+          [style.--page-header-commander-art]="commanderArt.primaryBackground"
+          [style.--page-header-secondary-commander-art]="commanderArt.secondaryBackground"
+          aria-hidden="true"
+        >
+          @if (commanderArt.secondaryBackground) {
+            <div class="page-header-commander-art-pane page-header-commander-art-pane-primary"></div>
+            <div class="page-header-commander-art-pane page-header-commander-art-pane-secondary"></div>
+          }
+        </div>
+      }
+    }
+  </ng-template>
+  <ng-template #deckMetricsTemplate>
+    @if (headerState.deckMetrics; as metrics) {
+      <div class="deck-card-metrics owner-metrics page-header-owner-metrics">
+        <app-tooltip [text]="'community.deckCard.likes' | runtimeTranslate: { count: metrics.likes }" [stretch]="true">
+          <span class="deck-card-metric deck-card-metric-likes" [attr.aria-label]="'community.deckCard.likes' | runtimeTranslate: { count: metrics.likes }">
+            <lucide-icon name="heart" size="14" strokeWidth="2.5" aria-hidden="true" />
+            <span>{{ metrics.likes }}</span>
+          </span>
+        </app-tooltip>
+        <app-tooltip [text]="'community.deckCard.copies' | runtimeTranslate: { count: metrics.copies }" [stretch]="true">
+          <span class="deck-card-metric deck-card-metric-copies" [attr.aria-label]="'community.deckCard.copies' | runtimeTranslate: { count: metrics.copies }">
+            <lucide-icon name="copy" size="14" strokeWidth="2.5" aria-hidden="true" />
+            <span>{{ metrics.copies }}</span>
+          </span>
+        </app-tooltip>
+      </div>
+    }
+  </ng-template>
 }

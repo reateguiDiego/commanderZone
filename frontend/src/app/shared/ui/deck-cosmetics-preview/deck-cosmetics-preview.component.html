@@ -1,0 +1,56 @@
+@if (showTitle()) {
+  <h3 class="cosmetics-title">{{ 'deckBuilder.deckList.cosmetics.sectionTitle' | runtimeTranslate }}</h3>
+}
+
+<div class="cosmetics-previews" role="group" [attr.aria-label]="'common.ui.deckVisualPreviews' | runtimeTranslate">
+  @for (preview of previews(); track preview.kind) {
+    @if (interactive()) {
+      <button
+        class="cosmetics-preview create-cosmetics-preview"
+        type="button"
+        [disabled]="disabled()"
+        [attr.aria-label]="preview.editLabel | runtimeTranslate"
+        (click)="selectionRequested.emit(preview.kind)"
+      >
+        <span class="cosmetics-art" [class.cosmetics-art--sleeve]="preview.kind === 'sleeve'">
+          <img
+            class="cosmetics-art-image create-cosmetics-preview-image"
+            [class.create-cosmetics-preview-image--playmat]="preview.kind === 'playmat'"
+            [class.create-cosmetics-preview-image--sleeve]="preview.kind === 'sleeve'"
+            [src]="preview.path"
+            alt=""
+            loading="lazy"
+            decoding="async"
+          />
+          @if (preview.premium) {
+            <small class="cosmetics-premium">{{ 'shared.text.premium' | runtimeTranslate }}</small>
+          }
+        </span>
+        <span class="cosmetics-details">
+          <span class="cosmetics-label">{{ preview.label | runtimeTranslate }}</span>
+          <span class="cosmetics-edit" aria-hidden="true"><lucide-icon name="pencil" size="15" /></span>
+        </span>
+      </button>
+    } @else {
+      <div class="cosmetics-preview">
+        <span class="cosmetics-art" [class.cosmetics-art--sleeve]="preview.kind === 'sleeve'">
+          <img
+            class="cosmetics-art-image create-cosmetics-preview-image"
+            [class.create-cosmetics-preview-image--playmat]="preview.kind === 'playmat'"
+            [class.create-cosmetics-preview-image--sleeve]="preview.kind === 'sleeve'"
+            [src]="preview.path"
+            alt=""
+            loading="lazy"
+            decoding="async"
+          />
+          @if (preview.premium) {
+            <small class="cosmetics-premium">{{ 'shared.text.premium' | runtimeTranslate }}</small>
+          }
+        </span>
+        <span class="cosmetics-details">
+          <span class="cosmetics-label">{{ preview.label | runtimeTranslate }}</span>
+        </span>
+      </div>
+    }
+  }
+</div>

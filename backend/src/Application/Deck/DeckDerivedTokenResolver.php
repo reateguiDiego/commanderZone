@@ -116,6 +116,20 @@ final readonly class DeckDerivedTokenResolver
                 ];
             }
 
+            if ($compactTokenPayload) {
+                foreach ($resolvedCandidates as $candidate) {
+                    $candidate['token'] = $this->editorTokenPayload($candidate['token']);
+                    $data[] = $candidate;
+                }
+                foreach ($unresolvedCandidates as $candidate) {
+                    $unresolved[] = $candidate;
+                }
+                if ($resolvedCandidates !== [] || $unresolvedCandidates !== []) {
+                    $emittedSourceCards[$sourceScryfallId] = true;
+                }
+                continue;
+            }
+
             if ($resolvedCandidates !== []) {
                 $selected = $resolvedCandidates[random_int(0, count($resolvedCandidates) - 1)];
                 $selected['token'] = $compactTokenPayload
@@ -181,11 +195,15 @@ final readonly class DeckDerivedTokenResolver
 
     public function tokenDataVersion(Deck $deck): string
     {
-        $rows = $this->entityManager->getConnection()->executeQuery(
-            <<<'SQL'
+        $connection = $this->entityManager->getConnection();
+        $hasLocaleRevision = $connection->fetchOne("SELECT to_regclass('public.card_locale_revision')::text") !== null;
+        $localeRevision = $hasLocaleRevision ? '(SELECT revision FROM card_locale_revision WHERE id = 1)' : 'NULL';
+        $rows = $connection->executeQuery(
+            sprintf(<<<'SQL'
 SELECT
     source.scryfall_id AS source_scryfall_id,
     source.updated_at AS source_updated_at,
+    %s AS locale_revision,
     relation.token_scryfall_id,
     relation.updated_at AS relation_updated_at,
     token.updated_at AS token_updated_at
@@ -197,7 +215,7 @@ LEFT JOIN card_token_relation relation
 LEFT JOIN card token ON token.scryfall_id = relation.token_scryfall_id
 WHERE deck_card.deck_id = :deckId
 ORDER BY source.scryfall_id ASC, relation.token_scryfall_id ASC
-SQL,
+SQL, $localeRevision),
             ['deckId' => $deck->id()],
         )->fetchAllAssociative();
 

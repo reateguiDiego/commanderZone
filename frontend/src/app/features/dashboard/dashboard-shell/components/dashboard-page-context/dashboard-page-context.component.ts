@@ -1,5 +1,6 @@
 import { RuntimeTranslatePipe } from '../../../../../core/localization/runtime-translate.pipe';
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { LucideAngularModule } from 'lucide-angular';
 import { PageHeaderAction, PageHeaderState } from '../../../../../core/ui/page-header.store';
 import { BackButtonComponent } from '../../../../../shared/ui/back-button/back-button.component';
@@ -9,15 +10,29 @@ import { HeroRuleComponent } from '../../../../../shared/ui/hero-rule/hero-rule.
 import { PlayerInfoComponent } from '../../../../../shared/ui/player-info/player-info.component';
 import { TextFitDirective } from '../../../../../shared/ui/text-fit/text-fit.directive';
 import { TooltipComponent } from '../../../../../shared/ui/tooltip/tooltip.component';
+import { DeckVisibilityPillComponent } from '../../../../../shared/components/deck-visibility-pill/deck-visibility-pill.component';
+import { DeckHeaderEditControlComponent } from '../../../../../shared/ui/deck-header-edit-control/deck-header-edit-control.component';
+import { DeckHeaderNameEditorComponent } from '../../../../../shared/ui/deck-header-name-editor/deck-header-name-editor.component';
+import { DeviceProfileService } from '../../../../../shared/services/device-profile.service';
 
 @Component({
   selector: 'app-dashboard-page-context',
-  imports: [RuntimeTranslatePipe, LucideAngularModule, BackButtonComponent, BracketPillComponent, CzButtonDirective, HeroRuleComponent, PlayerInfoComponent, TextFitDirective, TooltipComponent],
+  imports: [NgTemplateOutlet, RuntimeTranslatePipe, LucideAngularModule, BackButtonComponent, BracketPillComponent, CzButtonDirective, HeroRuleComponent, PlayerInfoComponent, TextFitDirective, TooltipComponent, DeckVisibilityPillComponent, DeckHeaderEditControlComponent, DeckHeaderNameEditorComponent],
   templateUrl: './dashboard-page-context.component.html',
-  styleUrl: './dashboard-page-context.component.scss',
+  styleUrls: [
+    './dashboard-page-context.component.scss',
+    './dashboard-page-context.deck-editor-mobile.scss',
+    './dashboard-page-context.deck-art.scss',
+    './dashboard-page-context.cards-mobile.scss',
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DashboardPageContextComponent {
+  private readonly device = inject(DeviceProfileService);
+  readonly isMobileHeader = computed(() => {
+    const width = this.device.profile().width;
+    return width > 0 && width <= 720;
+  });
   readonly header = input<PageHeaderState | null>(null);
   readonly backAction = computed<PageHeaderAction | null>(() => (
     this.header()?.actions?.find((action) => action.isBack) ?? null

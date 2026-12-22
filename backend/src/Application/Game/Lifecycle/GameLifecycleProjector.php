@@ -27,6 +27,14 @@ final class GameLifecycleProjector
         if ($cursor['eventId'] === $handoff->eventId) {
             return self::DUPLICATE;
         }
+        $reconciledAt = $game->reconciledAllDisconnectedAt();
+        if (
+            $reconciledAt !== null
+            && in_array($handoff->type, [GameLifecycleHandoff::ALL_PLAYERS_DISCONNECTED, GameLifecycleHandoff::ALL_DISCONNECTED_CANCELLED], true)
+            && $handoff->occurredAt <= $reconciledAt
+        ) {
+            return self::STALE;
+        }
         if ($this->isStale($cursor, $handoff)) {
             return self::STALE;
         }
@@ -76,6 +84,17 @@ final class GameLifecycleProjector
         // game in the active control plane.
         if ($handoff->version !== $cursor['version']) {
             return $handoff->version < $cursor['version'];
+        }
+        if (in_array($handoff->type, [GameLifecycleHandoff::ALL_PLAYERS_DISCONNECTED, GameLifecycleHandoff::ALL_DISCONNECTED_CANCELLED], true)) {
+            if ($cursor['occurredAt'] instanceof \DateTimeImmutable && $handoff->occurredAt <= $cursor['occurredAt']) {
+                return true;
+            }
+            // The signed admission handoff identifies single-node resets.
+            // Accept a fresh reconnect both before and after the reconciler's
+            // CAS update; distributed ownership still requires its fence.
+            if ($handoff->ownershipMode === 'single-node' && $handoff->type === GameLifecycleHandoff::ALL_DISCONNECTED_CANCELLED) {
+                return false;
+            }
         }
         if ($handoff->fencing !== $cursor['fencing']) {
             return $handoff->fencing < $cursor['fencing'];

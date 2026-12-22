@@ -61,7 +61,7 @@ final class OwnedDeckListApiTest extends ApiTestCase
         self::assertCount(1, $this->jsonResponse()['data']);
         self::assertNull($this->jsonResponse()['nextCursor']);
         self::assertNotContains($this->jsonResponse()['data'][0]['id'], array_column($first['data'], 'id'));
-        foreach (['limit=0', 'limit=101', 'limit=oops', 'cursor=oops', 'cursor=', 'folderId=null&cursor='.$cursor] as $query) {
+        foreach (['limit=0', 'limit=101', 'limit=oops', 'bracket=0', 'bracket=6', 'cursor=oops', 'cursor=', 'folderId=null&cursor='.$cursor] as $query) {
             $this->jsonRequest('GET', '/decks?'.$query, token: $token);
             self::assertResponseStatusCodeSame(400);
         }

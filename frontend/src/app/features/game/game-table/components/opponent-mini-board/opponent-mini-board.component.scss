@@ -137,7 +137,7 @@
   min-width: 0;
   padding: 0.03rem 0 0.08rem 5px;
   color: var(--game-text);
-  font-family: var(--font-display, inherit);
+  font-family: var(--cz-font-family);
   font-size: 0.96rem;
   font-weight: 900;
   letter-spacing: 0.012em;
@@ -269,7 +269,7 @@
     inset 0 -1px 0 rgb(var(--shadow-rgb) / 58%),
     0 0.35rem 0.78rem rgb(var(--shadow-rgb) / 26%);
   color: rgb(var(--game-text-rgb) / 92%);
-  font-family: var(--font-display, inherit);
+  font-family: var(--cz-font-family);
   font-size: 1rem;
   font-weight: 900;
   line-height: 1;
