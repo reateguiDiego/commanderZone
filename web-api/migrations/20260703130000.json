@@ -1,0 +1,8 @@
+{
+  "version": "20260703130000",
+  "description": "Allow system user messages without a sender account.",
+  "transactional": true,
+  "statements": [
+    "ALTER TABLE user_message ALTER sender_id DROP NOT NULL"
+  ]
+}

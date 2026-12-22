@@ -2,7 +2,6 @@
 """Host-side capacity samples for external HTTP monitoring."""
 
 import json
-import math
 import os
 from pathlib import Path
 import subprocess
@@ -17,8 +16,6 @@ LIMITS = {
     'active_games': (15, 20, 25),
     'cpu_percent': (70, 80, 90),
     'memory_percent': (70, 80, 90),
-    'php_queue': (5, 10, 50),
-    'php_processing_p95_ms': (250, 350, 500),
     'runtime_queue_utilization_percent': (70, 85, 95),
 }
 
@@ -46,31 +43,15 @@ def sample(previous):
           AND NOT EXISTS (SELECT 1 FROM room_player rp JOIN game g ON g.room_id=rp.room_id WHERE rp.user_id=u.id AND g.status='active' AND g.all_disconnected_since IS NULL)),
         'active_games', (SELECT count(*) FROM game WHERE status='active' AND all_disconnected_since IS NULL));"""
     counts = json.loads(command('docker', 'exec', '-i', 'commanderzone-database-1', 'sh', '-c', 'psql -X -At -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"', input_text=sql))
-    php = json.loads(command('docker', 'exec', '-i', 'commanderzone-api-1', 'php', input_text=(ROOT / 'scripts/collect-php-metrics.php').read_text()))
-    if php['status'] != 'available' or php['queueDepth'] is None:
-        raise RuntimeError('PHP metrics unavailable')
     runtime = json.load(urllib.request.urlopen('http://127.0.0.1:8091/metrics', timeout=5))
     runtime_queue_utilization = max((100 * actor['actor.queue_depth'] / actor['actor.queue_capacity']
                                      for actor in runtime['actors'] if actor['actor.queue_capacity'] > 0), default=0)
     actor_counts = {actor['gameId']: actor['actor.queue_full_count'] for actor in runtime['actors']}
     previous_counts = previous.get('actors', {})
     queue_full = any(count > previous_counts.get(game, 0) for game, count in actor_counts.items()) if 'actors' in previous else False
-    log_result = subprocess.run(['docker', 'logs', '--since', '60s', 'commanderzone-api-1'],
-                                text=True, capture_output=True, timeout=15, check=True)
-    logs = log_result.stdout + '\n' + log_result.stderr
-    durations = []
-    for line in logs.splitlines():
-        try:
-            record = json.loads(line)
-        except ValueError:
-            continue
-        if record.get('event') == 'http_request_completed' and isinstance(record.get('php_to_response_ms'), (int, float)):
-            durations.append(record['php_to_response_ms'])
-    durations.sort()
     values = {**counts, 'cpu_percent': cpu_percent, 'memory_percent': memory_percent,
               'runtime_queue_utilization_percent': runtime_queue_utilization,
-              'php_queue': php['queueDepth'] + (php.get('workerQueueDepth') or 0),
-              'php_processing_p95_ms': durations[math.ceil(len(durations)*.95)-1] if len(durations) >= 20 else None}
+              }
     return values, {'cpu': cpu, 'actors': actor_counts}, queue_full
 
 

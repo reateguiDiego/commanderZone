@@ -1,0 +1,8 @@
+{
+  "version": "20260602123000",
+  "description": "Add persisted has_rulings metadata to card rows.",
+  "transactional": true,
+  "statements": [
+    "ALTER TABLE card ADD COLUMN IF NOT EXISTS has_rulings BOOLEAN NOT NULL DEFAULT false"
+  ]
+}

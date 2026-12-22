@@ -1,0 +1,9 @@
+{
+  "version": "20260528103000",
+  "description": "Add card localization lookup indexes for websocket runtime queries.",
+  "transactional": true,
+  "statements": [
+    "CREATE INDEX IF NOT EXISTS idx_card_normalized_name_lang ON card (normalized_name, lang)",
+    "CREATE INDEX IF NOT EXISTS idx_card_set_collector_lang ON card (set_code, collector_number, lang)"
+  ]
+}

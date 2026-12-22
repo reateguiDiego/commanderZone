@@ -1,0 +1,17 @@
+{
+  "version": "20260929140000",
+  "description": "Freeze historical display names on moderation reports.",
+  "transactional": true,
+  "statements": [
+    "ALTER TABLE user_report ADD COLUMN reporter_display_name VARCHAR(120) DEFAULT NULL",
+    "ALTER TABLE user_report ADD COLUMN reported_user_display_name VARCHAR(120) DEFAULT NULL",
+    "ALTER TABLE user_report ADD COLUMN resolved_by_display_name VARCHAR(120) DEFAULT NULL",
+    "UPDATE user_report report\r\nSET reporter_display_name = user_row.display_name\r\nFROM app_user user_row\r\nWHERE user_row.id = report.reporter_id",
+    "UPDATE user_report report\r\nSET reported_user_display_name = user_row.display_name\r\nFROM app_user user_row\r\nWHERE user_row.id = report.reported_user_id",
+    "UPDATE user_report report\r\nSET resolved_by_display_name = user_row.display_name\r\nFROM app_user user_row\r\nWHERE user_row.id = report.resolved_by_id",
+    "UPDATE user_report SET reporter_display_name = 'Unknown reporter' WHERE reporter_display_name IS NULL",
+    "UPDATE user_report SET reported_user_display_name = 'Unknown reported user' WHERE reported_user_display_name IS NULL",
+    "ALTER TABLE user_report ALTER COLUMN reporter_display_name SET NOT NULL",
+    "ALTER TABLE user_report ALTER COLUMN reported_user_display_name SET NOT NULL"
+  ]
+}

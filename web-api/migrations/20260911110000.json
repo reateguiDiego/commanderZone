@@ -1,0 +1,8 @@
+{
+  "version": "20260911110000",
+  "description": "Partial room browser index validated by RoomListQueryLoadTest; reuse existing membership and owner indexes.",
+  "transactional": true,
+  "statements": [
+    "CREATE INDEX idx_room_list_waiting ON room (visibility, name COLLATE \"C\", id) WHERE status = 'waiting' AND game_id IS NULL"
+  ]
+}

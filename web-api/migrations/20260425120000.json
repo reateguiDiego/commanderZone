@@ -1,0 +1,9 @@
+{
+  "version": "20260425120000",
+  "description": "Add room visibility for public room listings.",
+  "transactional": true,
+  "statements": [
+    "ALTER TABLE room ADD visibility VARCHAR(20) DEFAULT 'private' NOT NULL",
+    "ALTER TABLE room ALTER visibility DROP DEFAULT"
+  ]
+}

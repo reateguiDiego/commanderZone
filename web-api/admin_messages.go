@@ -166,7 +166,7 @@ func (s service) adminSendMessages(w http.ResponseWriter, r *http.Request, princ
 	fallback := func() {
 		r.Body = io.NopCloser(bytes.NewReader(raw))
 		r.ContentLength = int64(len(raw))
-		s.fallback.ServeHTTP(w, r)
+		s.nativeRouteFailure(w, r)
 	}
 	if sendsEmail && s.registrationMail == nil {
 		fallback()

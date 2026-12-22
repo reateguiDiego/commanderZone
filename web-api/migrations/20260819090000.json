@@ -1,0 +1,9 @@
+{
+  "version": "20260819090000",
+  "description": "Add deterministic keyset index for paged game log history.",
+  "transactional": true,
+  "statements": [
+    "DROP INDEX idx_game_log_game_created_at",
+    "CREATE INDEX idx_game_log_game_created_at_id ON game_log_entry (game_id, created_at, id)"
+  ]
+}

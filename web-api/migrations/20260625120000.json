@@ -1,0 +1,14 @@
+{
+  "version": "20260625120000",
+  "description": "Create localized card search option catalogs.",
+  "transactional": true,
+  "statements": [
+    "ALTER TABLE card_print ADD COLUMN IF NOT EXISTS default_set_name VARCHAR(255) DEFAULT NULL",
+    "ALTER TABLE card_print_locale ADD COLUMN IF NOT EXISTS set_name VARCHAR(255) DEFAULT NULL",
+    "CREATE TABLE IF NOT EXISTS card_search_option (\r\n    kind VARCHAR(24) NOT NULL,\r\n    code VARCHAR(120) NOT NULL,\r\n    lang VARCHAR(8) NOT NULL,\r\n    label VARCHAR(255) NOT NULL,\r\n    card_count INT DEFAULT NULL,\r\n    sort_order INT NOT NULL DEFAULT 0,\r\n    updated_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL,\r\n    PRIMARY KEY (kind, code, lang)\r\n)",
+    "CREATE INDEX IF NOT EXISTS idx_card_search_option_lang_kind_label ON card_search_option (lang, kind, label)",
+    "CREATE INDEX IF NOT EXISTS idx_card_search_option_kind_code ON card_search_option (kind, code)",
+    "CREATE TABLE IF NOT EXISTS card_search_set_option (\r\n    code VARCHAR(16) NOT NULL,\r\n    lang VARCHAR(8) NOT NULL,\r\n    label VARCHAR(255) NOT NULL,\r\n    card_count INT NOT NULL DEFAULT 0,\r\n    updated_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL,\r\n    PRIMARY KEY (code, lang)\r\n)",
+    "CREATE INDEX IF NOT EXISTS idx_card_search_set_option_lang_label ON card_search_set_option (lang, label)"
+  ]
+}

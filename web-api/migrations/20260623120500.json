@@ -1,0 +1,12 @@
+{
+  "version": "20260623120500",
+  "description": "Persist user gameplay preferences.",
+  "transactional": true,
+  "statements": [
+    "ALTER TABLE app_user ADD show_mana_helper_on_startup BOOLEAN DEFAULT false NOT NULL",
+    "ALTER TABLE app_user ADD enable_mana_row BOOLEAN DEFAULT true NOT NULL",
+    "ALTER TABLE app_user ADD enable_stack_mana BOOLEAN DEFAULT false NOT NULL",
+    "ALTER TABLE app_user ADD game_animations BOOLEAN DEFAULT true NOT NULL",
+    "ALTER TABLE app_user ADD chat_notification_sounds BOOLEAN DEFAULT true NOT NULL"
+  ]
+}

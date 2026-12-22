@@ -1,15 +1,7 @@
 import { importProvidersFrom, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import {
-  ChevronDown,
-  ChevronRight,
-  Image,
-  List,
-  LucideAngularModule,
-  RotateCw,
-  TriangleAlert,
-} from 'lucide-angular';
+import { ArrowLeft, Ban, BarChart3, Bell, Biohazard, BookmarkPlus, Bug, Building2, Camera, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Circle, CircleHelp, CircleQuestionMark, CircleUserRound, Copy, Crown, Dices, DoorOpen, EllipsisVertical, Eye, EyeOff, FileDown, FileUp, Flag, FlaskConical, Folder, FolderPlus, Ghost, Gift, Globe, Hammer, Heart, HeartHandshake, History, Image, Info, KeyRound, Layers3, LayoutGrid, Library, Link, Link2Off, List, LoaderCircle, Lock, LogIn, LogOut, LucideAngularModule, MapPin, Maximize2, Menu, MessageCircle, MessageSquare, Minus, MoonStar, MoreVertical, MoveDown, MoveUp, Palette, Pencil, Play, Plus, Radiation, RefreshCcw, Repeat, RotateCcw, RotateCw, Save, ScrollText, Search, SearchX, Send, Settings, ShieldAlert, ShieldCheck, Shuffle, Skull, SlidersHorizontal, Sparkles, Square, Sun, Swords, TabletSmartphone, Tickets, Trash, Trash2, TriangleAlert, Trophy, Unlink2, Upload, UserPlus, UserRoundX, Users, Vote, Zap } from 'lucide-angular';
 import { DeckBracketEstimate } from '../../../../core/models/deck-analysis.model';
 import { Deck } from '../../../../core/models/deck.model';
 import { DeviceProfileService } from '../../../../shared/services/device-profile.service';
@@ -72,7 +64,7 @@ describe('DeckViewerComponent', () => {
       providers: [
         provideRouter([]),
         importProvidersFrom(
-          LucideAngularModule.pick({ ChevronDown, ChevronRight, Image, List, RotateCw, TriangleAlert }),
+          LucideAngularModule.pick({ ArrowLeft, Ban, BarChart3, Bell, Biohazard, BookmarkPlus, Bug, Building2, Camera, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Circle, CircleHelp, CircleQuestionMark, CircleUserRound, Copy, Crown, Dices, DoorOpen, EllipsisVertical, Eye, EyeOff, FileDown, FileUp, Flag, FlaskConical, Folder, FolderPlus, Ghost, Gift, Globe, Hammer, Heart, HeartHandshake, History, Image, Info, KeyRound, Layers3, LayoutGrid, Library, Link, Link2Off, List, LoaderCircle, Lock, LogIn, LogOut, MapPin, Maximize2, Menu, MessageCircle, MessageSquare, Minus, MoonStar, MoreVertical, MoveDown, MoveUp, Palette, Pencil, Play, Plus, Radiation, RefreshCcw, Repeat, RotateCcw, RotateCw, Save, ScrollText, Search, SearchX, Send, Settings, ShieldAlert, ShieldCheck, Shuffle, Skull, SlidersHorizontal, Sparkles, Square, Sun, Swords, TabletSmartphone, Tickets, Trash, Trash2, TriangleAlert, Trophy, Unlink2, Upload, UserPlus, UserRoundX, Users, Vote, Zap }),
         ),
         CommunityDeckViewerStore,
         { provide: DECK_VIEW_STORE, useExisting: CommunityDeckViewerStore },
@@ -81,6 +73,7 @@ describe('DeckViewerComponent', () => {
           provide: DeviceProfileService,
           useValue: {
             isDesktopLayout: signal(true),
+            isMobileLayout: signal(false),
             hasHover: signal(true),
           },
         },
@@ -150,7 +143,7 @@ describe('DeckViewerComponent', () => {
       providers: [
         provideRouter([]),
         importProvidersFrom(
-          LucideAngularModule.pick({ ChevronDown, ChevronRight, Image, List, RotateCw, TriangleAlert }),
+          LucideAngularModule.pick({ ArrowLeft, Ban, BarChart3, Bell, Biohazard, BookmarkPlus, Bug, Building2, Camera, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Circle, CircleHelp, CircleQuestionMark, CircleUserRound, Copy, Crown, Dices, DoorOpen, EllipsisVertical, Eye, EyeOff, FileDown, FileUp, Flag, FlaskConical, Folder, FolderPlus, Ghost, Gift, Globe, Hammer, Heart, HeartHandshake, History, Image, Info, KeyRound, Layers3, LayoutGrid, Library, Link, Link2Off, List, LoaderCircle, Lock, LogIn, LogOut, MapPin, Maximize2, Menu, MessageCircle, MessageSquare, Minus, MoonStar, MoreVertical, MoveDown, MoveUp, Palette, Pencil, Play, Plus, Radiation, RefreshCcw, Repeat, RotateCcw, RotateCw, Save, ScrollText, Search, SearchX, Send, Settings, ShieldAlert, ShieldCheck, Shuffle, Skull, SlidersHorizontal, Sparkles, Square, Sun, Swords, TabletSmartphone, Tickets, Trash, Trash2, TriangleAlert, Trophy, Unlink2, Upload, UserPlus, UserRoundX, Users, Vote, Zap }),
         ),
         CommunityDeckViewerStore,
         { provide: DECK_VIEW_STORE, useExisting: CommunityDeckViewerStore },
@@ -159,6 +152,7 @@ describe('DeckViewerComponent', () => {
           provide: DeviceProfileService,
           useValue: {
             isDesktopLayout: signal(false),
+            isMobileLayout: signal(true),
             hasHover: signal(false),
           },
         },
@@ -183,7 +177,7 @@ describe('DeckViewerComponent', () => {
       providers: [
         provideRouter([]),
         importProvidersFrom(
-          LucideAngularModule.pick({ ChevronDown, ChevronRight, Image, List, RotateCw, TriangleAlert }),
+          LucideAngularModule.pick({ ArrowLeft, Ban, BarChart3, Bell, Biohazard, BookmarkPlus, Bug, Building2, Camera, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Circle, CircleHelp, CircleQuestionMark, CircleUserRound, Copy, Crown, Dices, DoorOpen, EllipsisVertical, Eye, EyeOff, FileDown, FileUp, Flag, FlaskConical, Folder, FolderPlus, Ghost, Gift, Globe, Hammer, Heart, HeartHandshake, History, Image, Info, KeyRound, Layers3, LayoutGrid, Library, Link, Link2Off, List, LoaderCircle, Lock, LogIn, LogOut, MapPin, Maximize2, Menu, MessageCircle, MessageSquare, Minus, MoonStar, MoreVertical, MoveDown, MoveUp, Palette, Pencil, Play, Plus, Radiation, RefreshCcw, Repeat, RotateCcw, RotateCw, Save, ScrollText, Search, SearchX, Send, Settings, ShieldAlert, ShieldCheck, Shuffle, Skull, SlidersHorizontal, Sparkles, Square, Sun, Swords, TabletSmartphone, Tickets, Trash, Trash2, TriangleAlert, Trophy, Unlink2, Upload, UserPlus, UserRoundX, Users, Vote, Zap }),
         ),
         CommunityDeckViewerStore,
         { provide: DECK_VIEW_STORE, useExisting: CommunityDeckViewerStore },
@@ -192,6 +186,7 @@ describe('DeckViewerComponent', () => {
           provide: DeviceProfileService,
           useValue: {
             isDesktopLayout: signal(false),
+            isMobileLayout: signal(true),
             hasHover: signal(false),
           },
         },

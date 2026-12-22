@@ -1,0 +1,8 @@
+{
+  "version": "20260917150000",
+  "description": "Store each user's default battlefield layout preference.",
+  "transactional": true,
+  "statements": [
+    "ALTER TABLE app_user ADD COLUMN IF NOT EXISTS default_battlefield_layout VARCHAR(16) NOT NULL DEFAULT 'square'"
+  ]
+}

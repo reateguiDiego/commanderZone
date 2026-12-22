@@ -1,0 +1,9 @@
+{
+  "version": "20261024190000",
+  "description": "Index folded rules text and faces for canonical and localized card searches.",
+  "transactional": false,
+  "statements": [
+    "CREATE INDEX CONCURRENTLY idx_card_rules_unaccent_trgm ON card USING gin ((LOWER(immutable_unaccent(COALESCE(oracle_text, '') || ' ' || COALESCE(card_faces::text, '')))) gin_trgm_ops)",
+    "CREATE INDEX CONCURRENTLY idx_card_print_locale_rules_unaccent_trgm ON card_print_locale USING gin ((LOWER(immutable_unaccent(COALESCE(oracle_text, '') || ' ' || COALESCE(card_faces::text, '')))) gin_trgm_ops)"
+  ]
+}

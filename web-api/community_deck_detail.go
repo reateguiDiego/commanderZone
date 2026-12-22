@@ -39,7 +39,7 @@ func (s service) communityDeckDetail(ctx context.Context, w http.ResponseWriter,
 		}
 		if !s.analysisForDeck(ctx, w, r, deckString(deck["id"]), lang, len(parts) == 5, true) {
 			// The existing analysis fallback handles contention and retry semantics.
-			s.fallback.ServeHTTP(w, r)
+			s.nativeRouteFailure(w, r)
 		}
 		return
 	}

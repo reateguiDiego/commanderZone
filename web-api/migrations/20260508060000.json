@@ -1,0 +1,12 @@
+{
+  "version": "20260508060000",
+  "description": "Add starting life configuration to Commander rooms.",
+  "transactional": true,
+  "statements": [
+    "ALTER TABLE room ADD COLUMN IF NOT EXISTS starting_life INT DEFAULT 40",
+    "UPDATE room SET starting_life = 40 WHERE starting_life IS NULL",
+    "UPDATE room SET starting_life = 1 WHERE starting_life < 1",
+    "UPDATE room SET starting_life = 999 WHERE starting_life > 999",
+    "ALTER TABLE room ALTER COLUMN starting_life SET NOT NULL"
+  ]
+}

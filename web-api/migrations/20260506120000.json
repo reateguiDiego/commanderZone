@@ -1,0 +1,9 @@
+{
+  "version": "20260506120000",
+  "description": "Store full Scryfall card faces for double-faced and modal double-faced cards.",
+  "transactional": true,
+  "statements": [
+    "ALTER TABLE card ADD COLUMN IF NOT EXISTS card_faces JSON NOT NULL DEFAULT '[]'",
+    "ALTER TABLE card ALTER card_faces DROP DEFAULT"
+  ]
+}

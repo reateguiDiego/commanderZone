@@ -1,0 +1,14 @@
+{
+  "version": "20260610113000",
+  "description": "Add immutable unaccent helper and accent-insensitive trigram indexes for card search.",
+  "transactional": true,
+  "statements": [
+    "CREATE EXTENSION IF NOT EXISTS unaccent",
+    "CREATE OR REPLACE FUNCTION immutable_unaccent(text)\r\nRETURNS text\r\nLANGUAGE sql\r\nIMMUTABLE\r\nPARALLEL SAFE\r\nAS $$\r\n    SELECT unaccent('unaccent', $1)\r\n$$",
+    "CREATE INDEX IF NOT EXISTS idx_card_normalized_name_unaccent_trgm ON card USING GIN ((LOWER(immutable_unaccent(normalized_name))) gin_trgm_ops)",
+    "CREATE INDEX IF NOT EXISTS idx_card_printed_name_unaccent_trgm ON card USING GIN ((LOWER(immutable_unaccent(COALESCE(printed_name, '')))) gin_trgm_ops)",
+    "CREATE INDEX IF NOT EXISTS idx_card_flavor_name_unaccent_trgm ON card USING GIN ((LOWER(immutable_unaccent(COALESCE(flavor_name, '')))) gin_trgm_ops)",
+    "CREATE INDEX IF NOT EXISTS idx_card_print_locale_name_unaccent_trgm ON card_print_locale USING GIN ((LOWER(immutable_unaccent(COALESCE(name, '')))) gin_trgm_ops)",
+    "CREATE INDEX IF NOT EXISTS idx_card_print_locale_printed_name_unaccent_trgm ON card_print_locale USING GIN ((LOWER(immutable_unaccent(COALESCE(printed_name, '')))) gin_trgm_ops)"
+  ]
+}

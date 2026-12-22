@@ -17,7 +17,7 @@ func gameZonePath(r *http.Request) bool {
 func (s service) gameZone(w http.ResponseWriter, r *http.Request) {
 	c, ok := authenticate(r.Header.Get("Authorization"), s.secret, time.Now().Unix())
 	if !ok {
-		s.fallback.ServeHTTP(w, r)
+		rejectAuthentication(w, c, false)
 		return
 	}
 	if c.Impersonated {
@@ -28,7 +28,7 @@ func (s service) gameZone(w http.ResponseWriter, r *http.Request) {
 	defer cancel()
 	eligible, err := s.recordActivity(ctx, r, c.ID)
 	if err != nil || !eligible {
-		s.fallback.ServeHTTP(w, r)
+		s.nativeRouteFailure(w, r)
 		return
 	}
 	p := strings.Split(r.URL.Path, "/")
@@ -43,7 +43,7 @@ func (s service) gameZone(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		s.fallback.ServeHTTP(w, r)
+		s.nativeRouteFailure(w, r)
 		return
 	}
 	zones := analysisMap(analysisPath(snapshot, "players", playerID, "zones"))
@@ -59,7 +59,7 @@ func (s service) gameZone(w http.ResponseWriter, r *http.Request) {
 	}
 	payload, err := s.buildZonePage(ctx, gameID, playerID, zone, c.ID, bracketInt(snapshot["version"]), cards, r)
 	if err != nil || payload == nil {
-		s.fallback.ServeHTTP(w, r)
+		s.nativeRouteFailure(w, r)
 		return
 	}
 	// Recheck access after catalogue reads, before sending private information.

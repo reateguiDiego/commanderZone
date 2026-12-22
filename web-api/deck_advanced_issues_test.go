@@ -8,7 +8,7 @@ import (
 )
 
 func TestAdvancedIssueDetectorPHPParity(t *testing.T) {
-	raw, err := os.ReadFile("../backend/tests/Fixtures/advanced-issue-detector.json")
+	raw, err := os.ReadFile("testdata/advanced-issue-detector.json")
 	if err != nil {
 		t.Fatal(err)
 	}

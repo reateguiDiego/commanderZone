@@ -13,7 +13,6 @@ param(
 $ErrorActionPreference = 'Stop'
 
 $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
-$Backend = Join-Path $Root 'backend'
 $Frontend = Join-Path $Root 'frontend'
 
 function Invoke-Step {
@@ -212,50 +211,46 @@ if (-not $SkipFrontend) {
     }
 }
 
-if (-not $SkipBackend) {
-    Assert-Command composer
-    Assert-Command php
-    Invoke-Step 'Installing backend dependencies' {
-        Set-Location $Backend
-        composer install
-        Set-Location $Root
-    }
-}
-
 if (-not $SkipDocker) {
     Assert-Command docker
-    if ($BuildApi) {
-        Invoke-Step 'Starting Docker stack and rebuilding API image' {
-            Set-Location $Root
-            docker compose up -d --build
-        }
-    } else {
-        Invoke-Step 'Starting database and Mercure services' {
-            Set-Location $Root
-            docker compose up -d database mercure
+    Invoke-Step 'Starting local Go stack' {
+        Set-Location $Root
+        $composeArgs = @('compose','-f','docker-compose.web-api-local.yml')
+        if ($SkipBackend -or $SkipMigrations) {
+            Invoke-CommandOrThrow -ErrorMessage 'Starting local dependencies failed' -Command {
+                docker @composeArgs up -d database mercure mailpit
+            }
+        } else {
+            Invoke-CommandOrThrow -ErrorMessage 'Starting local Go stack failed' -Command {
+                if ($BuildApi) { docker @composeArgs up -d --build }
+                else { docker @composeArgs up -d }
+            }
         }
     }
 }
 
 if (-not $SkipBackend -and -not $SkipMigrations) {
-    Invoke-Step 'Running Doctrine migrations' {
-        Set-Location $Backend
-        php bin/console doctrine:migrations:migrate --no-interaction
-        php bin/console doctrine:migrations:up-to-date
+    Assert-Command docker
+    Invoke-Step 'Checking Go database migrations' {
         Set-Location $Root
+        Invoke-CommandOrThrow -ErrorMessage 'Database migration failed' -Command {
+            docker compose -f docker-compose.web-api-local.yml run --rm database-migrate
+        }
+        Invoke-CommandOrThrow -ErrorMessage 'Database migration check failed' -Command {
+            docker compose -f docker-compose.web-api-local.yml run --rm database-migrate database-migrate --check
+        }
     }
 }
 
 if (-not $SkipBackend -and -not $SkipChecks) {
-    Invoke-Step 'Validating backend' {
-        Set-Location $Backend
-        php bin/console lint:container
-        php bin/console doctrine:schema:validate
-        php bin/console lint:yaml config ..\docs\openapi.yaml
-        php bin/console doctrine:database:create --env=test --if-not-exists
-        php bin/console doctrine:migrations:migrate --env=test --no-interaction
-        php bin/phpunit
+    Assert-Command docker
+    Invoke-Step 'Validating Go backend and runtime' {
         Set-Location $Root
+        foreach ($module in @('web-api','game-runtime')) {
+            Invoke-CommandOrThrow -ErrorMessage "Go validation failed for $module" -Command {
+                docker run --rm -v "${Root}:/workspace:ro" -v cz-mana-go-cache:/root/.cache/go-build -v cz-mana-go-mod:/go/pkg/mod -w "/workspace/$module" golang:1.22.12-bookworm sh -c 'go test ./... && go vet ./...'
+            }
+        }
     }
 }
 

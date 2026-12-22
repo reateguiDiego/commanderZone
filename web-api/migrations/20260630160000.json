@@ -1,0 +1,17 @@
+{
+  "version": "20260630160000",
+  "description": "Add canonical oracle ids and global card-token relations.",
+  "transactional": true,
+  "statements": [
+    "ALTER TABLE card ADD COLUMN IF NOT EXISTS oracle_id VARCHAR(36) DEFAULT NULL",
+    "CREATE INDEX IF NOT EXISTS idx_card_oracle_id ON card (oracle_id)",
+    "ALTER TABLE card_print ADD COLUMN IF NOT EXISTS oracle_id VARCHAR(36) DEFAULT NULL",
+    "CREATE INDEX IF NOT EXISTS idx_card_print_oracle_id ON card_print (oracle_id)",
+    "CREATE TABLE IF NOT EXISTS card_token_relation (\r\n    source_scryfall_id VARCHAR(36) NOT NULL,\r\n    source_oracle_id VARCHAR(36) DEFAULT NULL,\r\n    token_scryfall_id VARCHAR(36) NOT NULL,\r\n    token_name VARCHAR(255) NOT NULL,\r\n    token_uri TEXT DEFAULT NULL,\r\n    updated_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL,\r\n    PRIMARY KEY (source_scryfall_id, token_scryfall_id)\r\n)",
+    "CREATE INDEX IF NOT EXISTS idx_card_token_relation_source_oracle ON card_token_relation (source_oracle_id)",
+    "CREATE INDEX IF NOT EXISTS idx_card_token_relation_source_scryfall ON card_token_relation (source_scryfall_id)",
+    "CREATE INDEX IF NOT EXISTS idx_card_token_relation_token_scryfall ON card_token_relation (token_scryfall_id)",
+    "ALTER TABLE card_token_relation ADD CONSTRAINT fk_card_token_relation_source FOREIGN KEY (source_scryfall_id) REFERENCES card (scryfall_id) ON DELETE CASCADE",
+    "INSERT INTO card_token_relation (\r\n    source_scryfall_id,\r\n    source_oracle_id,\r\n    token_scryfall_id,\r\n    token_name,\r\n    token_uri,\r\n    updated_at\r\n)\r\nSELECT\r\n    card.scryfall_id,\r\n    card.oracle_id,\r\n    token_part.value ->> 'id',\r\n    COALESCE(NULLIF(token_part.value ->> 'name', ''), 'Unknown token'),\r\n    NULLIF(token_part.value ->> 'uri', ''),\r\n    NOW()\r\nFROM card\r\nCROSS JOIN LATERAL json_array_elements(card.all_parts) AS token_part(value)\r\nWHERE token_part.value ->> 'component' = 'token'\r\n  AND COALESCE(token_part.value ->> 'id', '') <> ''\r\nON CONFLICT (source_scryfall_id, token_scryfall_id) DO UPDATE SET\r\n    source_oracle_id = EXCLUDED.source_oracle_id,\r\n    token_name = EXCLUDED.token_name,\r\n    token_uri = EXCLUDED.token_uri,\r\n    updated_at = NOW()"
+  ]
+}

@@ -16,7 +16,7 @@ func gameDebugPath(r *http.Request) bool {
 func (s service) gameDebugHealth(w http.ResponseWriter, r *http.Request) {
 	c, ok := authenticate(r.Header.Get("Authorization"), s.secret, time.Now().Unix())
 	if !ok {
-		s.fallback.ServeHTTP(w, r)
+		rejectAuthentication(w, c, false)
 		return
 	}
 	bad := func(status int, message string) { writeJSON(w, status, map[string]string{"error": message}) }

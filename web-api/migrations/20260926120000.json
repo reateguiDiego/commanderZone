@@ -1,0 +1,8 @@
+{
+  "version": "20260926120000",
+  "description": "Remove the legacy persisted battlefield session layout preference.",
+  "transactional": true,
+  "statements": [
+    "ALTER TABLE app_user DROP COLUMN IF EXISTS chosen_mode_view"
+  ]
+}

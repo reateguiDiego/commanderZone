@@ -175,7 +175,7 @@ func (s service) profile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !ok {
-		s.fallback.ServeHTTP(w, r)
+		rejectAuthentication(w, c, false)
 		return
 	}
 	eligible := true
@@ -188,7 +188,7 @@ func (s service) profile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !eligible {
-		s.fallback.ServeHTTP(w, r)
+		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "Authentication required."})
 		return
 	}
 	path := r.URL.Path
@@ -222,7 +222,7 @@ func (s service) profile(w http.ResponseWriter, r *http.Request) {
 	if _, ok := payload["email"]; path == "/me" && ok && s.registrationMail == nil {
 		r.Body = io.NopCloser(bytes.NewReader(raw))
 		r.ContentLength = int64(len(raw))
-		s.fallback.ServeHTTP(w, r)
+		s.nativeRouteFailure(w, r)
 		return
 	}
 	tx, err := s.db.Begin(ctx)

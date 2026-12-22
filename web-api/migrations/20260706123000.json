@@ -1,0 +1,12 @@
+{
+  "version": "20260706123000",
+  "description": "Create canonical card oracle profiles for deck analysis.",
+  "transactional": true,
+  "statements": [
+    "CREATE TABLE IF NOT EXISTS card_oracle_profile (\r\n    oracle_id VARCHAR(36) NOT NULL,\r\n    default_scryfall_id VARCHAR(36) DEFAULT NULL,\r\n    name TEXT NOT NULL,\r\n    normalized_name TEXT NOT NULL,\r\n    mana_cost TEXT DEFAULT NULL,\r\n    mana_value NUMERIC(4,1) DEFAULT NULL,\r\n    type_line TEXT DEFAULT NULL,\r\n    oracle_text TEXT DEFAULT NULL,\r\n    colors JSON NOT NULL DEFAULT '[]',\r\n    color_identity JSON NOT NULL DEFAULT '[]',\r\n    produced_mana JSON NOT NULL DEFAULT '[]',\r\n    keywords JSON NOT NULL DEFAULT '[]',\r\n    layout TEXT DEFAULT NULL,\r\n    card_faces JSON NOT NULL DEFAULT '[]',\r\n    power TEXT DEFAULT NULL,\r\n    toughness TEXT DEFAULT NULL,\r\n    loyalty TEXT DEFAULT NULL,\r\n    defense TEXT DEFAULT NULL,\r\n    commander_legal BOOLEAN NOT NULL DEFAULT false,\r\n    commander_banned BOOLEAN NOT NULL DEFAULT false,\r\n    can_be_commander BOOLEAN NOT NULL DEFAULT false,\r\n    is_land BOOLEAN NOT NULL DEFAULT false,\r\n    is_creature BOOLEAN NOT NULL DEFAULT false,\r\n    is_artifact BOOLEAN NOT NULL DEFAULT false,\r\n    is_enchantment BOOLEAN NOT NULL DEFAULT false,\r\n    is_instant BOOLEAN NOT NULL DEFAULT false,\r\n    is_sorcery BOOLEAN NOT NULL DEFAULT false,\r\n    is_planeswalker BOOLEAN NOT NULL DEFAULT false,\r\n    is_battle BOOLEAN NOT NULL DEFAULT false,\r\n    is_legendary BOOLEAN NOT NULL DEFAULT false,\r\n    edhrec_rank INT DEFAULT NULL,\r\n    is_game_changer BOOLEAN NOT NULL DEFAULT false,\r\n    data_hash TEXT NOT NULL,\r\n    updated_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL,\r\n    PRIMARY KEY (oracle_id)\r\n)",
+    "CREATE INDEX IF NOT EXISTS idx_card_oracle_profile_normalized_name ON card_oracle_profile (normalized_name)",
+    "CREATE INDEX IF NOT EXISTS idx_card_oracle_profile_commander_legal ON card_oracle_profile (commander_legal)",
+    "CREATE INDEX IF NOT EXISTS idx_card_oracle_profile_edhrec_rank_commander_legal ON card_oracle_profile (edhrec_rank) WHERE commander_legal = true",
+    "CREATE INDEX IF NOT EXISTS idx_card_oracle_profile_is_game_changer_true ON card_oracle_profile (is_game_changer) WHERE is_game_changer = true"
+  ]
+}

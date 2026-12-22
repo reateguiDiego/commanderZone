@@ -1,17 +1,7 @@
 import { importProvidersFrom } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import {
-  Copy,
-  EllipsisVertical,
-  Globe,
-  Heart,
-  Lock,
-  LucideAngularModule,
-  Pencil,
-  Trash2,
-  TriangleAlert,
-} from 'lucide-angular';
+import { ArrowLeft, Ban, BarChart3, Bell, Biohazard, BookmarkPlus, Bug, Building2, Camera, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Circle, CircleHelp, CircleQuestionMark, CircleUserRound, Copy, Crown, Dices, DoorOpen, EllipsisVertical, Eye, EyeOff, FileDown, FileUp, Flag, FlaskConical, Folder, FolderPlus, Ghost, Gift, Globe, Hammer, Heart, HeartHandshake, History, Image, Info, KeyRound, Layers3, LayoutGrid, Library, Link, Link2Off, List, LoaderCircle, Lock, LogIn, LogOut, LucideAngularModule, MapPin, Maximize2, Menu, MessageCircle, MessageSquare, Minus, MoonStar, MoreVertical, MoveDown, MoveUp, Palette, Pencil, Play, Plus, Radiation, RefreshCcw, Repeat, RotateCcw, RotateCw, Save, ScrollText, Search, SearchX, Send, Settings, ShieldAlert, ShieldCheck, Shuffle, Skull, SlidersHorizontal, Sparkles, Square, Sun, Swords, TabletSmartphone, Tickets, Trash, Trash2, TriangleAlert, Trophy, Unlink2, Upload, UserPlus, UserRoundX, Users, Vote, Zap } from 'lucide-angular';
 import { DeckListCardComponent } from './deck-list-card.component';
 
 describe('DeckListCardComponent', () => {
@@ -20,16 +10,7 @@ describe('DeckListCardComponent', () => {
       imports: [DeckListCardComponent],
       providers: [
         provideRouter([]),
-        importProvidersFrom(LucideAngularModule.pick({
-          Copy,
-          EllipsisVertical,
-          Globe,
-          Heart,
-          Lock,
-          Pencil,
-          Trash2,
-          TriangleAlert,
-        })),
+        importProvidersFrom(LucideAngularModule.pick({ ArrowLeft, Ban, BarChart3, Bell, Biohazard, BookmarkPlus, Bug, Building2, Camera, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Circle, CircleHelp, CircleQuestionMark, CircleUserRound, Copy, Crown, Dices, DoorOpen, EllipsisVertical, Eye, EyeOff, FileDown, FileUp, Flag, FlaskConical, Folder, FolderPlus, Ghost, Gift, Globe, Hammer, Heart, HeartHandshake, History, Image, Info, KeyRound, Layers3, LayoutGrid, Library, Link, Link2Off, List, LoaderCircle, Lock, LogIn, LogOut, MapPin, Maximize2, Menu, MessageCircle, MessageSquare, Minus, MoonStar, MoreVertical, MoveDown, MoveUp, Palette, Pencil, Play, Plus, Radiation, RefreshCcw, Repeat, RotateCcw, RotateCw, Save, ScrollText, Search, SearchX, Send, Settings, ShieldAlert, ShieldCheck, Shuffle, Skull, SlidersHorizontal, Sparkles, Square, Sun, Swords, TabletSmartphone, Tickets, Trash, Trash2, TriangleAlert, Trophy, Unlink2, Upload, UserPlus, UserRoundX, Users, Vote, Zap })),
       ],
     }).compileComponents();
   });
@@ -204,7 +185,7 @@ describe('DeckListCardComponent', () => {
     fixture.detectChanges();
 
     const menuItems = Array.from(element.querySelectorAll<HTMLButtonElement>('[role="menuitem"]'));
-    expect(menuItems).toHaveLength(2);
+    expect(menuItems).toHaveLength(3);
     menuItems[0].click();
     fixture.detectChanges();
 
@@ -215,7 +196,7 @@ describe('DeckListCardComponent', () => {
 
     element.querySelector<HTMLButtonElement>('.deck-card-actions-trigger')?.click();
     fixture.detectChanges();
-    element.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')[1].click();
+    element.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')[2].click();
 
     expect(deleteDeck).toHaveBeenCalledTimes(1);
     expect(openDeck).not.toHaveBeenCalled();

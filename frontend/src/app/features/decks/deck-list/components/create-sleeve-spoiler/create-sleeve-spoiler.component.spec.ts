@@ -16,7 +16,6 @@ describe('CreateSleeveSpoilerComponent', () => {
   it('renders the free sleeve tier by default with lazy async images', () => {
     const fixture = TestBed.createComponent(CreateSleeveSpoilerComponent);
     fixture.componentRef.setInput('selectedSleevePath', DEFAULT_SLEEVE_PATH);
-    fixture.componentRef.setInput('initialSleevePath', DEFAULT_SLEEVE_PATH);
     fixture.detectChanges();
 
     const images = fixture.nativeElement.querySelectorAll('.create-sleeve-option-image') as NodeListOf<HTMLImageElement>;
@@ -43,7 +42,6 @@ describe('CreateSleeveSpoilerComponent', () => {
   it('switches to the premium sleeve tier using the shared tabs', () => {
     const fixture = TestBed.createComponent(CreateSleeveSpoilerComponent);
     fixture.componentRef.setInput('selectedSleevePath', DEFAULT_SLEEVE_PATH);
-    fixture.componentRef.setInput('initialSleevePath', DEFAULT_SLEEVE_PATH);
     fixture.detectChanges();
 
     const tabs = Array.from(fixture.nativeElement.querySelectorAll('.create-sleeve-tier-tabs [role="tab"]') as NodeListOf<HTMLButtonElement>);
@@ -69,7 +67,6 @@ describe('CreateSleeveSpoilerComponent', () => {
     const next = SLEEVE_OPTIONS[2];
     const emitted: string[] = [];
     fixture.componentRef.setInput('selectedSleevePath', selected.path);
-    fixture.componentRef.setInput('initialSleevePath', selected.path);
     fixture.componentInstance.sleeveSelected.subscribe((path) => emitted.push(path));
     fixture.detectChanges();
     fixture.componentInstance.switchTierFromList('premium');
@@ -90,7 +87,6 @@ describe('CreateSleeveSpoilerComponent', () => {
     try {
       const fixture = TestBed.createComponent(CreateSleeveSpoilerComponent);
       fixture.componentRef.setInput('selectedSleevePath', DEFAULT_SLEEVE_PATH);
-      fixture.componentRef.setInput('initialSleevePath', DEFAULT_SLEEVE_PATH);
       fixture.detectChanges();
 
       const option = fixture.nativeElement.querySelector('.create-sleeve-option') as HTMLButtonElement;
@@ -114,7 +110,6 @@ describe('CreateSleeveSpoilerComponent', () => {
     try {
       const fixture = TestBed.createComponent(CreateSleeveSpoilerComponent);
       fixture.componentRef.setInput('selectedSleevePath', DEFAULT_SLEEVE_PATH);
-      fixture.componentRef.setInput('initialSleevePath', DEFAULT_SLEEVE_PATH);
       fixture.detectChanges();
 
       const option = fixture.nativeElement.querySelector('.create-sleeve-option') as HTMLButtonElement;
@@ -136,40 +131,4 @@ describe('CreateSleeveSpoilerComponent', () => {
     }
   });
 
-  it('keeps save disabled while the selected sleeve matches the initial sleeve', () => {
-    const fixture = TestBed.createComponent(CreateSleeveSpoilerComponent);
-    const saveEvents: void[] = [];
-    fixture.componentRef.setInput('selectedSleevePath', DEFAULT_SLEEVE_PATH);
-    fixture.componentRef.setInput('initialSleevePath', DEFAULT_SLEEVE_PATH);
-    fixture.componentInstance.save.subscribe(() => saveEvents.push(undefined));
-    fixture.detectChanges();
-
-    const saveButton = fixture.nativeElement.querySelector('.create-sleeve-spoiler-actions button') as HTMLButtonElement;
-
-    expect(saveButton.disabled).toBe(true);
-
-    fixture.componentInstance.saveSelection();
-
-    expect(saveEvents.length).toBe(0);
-  });
-
-  it('enables selection and emits from the footer action when the selected sleeve changed', () => {
-    const fixture = TestBed.createComponent(CreateSleeveSpoilerComponent);
-    const saveEvents: void[] = [];
-    fixture.componentRef.setInput('selectedSleevePath', SLEEVE_OPTIONS[1].path);
-    fixture.componentRef.setInput('initialSleevePath', DEFAULT_SLEEVE_PATH);
-    fixture.componentInstance.save.subscribe(() => saveEvents.push(undefined));
-    fixture.detectChanges();
-
-    const buttons = Array.from(
-      fixture.nativeElement.querySelectorAll('.create-sleeve-spoiler-actions button') as NodeListOf<HTMLButtonElement>,
-    );
-
-    expect(buttons.map((button) => button.textContent?.trim())).toEqual(['Select']);
-    expect(buttons[0].disabled).toBe(false);
-
-    buttons[0].click();
-
-    expect(saveEvents.length).toBe(1);
-  });
 });

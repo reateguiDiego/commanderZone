@@ -1,0 +1,8 @@
+{
+  "version": "20260817162000",
+  "description": "Persist automatic commander damage life preference.",
+  "transactional": true,
+  "statements": [
+    "ALTER TABLE app_user ADD COLUMN IF NOT EXISTS auto_apply_commander_damage_to_life BOOLEAN NOT NULL DEFAULT TRUE"
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "version": "20260517113000",
+  "description": "Store waiting-room turn-order roll history for tie breakers.",
+  "transactional": true,
+  "statements": [
+    "ALTER TABLE room_player ADD COLUMN IF NOT EXISTS turn_rolls JSON NOT NULL DEFAULT '[]'",
+    "UPDATE room_player SET turn_rolls = jsonb_build_array(turn_roll)::json WHERE turn_roll IS NOT NULL AND turn_rolls::jsonb = '[]'::jsonb",
+    "ALTER TABLE room_player ALTER COLUMN turn_rolls DROP DEFAULT"
+  ]
+}

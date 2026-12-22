@@ -3,23 +3,7 @@ import { importProvidersFrom, signal } from '@angular/core';
 import { convertToParamMap } from '@angular/router';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, provideRouter } from '@angular/router';
-import {
-  BarChart3,
-  ChevronDown,
-  ChevronRight,
-  Heart,
-  History,
-  Image,
-  Layers3,
-  List,
-  LucideAngularModule,
-  RotateCw,
-  SearchX,
-  ShieldCheck,
-  Shuffle,
-  TriangleAlert,
-  X,
-} from 'lucide-angular';
+import { ArrowLeft, Ban, BarChart3, Bell, Biohazard, BookmarkPlus, Bug, Building2, Camera, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Circle, CircleHelp, CircleQuestionMark, CircleUserRound, Copy, Crown, Dices, DoorOpen, EllipsisVertical, Eye, EyeOff, FileDown, FileUp, Flag, FlaskConical, Folder, FolderPlus, Ghost, Gift, Globe, Hammer, Heart, HeartHandshake, History, Image, Info, KeyRound, Layers3, LayoutGrid, Library, Link, Link2Off, List, LoaderCircle, Lock, LogIn, LogOut, LucideAngularModule, MapPin, Maximize2, Menu, MessageCircle, MessageSquare, Minus, MoonStar, MoreVertical, MoveDown, MoveUp, Palette, Pencil, Play, Plus, Radiation, RefreshCcw, Repeat, RotateCcw, RotateCw, Save, ScrollText, Search, SearchX, Send, Settings, ShieldAlert, ShieldCheck, Shuffle, Skull, SlidersHorizontal, Sparkles, Square, Sun, Swords, TabletSmartphone, Tickets, Trash, Trash2, TriangleAlert, Trophy, Unlink2, Upload, UserPlus, UserRoundX, Users, Vote, Zap } from 'lucide-angular';
 import { Subject, of, throwError } from 'rxjs';
 import { CardsApi } from '../../../core/api/cards.api';
 import { AuthStore } from '../../../core/auth/auth.store';
@@ -128,22 +112,7 @@ describe('CommunityDeckDetailPageComponent', () => {
       imports: [CommunityDeckDetailPageComponent],
       providers: [
         provideRouter([]),
-        importProvidersFrom(LucideAngularModule.pick({
-          BarChart3,
-          ChevronDown,
-          ChevronRight,
-          Heart,
-          History,
-          Image,
-          Layers3,
-          List,
-          RotateCw,
-          SearchX,
-          ShieldCheck,
-          Shuffle,
-          TriangleAlert,
-          X,
-        })),
+        importProvidersFrom(LucideAngularModule.pick({ ArrowLeft, Ban, BarChart3, Bell, Biohazard, BookmarkPlus, Bug, Building2, Camera, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Circle, CircleHelp, CircleQuestionMark, CircleUserRound, Copy, Crown, Dices, DoorOpen, EllipsisVertical, Eye, EyeOff, FileDown, FileUp, Flag, FlaskConical, Folder, FolderPlus, Ghost, Gift, Globe, Hammer, Heart, HeartHandshake, History, Image, Info, KeyRound, Layers3, LayoutGrid, Library, Link, Link2Off, List, LoaderCircle, Lock, LogIn, LogOut, MapPin, Maximize2, Menu, MessageCircle, MessageSquare, Minus, MoonStar, MoreVertical, MoveDown, MoveUp, Palette, Pencil, Play, Plus, Radiation, RefreshCcw, Repeat, RotateCcw, RotateCw, Save, ScrollText, Search, SearchX, Send, Settings, ShieldAlert, ShieldCheck, Shuffle, Skull, SlidersHorizontal, Sparkles, Square, Sun, Swords, TabletSmartphone, Tickets, Trash, Trash2, TriangleAlert, Trophy, Unlink2, Upload, UserPlus, UserRoundX, Users, Vote, Zap })),
         {
           provide: CommunityApi,
           useValue: communityApi,
@@ -209,8 +178,8 @@ describe('CommunityDeckDetailPageComponent', () => {
     await vi.waitFor(() => expect(communityApi.getCommunityDeckBracketAnalysis).toHaveBeenCalledWith('readonly-deck-a7f3c9d2'));
     await vi.waitFor(() => expect(fixture.componentInstance.bracket()?.bracket).toBe(3));
     fixture.detectChanges();
-    expect(TestBed.inject(PageHeaderStore).state()?.bracket).toBeUndefined();
-    expect(fixture.nativeElement.querySelector('.deck-summary-status app-bracket-pill')).not.toBeNull();
+    expect(TestBed.inject(PageHeaderStore).state()?.bracket?.bracket).toBe(3);
+    expect(TestBed.inject(PageHeaderStore).state()?.bracket).toBeDefined();
     expect(header?.sharedBy?.nameStyle).toEqual({ type: 'preset', presetId: 'obsidian-crown', textColor: '#ffeeaa' });
     expect(header?.stats).toBeUndefined();
     expect(header?.actions?.map((action) => action.id)).toEqual([
@@ -290,22 +259,7 @@ describe('CommunityDeckDetailPageComponent', () => {
       imports: [CommunityDeckDetailPageComponent],
       providers: [
         provideRouter([]),
-        importProvidersFrom(LucideAngularModule.pick({
-          BarChart3,
-          ChevronDown,
-          ChevronRight,
-          Heart,
-          History,
-          Image,
-          Layers3,
-          List,
-          RotateCw,
-          SearchX,
-          ShieldCheck,
-          Shuffle,
-          TriangleAlert,
-          X,
-        })),
+        importProvidersFrom(LucideAngularModule.pick({ ArrowLeft, Ban, BarChart3, Bell, Biohazard, BookmarkPlus, Bug, Building2, Camera, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Circle, CircleHelp, CircleQuestionMark, CircleUserRound, Copy, Crown, Dices, DoorOpen, EllipsisVertical, Eye, EyeOff, FileDown, FileUp, Flag, FlaskConical, Folder, FolderPlus, Ghost, Gift, Globe, Hammer, Heart, HeartHandshake, History, Image, Info, KeyRound, Layers3, LayoutGrid, Library, Link, Link2Off, List, LoaderCircle, Lock, LogIn, LogOut, MapPin, Maximize2, Menu, MessageCircle, MessageSquare, Minus, MoonStar, MoreVertical, MoveDown, MoveUp, Palette, Pencil, Play, Plus, Radiation, RefreshCcw, Repeat, RotateCcw, RotateCw, Save, ScrollText, Search, SearchX, Send, Settings, ShieldAlert, ShieldCheck, Shuffle, Skull, SlidersHorizontal, Sparkles, Square, Sun, Swords, TabletSmartphone, Tickets, Trash, Trash2, TriangleAlert, Trophy, Unlink2, Upload, UserPlus, UserRoundX, Users, Vote, Zap })),
         {
           provide: CommunityApi,
           useValue: {
@@ -431,22 +385,7 @@ describe('CommunityDeckDetailPageComponent', () => {
       imports: [CommunityDeckDetailPageComponent],
       providers: [
         provideRouter([]),
-        importProvidersFrom(LucideAngularModule.pick({
-          BarChart3,
-          ChevronDown,
-          ChevronRight,
-          Heart,
-          History,
-          Image,
-          Layers3,
-          List,
-          RotateCw,
-          SearchX,
-          ShieldCheck,
-          Shuffle,
-          TriangleAlert,
-          X,
-        })),
+        importProvidersFrom(LucideAngularModule.pick({ ArrowLeft, Ban, BarChart3, Bell, Biohazard, BookmarkPlus, Bug, Building2, Camera, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Circle, CircleHelp, CircleQuestionMark, CircleUserRound, Copy, Crown, Dices, DoorOpen, EllipsisVertical, Eye, EyeOff, FileDown, FileUp, Flag, FlaskConical, Folder, FolderPlus, Ghost, Gift, Globe, Hammer, Heart, HeartHandshake, History, Image, Info, KeyRound, Layers3, LayoutGrid, Library, Link, Link2Off, List, LoaderCircle, Lock, LogIn, LogOut, MapPin, Maximize2, Menu, MessageCircle, MessageSquare, Minus, MoonStar, MoreVertical, MoveDown, MoveUp, Palette, Pencil, Play, Plus, Radiation, RefreshCcw, Repeat, RotateCcw, RotateCw, Save, ScrollText, Search, SearchX, Send, Settings, ShieldAlert, ShieldCheck, Shuffle, Skull, SlidersHorizontal, Sparkles, Square, Sun, Swords, TabletSmartphone, Tickets, Trash, Trash2, TriangleAlert, Trophy, Unlink2, Upload, UserPlus, UserRoundX, Users, Vote, Zap })),
         { provide: CommunityApi, useValue: communityApi },
         {
           provide: DeckFormatsApi,
@@ -486,7 +425,7 @@ describe('CommunityDeckDetailPageComponent', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('app-global-loader')).toBeNull();
-    expect(fixture.nativeElement.querySelector('.deck-summary-status app-bracket-pill')).not.toBeNull();
+    expect(TestBed.inject(PageHeaderStore).state()?.bracket).toBeDefined();
   });
 
   it('likes and copies the community deck through CommunityApi actions', async () => {
@@ -543,22 +482,7 @@ describe('CommunityDeckDetailPageComponent', () => {
       imports: [CommunityDeckDetailPageComponent],
       providers: [
         provideRouter([]),
-        importProvidersFrom(LucideAngularModule.pick({
-          BarChart3,
-          ChevronDown,
-          ChevronRight,
-          Heart,
-          History,
-          Image,
-          Layers3,
-          List,
-          RotateCw,
-          SearchX,
-          ShieldCheck,
-          Shuffle,
-          TriangleAlert,
-          X,
-        })),
+        importProvidersFrom(LucideAngularModule.pick({ ArrowLeft, Ban, BarChart3, Bell, Biohazard, BookmarkPlus, Bug, Building2, Camera, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Circle, CircleHelp, CircleQuestionMark, CircleUserRound, Copy, Crown, Dices, DoorOpen, EllipsisVertical, Eye, EyeOff, FileDown, FileUp, Flag, FlaskConical, Folder, FolderPlus, Ghost, Gift, Globe, Hammer, Heart, HeartHandshake, History, Image, Info, KeyRound, Layers3, LayoutGrid, Library, Link, Link2Off, List, LoaderCircle, Lock, LogIn, LogOut, MapPin, Maximize2, Menu, MessageCircle, MessageSquare, Minus, MoonStar, MoreVertical, MoveDown, MoveUp, Palette, Pencil, Play, Plus, Radiation, RefreshCcw, Repeat, RotateCcw, RotateCw, Save, ScrollText, Search, SearchX, Send, Settings, ShieldAlert, ShieldCheck, Shuffle, Skull, SlidersHorizontal, Sparkles, Square, Sun, Swords, TabletSmartphone, Tickets, Trash, Trash2, TriangleAlert, Trophy, Unlink2, Upload, UserPlus, UserRoundX, Users, Vote, Zap })),
         { provide: CommunityApi, useValue: communityApi },
         {
           provide: CardsApi,
@@ -659,22 +583,7 @@ describe('CommunityDeckDetailPageComponent', () => {
       imports: [CommunityDeckDetailPageComponent],
       providers: [
         provideRouter([]),
-        importProvidersFrom(LucideAngularModule.pick({
-          BarChart3,
-          ChevronDown,
-          ChevronRight,
-          Heart,
-          History,
-          Image,
-          Layers3,
-          List,
-          RotateCw,
-          SearchX,
-          ShieldCheck,
-          Shuffle,
-          TriangleAlert,
-          X,
-        })),
+        importProvidersFrom(LucideAngularModule.pick({ ArrowLeft, Ban, BarChart3, Bell, Biohazard, BookmarkPlus, Bug, Building2, Camera, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Circle, CircleHelp, CircleQuestionMark, CircleUserRound, Copy, Crown, Dices, DoorOpen, EllipsisVertical, Eye, EyeOff, FileDown, FileUp, Flag, FlaskConical, Folder, FolderPlus, Ghost, Gift, Globe, Hammer, Heart, HeartHandshake, History, Image, Info, KeyRound, Layers3, LayoutGrid, Library, Link, Link2Off, List, LoaderCircle, Lock, LogIn, LogOut, MapPin, Maximize2, Menu, MessageCircle, MessageSquare, Minus, MoonStar, MoreVertical, MoveDown, MoveUp, Palette, Pencil, Play, Plus, Radiation, RefreshCcw, Repeat, RotateCcw, RotateCw, Save, ScrollText, Search, SearchX, Send, Settings, ShieldAlert, ShieldCheck, Shuffle, Skull, SlidersHorizontal, Sparkles, Square, Sun, Swords, TabletSmartphone, Tickets, Trash, Trash2, TriangleAlert, Trophy, Unlink2, Upload, UserPlus, UserRoundX, Users, Vote, Zap })),
         { provide: CommunityApi, useValue: communityApi },
         {
           provide: CardsApi,
@@ -768,22 +677,7 @@ describe('CommunityDeckDetailPageComponent', () => {
       imports: [CommunityDeckDetailPageComponent],
       providers: [
         provideRouter([]),
-        importProvidersFrom(LucideAngularModule.pick({
-          BarChart3,
-          ChevronDown,
-          ChevronRight,
-          Heart,
-          History,
-          Image,
-          Layers3,
-          List,
-          RotateCw,
-          SearchX,
-          ShieldCheck,
-          Shuffle,
-          TriangleAlert,
-          X,
-        })),
+        importProvidersFrom(LucideAngularModule.pick({ ArrowLeft, Ban, BarChart3, Bell, Biohazard, BookmarkPlus, Bug, Building2, Camera, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Circle, CircleHelp, CircleQuestionMark, CircleUserRound, Copy, Crown, Dices, DoorOpen, EllipsisVertical, Eye, EyeOff, FileDown, FileUp, Flag, FlaskConical, Folder, FolderPlus, Ghost, Gift, Globe, Hammer, Heart, HeartHandshake, History, Image, Info, KeyRound, Layers3, LayoutGrid, Library, Link, Link2Off, List, LoaderCircle, Lock, LogIn, LogOut, MapPin, Maximize2, Menu, MessageCircle, MessageSquare, Minus, MoonStar, MoreVertical, MoveDown, MoveUp, Palette, Pencil, Play, Plus, Radiation, RefreshCcw, Repeat, RotateCcw, RotateCw, Save, ScrollText, Search, SearchX, Send, Settings, ShieldAlert, ShieldCheck, Shuffle, Skull, SlidersHorizontal, Sparkles, Square, Sun, Swords, TabletSmartphone, Tickets, Trash, Trash2, TriangleAlert, Trophy, Unlink2, Upload, UserPlus, UserRoundX, Users, Vote, Zap })),
         { provide: CommunityApi, useValue: communityApi },
         {
           provide: CardsApi,
@@ -841,22 +735,7 @@ describe('CommunityDeckDetailPageComponent', () => {
       imports: [CommunityDeckDetailPageComponent],
       providers: [
         provideRouter([]),
-        importProvidersFrom(LucideAngularModule.pick({
-          BarChart3,
-          ChevronDown,
-          ChevronRight,
-          Heart,
-          History,
-          Image,
-          Layers3,
-          List,
-          RotateCw,
-          SearchX,
-          ShieldCheck,
-          Shuffle,
-          TriangleAlert,
-          X,
-        })),
+        importProvidersFrom(LucideAngularModule.pick({ ArrowLeft, Ban, BarChart3, Bell, Biohazard, BookmarkPlus, Bug, Building2, Camera, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Circle, CircleHelp, CircleQuestionMark, CircleUserRound, Copy, Crown, Dices, DoorOpen, EllipsisVertical, Eye, EyeOff, FileDown, FileUp, Flag, FlaskConical, Folder, FolderPlus, Ghost, Gift, Globe, Hammer, Heart, HeartHandshake, History, Image, Info, KeyRound, Layers3, LayoutGrid, Library, Link, Link2Off, List, LoaderCircle, Lock, LogIn, LogOut, MapPin, Maximize2, Menu, MessageCircle, MessageSquare, Minus, MoonStar, MoreVertical, MoveDown, MoveUp, Palette, Pencil, Play, Plus, Radiation, RefreshCcw, Repeat, RotateCcw, RotateCw, Save, ScrollText, Search, SearchX, Send, Settings, ShieldAlert, ShieldCheck, Shuffle, Skull, SlidersHorizontal, Sparkles, Square, Sun, Swords, TabletSmartphone, Tickets, Trash, Trash2, TriangleAlert, Trophy, Unlink2, Upload, UserPlus, UserRoundX, Users, Vote, Zap })),
         {
           provide: CommunityApi,
           useValue: {

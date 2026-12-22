@@ -55,7 +55,7 @@ func (s service) adminModerationWrite(w http.ResponseWriter, r *http.Request, pr
 		return
 	}
 	if !eligible {
-		s.fallback.ServeHTTP(w, r)
+		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "Authentication required."})
 		return
 	}
 	var payload map[string]any
@@ -299,7 +299,7 @@ func (s service) adminUserModeration(w http.ResponseWriter, r *http.Request, pri
 		return
 	}
 	if !eligible {
-		s.fallback.ServeHTTP(w, r)
+		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "Authentication required."})
 		return
 	}
 	tx, err := s.db.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})

@@ -104,6 +104,8 @@ func (s service) applyRuntimeHandoff(ctx context.Context, h runtimeHandoff) (map
 		}
 		reconciledAt = &parsed
 	}
+	// PostgreSQL timestamps retain microseconds; compare at the same precision.
+	h.OccurredAt = h.OccurredAt.UTC().Truncate(time.Microsecond)
 	result := lifecycleProjectionResult(h, generation, version, fencing, priorID, priorTime, reconciledAt)
 	if result == "applied" {
 		presence := h.Type == "game.all_players_disconnected" || h.Type == "game.all_disconnected_cancelled"

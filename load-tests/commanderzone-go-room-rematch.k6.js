@@ -10,7 +10,7 @@ export default function(){const users=[auth(1),auth(2)],outsider=auth(3),decks=[
  const first=post(go,votePath,users[0],{vote:'play_again',clientActionId:'rematch-one'});
  assert(first,200,'first vote');check(first,{'wait for gameplay':r=>r.json('status')==='waiting_for_game_end'});
  const replay=post(go,votePath,users[0],{vote:'play_again',clientActionId:'rematch-one'});
- assert(replay,200,'replay');check(replay,{'deduplicated':r=>r.json('deduplicated')===true,'revision stable':r=>r.json('controlPlane.controlPlaneRevision')===first.json('controlPlane.controlPlaneRevision')});
+ assert(replay,200,'replay');check(replay,{'deduplicated':r=>r.json('deduplicated')===true,'revision never regresses':r=>r.json('controlPlane.controlPlaneRevision')>=first.json('controlPlane.controlPlaneRevision'),'vote unchanged':r=>Object.keys(first.json('controlPlane.rematch.votes')).every(id=>['vote','clientActionId','votedAt'].every(key=>r.json('controlPlane.rematch.votes')[id]?.[key]===first.json('controlPlane.rematch.votes')[id]?.[key]))});
  assert(post(go,votePath,users[0],{vote:'play_again',clientActionId:'stale'}),409,'stale vote');
  assert(post(go,votePath,outsider,{vote:'play_again',clientActionId:'foreign'}),403,'foreign vote');
  const t=post(api,'/games/'+game+'/websocket-ticket',users[1]);

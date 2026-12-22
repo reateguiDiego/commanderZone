@@ -1,0 +1,19 @@
+{
+  "version": "20260505090000",
+  "description": "Normalize friendship schema and ensure idempotent game event action IDs.",
+  "transactional": true,
+  "statements": [
+    "ALTER TABLE friendship ADD COLUMN IF NOT EXISTS relation_key VARCHAR(73)",
+    "\r\n            UPDATE friendship\r\n            SET relation_key = CASE\r\n                WHEN requester_id <= recipient_id THEN requester_id || ':' || recipient_id\r\n                ELSE recipient_id || ':' || requester_id\r\n            END\r\n            WHERE relation_key IS NULL OR relation_key = ''\r\n        ",
+    "ALTER TABLE friendship ALTER COLUMN relation_key SET NOT NULL",
+    "ALTER TABLE friendship ALTER COLUMN status TYPE VARCHAR(16)",
+    "DROP INDEX IF EXISTS uniq_friendship_pair",
+    "DROP INDEX IF EXISTS idx_friendship_requester",
+    "DROP INDEX IF EXISTS idx_friendship_recipient",
+    "CREATE UNIQUE INDEX IF NOT EXISTS uniq_friendship_relation_key ON friendship (relation_key)",
+    "CREATE INDEX IF NOT EXISTS idx_friendship_requester_status ON friendship (requester_id, status)",
+    "CREATE INDEX IF NOT EXISTS idx_friendship_recipient_status ON friendship (recipient_id, status)",
+    "ALTER TABLE game_event ADD COLUMN IF NOT EXISTS client_action_id VARCHAR(120) DEFAULT NULL",
+    "CREATE UNIQUE INDEX IF NOT EXISTS uniq_game_event_client_action ON game_event (game_id, client_action_id)"
+  ]
+}

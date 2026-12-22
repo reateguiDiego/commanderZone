@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
-	"os"
+
 	"sort"
 	"strconv"
 	"strings"
@@ -382,7 +382,7 @@ func spellPage(ctx context.Context, client *http.Client, address string) (map[st
 }
 func syncSpellbook() (err error) {
 	ctx := context.Background()
-	db, err := pgxpool.New(ctx, os.Getenv("DATABASE_URL"))
+	db, err := pgxpool.New(ctx, databaseURL())
 	if err != nil {
 		return err
 	}

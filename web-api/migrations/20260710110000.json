@@ -1,0 +1,12 @@
+{
+  "version": "20260710110000",
+  "description": "Create compact deck editor token snapshot cache.",
+  "transactional": true,
+  "statements": [
+    "CREATE TABLE IF NOT EXISTS deck_editor_token_snapshot (\r\n    id VARCHAR(36) NOT NULL,\r\n    deck_id VARCHAR(36) NOT NULL,\r\n    deck_hash TEXT NOT NULL,\r\n    card_language TEXT NOT NULL,\r\n    payload_version TEXT NOT NULL,\r\n    token_data_version TEXT NOT NULL,\r\n    result_json JSONB NOT NULL,\r\n    calculated_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL,\r\n    created_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL,\r\n    updated_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL,\r\n    PRIMARY KEY (id),\r\n    CONSTRAINT fk_deck_editor_token_snapshot_deck FOREIGN KEY (deck_id) REFERENCES deck (id) ON DELETE CASCADE\r\n)",
+    "CREATE UNIQUE INDEX IF NOT EXISTS uniq_deck_editor_token_snapshot_deck_language ON deck_editor_token_snapshot (deck_id, card_language)",
+    "CREATE INDEX IF NOT EXISTS idx_deck_editor_token_snapshot_deck_hash ON deck_editor_token_snapshot (deck_hash)",
+    "CREATE INDEX IF NOT EXISTS idx_deck_editor_token_snapshot_payload_version ON deck_editor_token_snapshot (payload_version)",
+    "CREATE INDEX IF NOT EXISTS idx_deck_editor_token_snapshot_token_data_version ON deck_editor_token_snapshot (token_data_version)"
+  ]
+}

@@ -88,7 +88,7 @@ func gameTicket(secret, game, user string, member bool, mask uint64, now time.Ti
 func (s service) gameServices(w http.ResponseWriter, r *http.Request) {
 	c, ok := authenticate(r.Header.Get("Authorization"), s.secret, time.Now().Unix())
 	if !ok {
-		s.fallback.ServeHTTP(w, r)
+		rejectAuthentication(w, c, false)
 		return
 	}
 	bad := func(status int, message string) { writeJSON(w, status, map[string]string{"error": message}) }
@@ -104,7 +104,7 @@ func (s service) gameServices(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !eligible {
-		s.fallback.ServeHTTP(w, r)
+		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "Authentication required."})
 		return
 	}
 	p := strings.Split(r.URL.Path, "/")
@@ -231,7 +231,7 @@ func (s service) gameServices(w http.ResponseWriter, r *http.Request) {
 		result = map[string]any{"ticket": ticket, "expiresAt": atom(now.Add(time.Minute)), "websocketUrl": u.String(), "route": "runtime_ws", "claims": claims}
 	default:
 		if os.Getenv("GAMEPLAY_STREAMS_ENABLED") == "0" || strings.EqualFold(os.Getenv("GAMEPLAY_STREAMS_ENABLED"), "false") {
-			s.fallback.ServeHTTP(w, r)
+			s.nativeRouteFailure(w, r)
 			return
 		}
 		limit := 50

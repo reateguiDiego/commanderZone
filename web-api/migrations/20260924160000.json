@@ -1,0 +1,8 @@
+{
+  "version": "20260924160000",
+  "description": "Resolve unaccent function and dictionary explicitly during restricted-search-path maintenance.",
+  "transactional": true,
+  "statements": [
+    "CREATE OR REPLACE FUNCTION public.immutable_unaccent(text)\r\nRETURNS text\r\nLANGUAGE sql\r\nIMMUTABLE\r\nPARALLEL SAFE\r\nAS $$\r\n    SELECT public.unaccent('public.unaccent'::pg_catalog.regdictionary, $1)\r\n$$"
+  ]
+}

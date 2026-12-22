@@ -1,0 +1,10 @@
+{
+  "version": "20260509100000",
+  "description": "Add profile avatar fields to app_user.",
+  "transactional": true,
+  "statements": [
+    "ALTER TABLE app_user ADD avatar_type VARCHAR(16) DEFAULT 'initial' NOT NULL",
+    "ALTER TABLE app_user ADD avatar_preset VARCHAR(160) DEFAULT NULL",
+    "ALTER TABLE app_user ADD avatar_image_data TEXT DEFAULT NULL"
+  ]
+}

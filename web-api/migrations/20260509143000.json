@@ -1,0 +1,8 @@
+{
+  "version": "20260509143000",
+  "description": "Add display name style preset to users",
+  "transactional": true,
+  "statements": [
+    "ALTER TABLE app_user ADD display_name_style_preset VARCHAR(48) NOT NULL DEFAULT 'plain'"
+  ]
+}

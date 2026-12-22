@@ -1,0 +1,8 @@
+{
+  "version": "20260509150000",
+  "description": "Add optional display name style text color",
+  "transactional": true,
+  "statements": [
+    "ALTER TABLE app_user ADD display_name_style_text_color VARCHAR(7) DEFAULT NULL"
+  ]
+}

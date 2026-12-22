@@ -1,0 +1,18 @@
+{
+  "version": "20260621150000",
+  "description": "Extract gameplay chat and game log from snapshots into dedicated stream tables.",
+  "transactional": true,
+  "statements": [
+    "CREATE TABLE game_chat_message (\r\n    message_id VARCHAR(36) NOT NULL,\r\n    game_id VARCHAR(36) NOT NULL,\r\n    actor_id VARCHAR(36) NOT NULL,\r\n    body VARCHAR(800) NOT NULL,\r\n    reactions JSON NOT NULL,\r\n    target_player_id VARCHAR(36) DEFAULT NULL,\r\n    target_display_name VARCHAR(120) DEFAULT NULL,\r\n    created_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL,\r\n    updated_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL,\r\n    PRIMARY KEY(message_id)\r\n)",
+    "CREATE INDEX idx_game_chat_game_created_at ON game_chat_message (game_id, created_at)",
+    "CREATE INDEX idx_game_chat_game_message ON game_chat_message (game_id, message_id)",
+    "ALTER TABLE game_chat_message ADD CONSTRAINT FK_GAME_CHAT_GAME FOREIGN KEY (game_id) REFERENCES game (id) ON DELETE CASCADE NOT DEFERRABLE INITIALLY IMMEDIATE",
+    "ALTER TABLE game_chat_message ADD CONSTRAINT FK_GAME_CHAT_ACTOR FOREIGN KEY (actor_id) REFERENCES app_user (id) ON DELETE CASCADE NOT DEFERRABLE INITIALLY IMMEDIATE",
+    "CREATE TABLE game_log_entry (\r\n    id VARCHAR(36) NOT NULL,\r\n    game_id VARCHAR(36) NOT NULL,\r\n    version INT NOT NULL,\r\n    type VARCHAR(80) NOT NULL,\r\n    text VARCHAR(1000) NOT NULL,\r\n    metadata JSON NOT NULL,\r\n    created_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL,\r\n    PRIMARY KEY(id)\r\n)",
+    "CREATE INDEX idx_game_log_game_version ON game_log_entry (game_id, version)",
+    "CREATE INDEX idx_game_log_game_created_at ON game_log_entry (game_id, created_at)",
+    "ALTER TABLE game_log_entry ADD CONSTRAINT FK_GAME_LOG_GAME FOREIGN KEY (game_id) REFERENCES game (id) ON DELETE CASCADE NOT DEFERRABLE INITIALLY IMMEDIATE",
+    "INSERT INTO game_chat_message (message_id, game_id, actor_id, body, reactions, target_player_id, target_display_name, created_at, updated_at)\r\nSELECT\r\n    COALESCE(NULLIF(entry->>'id', ''), substr(md5(game.id || '-' || ordinality::text || '-chat'), 1, 36)) AS message_id,\r\n    game.id,\r\n    entry->>'userId' AS actor_id,\r\n    left(COALESCE(entry->>'message', ''), 800) AS body,\r\n    COALESCE((entry->'reactions')::json, '{}'::json) AS reactions,\r\n    NULLIF(entry->>'targetPlayerId', '') AS target_player_id,\r\n    NULLIF(entry->>'targetDisplayName', '') AS target_display_name,\r\n    COALESCE(NULLIF(entry->>'createdAt', ''), game.created_at::text)::timestamp(0) without time zone AS created_at,\r\n    COALESCE(NULLIF(entry->>'createdAt', ''), game.created_at::text)::timestamp(0) without time zone AS updated_at\r\nFROM game,\r\nLATERAL jsonb_array_elements(COALESCE(game.snapshot::jsonb->'chat', '[]'::jsonb)) WITH ORDINALITY AS chat(entry, ordinality)\r\nWHERE COALESCE(entry->>'userId', '') <> ''",
+    "INSERT INTO game_log_entry (id, game_id, version, type, text, metadata, created_at)\r\nSELECT\r\n    COALESCE(NULLIF(entry->>'id', ''), substr(md5(game.id || '-' || ordinality::text || '-log'), 1, 36)) AS id,\r\n    game.id,\r\n    COALESCE(NULLIF(entry->>'version', ''), NULLIF(game.snapshot::jsonb->>'version', ''))::int,\r\n    COALESCE(entry->>'type', 'game.log') AS type,\r\n    left(COALESCE(entry->>'message', ''), 1000) AS text,\r\n    (entry - 'id' - 'type' - 'message' - 'createdAt' - 'version')::json AS metadata,\r\n    COALESCE(NULLIF(entry->>'createdAt', ''), game.created_at::text)::timestamp(0) without time zone AS created_at\r\nFROM game,\r\nLATERAL jsonb_array_elements(COALESCE(game.snapshot::jsonb->'eventLog', '[]'::jsonb)) WITH ORDINALITY AS log(entry, ordinality)\r\nWHERE COALESCE(entry->>'message', '') <> ''"
+  ]
+}

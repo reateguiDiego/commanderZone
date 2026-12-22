@@ -65,7 +65,7 @@ func bootstrapCatalogKey(card map[string]any) string {
 func (s service) bootstrapV2(w http.ResponseWriter, r *http.Request) {
 	c, ok := authenticate(r.Header.Get("Authorization"), s.secret, time.Now().Unix())
 	if !ok {
-		s.fallback.ServeHTTP(w, r)
+		rejectAuthentication(w, c, false)
 		return
 	}
 	if c.Impersonated {
@@ -77,7 +77,7 @@ func (s service) bootstrapV2(w http.ResponseWriter, r *http.Request) {
 	id := strings.Split(r.URL.Path, "/")[2]
 	eligible, err := s.recordActivity(ctx, r, c.ID)
 	if err != nil || !eligible {
-		s.fallback.ServeHTTP(w, r)
+		s.nativeRouteFailure(w, r)
 		return
 	}
 	snapshot, status, err := s.authorizedGameProjection(ctx, id, c.ID)
@@ -90,7 +90,7 @@ func (s service) bootstrapV2(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		s.fallback.ServeHTTP(w, r)
+		s.nativeRouteFailure(w, r)
 		return
 	}
 	var payload map[string]any
@@ -104,7 +104,7 @@ func (s service) bootstrapV2(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if err != nil || payload == nil {
-		s.fallback.ServeHTTP(w, r)
+		s.nativeRouteFailure(w, r)
 		return
 	}
 	access, err := gameAccess(ctx, s.db, id, c.ID)

@@ -298,7 +298,7 @@ func syncCatalog(args []string) error {
 		return errors.New("invalid bulk type or limit")
 	}
 	ctx := context.Background()
-	db, err := pgxpool.New(ctx, os.Getenv("DATABASE_URL"))
+	db, err := pgxpool.New(ctx, databaseURL())
 	if err != nil {
 		return err
 	}

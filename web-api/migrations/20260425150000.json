@@ -1,0 +1,9 @@
+{
+  "version": "20260425150000",
+  "description": "Add Scryfall related card parts for derived deck tokens.",
+  "transactional": true,
+  "statements": [
+    "ALTER TABLE card ADD all_parts JSON NOT NULL DEFAULT '[]'",
+    "ALTER TABLE card ALTER all_parts DROP DEFAULT"
+  ]
+}

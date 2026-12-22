@@ -1,0 +1,9 @@
+{
+  "version": "20260425131000",
+  "description": "Normalize deck folder index names.",
+  "transactional": true,
+  "statements": [
+    "ALTER INDEX idx_deck_folder RENAME TO IDX_4FAC3637162CB942",
+    "ALTER INDEX idx_deck_folder_owner RENAME TO IDX_DCD6ABDE7E3C61F9"
+  ]
+}

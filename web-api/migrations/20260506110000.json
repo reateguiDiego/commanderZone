@@ -1,0 +1,8 @@
+{
+  "version": "20260506110000",
+  "description": "Add persisted room turn-order d20 rolls.",
+  "transactional": true,
+  "statements": [
+    "ALTER TABLE room_player ADD COLUMN IF NOT EXISTS turn_roll INT DEFAULT NULL"
+  ]
+}

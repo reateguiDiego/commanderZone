@@ -373,7 +373,7 @@ func (s service) adminUsers(w http.ResponseWriter, r *http.Request, principal ad
 		return
 	}
 	if !eligible {
-		s.fallback.ServeHTTP(w, r)
+		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "Authentication required."})
 		return
 	}
 	now := time.Now().UTC().Truncate(time.Second)
@@ -468,7 +468,7 @@ func (s service) adminRevokeSessions(w http.ResponseWriter, r *http.Request, p a
 		return
 	}
 	if !eligible {
-		s.fallback.ServeHTTP(w, r)
+		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "Authentication required."})
 		return
 	}
 	tx, err := s.db.Begin(ctx)

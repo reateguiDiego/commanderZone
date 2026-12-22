@@ -1,0 +1,8 @@
+{
+  "version": "20260704163000",
+  "description": "Adds support authorization role.",
+  "transactional": true,
+  "statements": [
+    "INSERT INTO app_role (code, label) VALUES ('ROLE_SUPPORT', 'Support') ON CONFLICT (code) DO UPDATE SET label = EXCLUDED.label"
+  ]
+}

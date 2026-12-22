@@ -82,9 +82,7 @@ func (s service) passwordAction(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if !ok {
-			r.Body = io.NopCloser(bytes.NewReader(raw))
-			r.ContentLength = int64(len(raw))
-			s.fallback.ServeHTTP(w, r)
+			rejectAuthentication(w, c, false)
 			return
 		}
 		eligible, err := s.recordActivity(ctx, r, c.ID)
@@ -95,7 +93,7 @@ func (s service) passwordAction(w http.ResponseWriter, r *http.Request) {
 		if !eligible {
 			r.Body = io.NopCloser(bytes.NewReader(raw))
 			r.ContentLength = int64(len(raw))
-			s.fallback.ServeHTTP(w, r)
+			s.nativeRouteFailure(w, r)
 			return
 		}
 		id = c.ID
@@ -178,13 +176,6 @@ func (s service) passwordAction(w http.ResponseWriter, r *http.Request) {
 		}
 		if !validRegistrationPassword(newPassword) {
 			bad(400, passwordRequirement)
-			return
-		}
-		if strings.HasPrefix(hash, "$argon") {
-			tx.Rollback(ctx)
-			r.Body = io.NopCloser(bytes.NewReader(raw))
-			r.ContentLength = int64(len(raw))
-			s.fallback.ServeHTTP(w, r)
 			return
 		}
 		if !loginPassword(hash, deckString(payload["currentPassword"])) {

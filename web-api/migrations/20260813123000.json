@@ -1,0 +1,9 @@
+{
+  "version": "20260813123000",
+  "description": "Persist runtime presence lifecycle handoffs until Symfony acknowledges them.",
+  "transactional": true,
+  "statements": [
+    "CREATE TABLE IF NOT EXISTS game_runtime_lifecycle_outbox (\r\n    event_id VARCHAR(120) NOT NULL PRIMARY KEY,\r\n    game_id VARCHAR(36) NOT NULL,\r\n    type VARCHAR(64) NOT NULL,\r\n    generation INT NOT NULL,\r\n    fencing BIGINT NOT NULL,\r\n    version INT NOT NULL,\r\n    occurred_at TIMESTAMP(6) WITHOUT TIME ZONE NOT NULL,\r\n    queued_at TIMESTAMP(6) WITHOUT TIME ZONE NOT NULL,\r\n    available_at TIMESTAMP(6) WITHOUT TIME ZONE NOT NULL,\r\n    attempts INT NOT NULL DEFAULT 0,\r\n    CONSTRAINT chk_game_runtime_lifecycle_outbox_type CHECK (\r\n        type IN ('game.all_players_disconnected', 'game.all_disconnected_cancelled')\r\n    )\r\n)",
+    "CREATE INDEX IF NOT EXISTS idx_game_runtime_lifecycle_outbox_available_at ON game_runtime_lifecycle_outbox (available_at, queued_at)"
+  ]
+}

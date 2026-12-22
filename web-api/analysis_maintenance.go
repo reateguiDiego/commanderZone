@@ -141,7 +141,7 @@ func runAnalysisMaintenance(command string, args []string) error {
 	}
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
-	db, err := pgxpool.New(ctx, os.Getenv("DATABASE_URL"))
+	db, err := pgxpool.New(ctx, databaseURL())
 	if err != nil {
 		return err
 	}

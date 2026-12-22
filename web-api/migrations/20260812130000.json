@@ -1,0 +1,9 @@
+{
+  "version": "20260812130000",
+  "description": "Add a durable, cross-runtime lifecycle closing fence.",
+  "transactional": true,
+  "statements": [
+    "ALTER TABLE game ADD COLUMN IF NOT EXISTS runtime_closing BOOLEAN NOT NULL DEFAULT FALSE",
+    "CREATE TABLE IF NOT EXISTS game_runtime_closing (\r\n    game_id VARCHAR(36) NOT NULL,\r\n    claimed_at TIMESTAMP(6) WITHOUT TIME ZONE NOT NULL,\r\n    PRIMARY KEY(game_id)\r\n)"
+  ]
+}

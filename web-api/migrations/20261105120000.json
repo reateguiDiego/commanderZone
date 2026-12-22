@@ -1,0 +1,9 @@
+{
+  "version": "20261105120000",
+  "description": "Support ordered localized printing selection and covering locale metadata reads.",
+  "transactional": false,
+  "statements": [
+    "CREATE INDEX CONCURRENTLY idx_card_print_localized_choice ON card_print (normalized_name, set_code, collector_number, scryfall_id)",
+    "CREATE INDEX CONCURRENTLY idx_card_print_locale_choice ON card_print_locale (print_scryfall_id, lang) INCLUDE (image_status)"
+  ]
+}

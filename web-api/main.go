@@ -8,8 +8,7 @@ import (
 	"encoding/json"
 	"log"
 	"net/http"
-	"net/http/httputil"
-	"net/url"
+
 	"os"
 	"strings"
 	"time"
@@ -77,12 +76,26 @@ type service struct {
 	fallback         http.Handler
 	events           publisher
 	visitSecret      []byte
-	geoConfigured    bool
 	catalog          *catalogCache
 	communityCache   *communityReadCache
 }
 
 func (s service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if s.healthProbe(w, r) {
+		return
+	}
+	if r.Method == "POST" && r.URL.Path == "/contact" {
+		s.contact(w, r)
+		return
+	}
+	if r.Method == "POST" && r.URL.Path == "/realtime/mercure-cookie" {
+		s.mercureAuthorize(w, r)
+		return
+	}
+	if internalCompactSnapshotPath(r) {
+		s.internalCompactSnapshot(w, r)
+		return
+	}
 	if gameDebugPath(r) {
 		s.gameDebugHealth(w, r)
 		return
@@ -150,7 +163,7 @@ func (s service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 					return
 				}
 			}
-			s.fallback.ServeHTTP(w, r)
+			s.nativeRouteFailure(w, r)
 		}
 		return
 	}
@@ -194,7 +207,13 @@ func (s service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		c, ok := authenticate(r.Header.Get("Authorization"), s.secret, time.Now().Unix())
-		if ok && !c.Impersonated {
+		if ok && c.Impersonated {
+			ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
+			defer cancel()
+			s.cachedCommunityRead(ctx, w, r, c.ID)
+			return
+		}
+		if ok {
 			ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
 			defer cancel()
 			eligible, err := s.recordActivity(ctx, r, c.ID)
@@ -207,13 +226,13 @@ func (s service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 		}
-		s.fallback.ServeHTTP(w, r)
+		rejectAuthentication(w, c, ok)
 		return
 	}
 	if communityDeckWritePath(r.Method, r.URL.Path) {
 		c, ok := authenticate(r.Header.Get("Authorization"), s.secret, time.Now().Unix())
 		if !ok || c.Impersonated {
-			s.fallback.ServeHTTP(w, r)
+			rejectAuthentication(w, c, ok)
 			return
 		}
 		ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
@@ -224,7 +243,7 @@ func (s service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if !eligible {
-			s.fallback.ServeHTTP(w, r)
+			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "Authentication required."})
 			return
 		}
 		s.communityDeckWrite(ctx, w, r, c.ID)
@@ -233,7 +252,7 @@ func (s service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if (assistantRoomPath(r.Method, r.URL.Path) || assistantJoinPath(r.Method, r.URL.Path) || assistantActionPath(r.Method, r.URL.Path)) && (r.Method == http.MethodGet || s.events.endpoint != "" && len(s.events.secret) > 0) {
 		c, ok := authenticate(r.Header.Get("Authorization"), s.secret, time.Now().Unix())
 		if !ok || c.Impersonated {
-			s.fallback.ServeHTTP(w, r)
+			rejectAuthentication(w, c, ok)
 			return
 		}
 		ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
@@ -244,7 +263,7 @@ func (s service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if !eligible {
-			s.fallback.ServeHTTP(w, r)
+			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "Authentication required."})
 			return
 		}
 		if assistantActionPath(r.Method, r.URL.Path) {
@@ -290,14 +309,14 @@ func (s service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	inviteWrite := inviteSendPath(r.Method, r.URL.Path) && s.events.endpoint != "" && len(s.events.secret) > 0
 	messageWrite := isMessageRead(r.Method, r.URL.Path) && s.events.endpoint != "" && len(s.events.secret) > 0
 	if !rematch && !roomStart && !roomDelete && !roomDeparture && !roomRoll && !roomJoin && !roomDetail && !roomUpdate && !roomCreate && !roomList && !roomPresence && !deckAnalysis && !inviteResponse && !deckValidation && !deckExport && !deckImport && !deckCardWrite && !deckWrite && !offlineWrite && !inviteWrite && friendAction == "" && !messageWrite && (r.Method != http.MethodGet || !isMigratedRead(r.URL.Path)) {
-		s.fallback.ServeHTTP(w, r)
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "Route not found."})
 		return
 	}
 	if r.Method == http.MethodGet && cardReadPath(r.URL.Path) && r.Header.Get("Authorization") == "" {
 		ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
 		defer cancel()
 		if !s.catalogRead(ctx, w, r, "") {
-			s.fallback.ServeHTTP(w, r)
+			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "Internal server error."})
 		}
 		return
 	}
@@ -308,7 +327,7 @@ func (s service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !ok || c.Impersonated {
-		s.fallback.ServeHTTP(w, r)
+		rejectAuthentication(w, c, ok)
 		return
 	}
 	timeout := 3 * time.Second
@@ -319,7 +338,7 @@ func (s service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	defer cancel()
 	if roomPresence {
 		if !s.roomPresence(ctx, w, r, c.ID) {
-			s.fallback.ServeHTTP(w, r)
+			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "Internal server error."})
 		}
 		return
 	}
@@ -333,12 +352,12 @@ func (s service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !eligible {
-		s.fallback.ServeHTTP(w, r)
+		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "Authentication required."})
 		return
 	}
 	if cardReadPath(r.URL.Path) {
 		if !s.catalogRead(ctx, w, r, c.ID) {
-			s.fallback.ServeHTTP(w, r)
+			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "Internal server error."})
 		}
 		return
 	}
@@ -352,13 +371,13 @@ func (s service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if roomDelete {
 		if !s.deleteRoom(ctx, w, r, c.ID) {
-			s.fallback.ServeHTTP(w, r)
+			s.nativeRouteFailure(w, r)
 		}
 		return
 	}
 	if roomDeparture {
 		if !s.departRoom(ctx, w, r, c.ID) {
-			s.fallback.ServeHTTP(w, r)
+			s.nativeRouteFailure(w, r)
 		}
 		return
 	}
@@ -380,19 +399,19 @@ func (s service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if roomDetail {
 		if !s.roomDetail(ctx, w, r, c.ID) {
-			s.fallback.ServeHTTP(w, r)
+			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "Internal server error."})
 		}
 		return
 	}
 	if roomList {
 		if !s.listRooms(ctx, w, r, c.ID) {
-			s.fallback.ServeHTTP(w, r)
+			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "Internal server error."})
 		}
 		return
 	}
 	if deckAnalysis {
 		if !s.analysisRead(ctx, w, r, c.ID) {
-			s.fallback.ServeHTTP(w, r)
+			s.nativeRouteFailure(w, r)
 		}
 		return
 	}
@@ -418,13 +437,13 @@ func (s service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if deckReadPath(r.URL.Path) {
 		if !s.deckReads(ctx, w, r, c.ID) {
-			s.fallback.ServeHTTP(w, r)
+			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "Internal server error."})
 		}
 		return
 	}
 	if inviteResponse {
 		if !s.respondInvite(ctx, w, r, c.ID) {
-			s.fallback.ServeHTTP(w, r)
+			s.nativeRouteFailure(w, r)
 		}
 		return
 	}
@@ -442,7 +461,7 @@ func (s service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if inviteReadPath(r.URL.Path) {
 		if !s.readInvites(ctx, w, r, c.ID) {
-			s.fallback.ServeHTTP(w, r)
+			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "Internal server error."})
 		}
 		return
 	}
@@ -464,7 +483,7 @@ func (s service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		result, err = s.readFriends(ctx, c.ID, r.URL.Path)
 	}
 	if err != nil {
-		s.fallback.ServeHTTP(w, r)
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "Internal server error."})
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
@@ -492,6 +511,26 @@ func main() {
 			command = runRuntimeStopWorker
 		case "notification-worker":
 			command = runNotificationWorker
+		case "scryfall-tags-sync", "scryfall-game-changers-sync":
+			command = func(args []string) error { return syncScryfallAnalysis(os.Args[1], args) }
+		case "analysis-data-rebuild-local":
+			command = rebuildLocalAnalysis
+		case "e2e-grant-role":
+			command = grantE2ERole
+		case "user-daily-visits-debug-client-ip":
+			command = debugVisitIP
+		case "catalog-reset":
+			command = catalogReset
+		case "catalog-maintain":
+			command = maintainCatalog
+		case "semantic-overclassification-audit":
+			command = semanticOverclassificationAudit
+		case "community-explain-previews":
+			command = explainCommunityPreviews
+		case "database-migrate":
+			command = runDatabaseMigrations
+		case "healthcheck":
+			command = runWebAPIHealthcheck
 		case "maintenance-status":
 			command = runMaintenanceStatus
 		case "user-daily-visits-prune":
@@ -548,26 +587,15 @@ func main() {
 	if secret == "" {
 		log.Fatal("JWT_SECRET_KEY required")
 	}
-	upstream, err := url.Parse(os.Getenv("SYMFONY_URL"))
-	if err != nil || upstream.Host == "" {
-		log.Fatal("SYMFONY_URL required")
-	}
-	db, err := pgxpool.New(context.Background(), os.Getenv("DATABASE_URL"))
+	db, err := pgxpool.New(context.Background(), databaseURL())
 	if err != nil {
 		log.Fatal(err)
 	}
 	defer db.Close()
-	proxy := httputil.NewSingleHostReverseProxy(upstream)
-	proxy.ModifyResponse = func(r *http.Response) error {
-		r.Header.Set("X-CZ-Backend", "symfony")
-		for key := range r.Header {
-			if strings.HasPrefix(strings.ToLower(key), "access-control-") {
-				r.Header.Del(key)
-			}
-		}
-		return nil
+	if loadLoginConfig() == nil {
+		log.Fatal("APP_SECRET required")
 	}
-	apiService := service{google: loadGoogleVerifier(), registrationMail: loadRegistrationMail(), loginConfig: loadLoginConfig(), db: db, secret: []byte(secret), fallback: proxy, catalog: &catalogCache{}, communityCache: &communityReadCache{}, visitSecret: []byte(visitSecret), geoConfigured: os.Getenv("USER_VISIT_GEOIP_COUNTRY_DATABASE") != "", events: publisher{endpoint: os.Getenv("MERCURE_URL"), secret: []byte(os.Getenv("MERCURE_JWT_SECRET")), client: &http.Client{Timeout: 3 * time.Second}}}
+	apiService := service{google: loadGoogleVerifier(), registrationMail: loadRegistrationMail(), loginConfig: loadLoginConfig(), db: db, secret: []byte(secret), catalog: &catalogCache{}, communityCache: &communityReadCache{}, visitSecret: []byte(visitSecret), events: publisher{endpoint: os.Getenv("MERCURE_URL"), secret: []byte(os.Getenv("MERCURE_JWT_SECRET")), client: &http.Client{Timeout: 3 * time.Second}}}
 	if os.Getenv("NOTIFICATION_WORKER_EXTERNAL") != "1" && apiService.events.endpoint != "" && len(apiService.events.secret) > 0 {
 		go apiService.runAssistantRealtime(context.Background())
 		go apiService.runLifecycleNotifications(context.Background())

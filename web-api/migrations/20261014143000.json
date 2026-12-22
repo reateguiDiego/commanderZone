@@ -1,0 +1,8 @@
+{
+  "version": "20261014143000",
+  "description": "Maintain locale visibility and statistics more frequently for coverage reads.",
+  "transactional": true,
+  "statements": [
+    "ALTER TABLE card_print_locale SET (\n    autovacuum_vacuum_scale_factor = 0.01,\n    autovacuum_vacuum_threshold = 500,\n    autovacuum_analyze_scale_factor = 0.02,\n    autovacuum_analyze_threshold = 500\n)"
+  ]
+}

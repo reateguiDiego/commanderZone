@@ -1,0 +1,11 @@
+{
+  "version": "20260706181000",
+  "description": "Track mana analysis data version for advanced deck analysis snapshots.",
+  "transactional": true,
+  "statements": [
+    "INSERT INTO deck_analysis_data_version (key, version, updated_at)\r\nVALUES ('mana', 'initial', NOW())\r\nON CONFLICT (key) DO NOTHING",
+    "ALTER TABLE deck_advanced_analysis_snapshot ADD COLUMN IF NOT EXISTS mana_data_version TEXT NOT NULL DEFAULT 'initial'",
+    "ALTER TABLE deck_advanced_analysis_snapshot ALTER COLUMN mana_data_version DROP DEFAULT",
+    "CREATE INDEX IF NOT EXISTS idx_deck_advanced_analysis_snapshot_mana_data_version ON deck_advanced_analysis_snapshot (mana_data_version)"
+  ]
+}

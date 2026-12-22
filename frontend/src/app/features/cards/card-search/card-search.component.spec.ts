@@ -2,7 +2,7 @@ import { importProvidersFrom, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
-import { ChevronLeft, ChevronRight, CircleHelp, Image, Info, List, LucideAngularModule, RotateCcw, RotateCw, Search, SlidersHorizontal, X } from 'lucide-angular';
+import { ArrowLeft, Ban, BarChart3, Bell, Biohazard, BookmarkPlus, Bug, Building2, Camera, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Circle, CircleHelp, CircleQuestionMark, CircleUserRound, Copy, Crown, Dices, DoorOpen, EllipsisVertical, Eye, EyeOff, FileDown, FileUp, Flag, FlaskConical, Folder, FolderPlus, Ghost, Gift, Globe, Hammer, Heart, HeartHandshake, History, Image, Info, KeyRound, Layers3, LayoutGrid, Library, Link, Link2Off, List, LoaderCircle, Lock, LogIn, LogOut, LucideAngularModule, MapPin, Maximize2, Menu, MessageCircle, MessageSquare, Minus, MoonStar, MoreVertical, MoveDown, MoveUp, Palette, Pencil, Play, Plus, Radiation, RefreshCcw, Repeat, RotateCcw, RotateCw, Save, ScrollText, Search, SearchX, Send, Settings, ShieldAlert, ShieldCheck, Shuffle, Skull, SlidersHorizontal, Sparkles, Square, Sun, Swords, TabletSmartphone, Tickets, Trash, Trash2, TriangleAlert, Trophy, Unlink2, Upload, UserPlus, UserRoundX, Users, Vote, Zap } from 'lucide-angular';
 import { of, Subject } from 'rxjs';
 import { CardsApi } from '../../../core/api/cards.api';
 import { CardsLanguageService } from '../../../core/api/cards-language.service';
@@ -78,7 +78,7 @@ describe('CardSearchComponent', () => {
       imports: [CardSearchComponent],
       providers: [
         provideRouter([]),
-        importProvidersFrom(LucideAngularModule.pick({ Search, CircleHelp, Info, RotateCcw, RotateCw, List, Image, X, ChevronLeft, ChevronRight, SlidersHorizontal })),
+        importProvidersFrom(LucideAngularModule.pick({ ArrowLeft, Ban, BarChart3, Bell, Biohazard, BookmarkPlus, Bug, Building2, Camera, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Circle, CircleHelp, CircleQuestionMark, CircleUserRound, Copy, Crown, Dices, DoorOpen, EllipsisVertical, Eye, EyeOff, FileDown, FileUp, Flag, FlaskConical, Folder, FolderPlus, Ghost, Gift, Globe, Hammer, Heart, HeartHandshake, History, Image, Info, KeyRound, Layers3, LayoutGrid, Library, Link, Link2Off, List, LoaderCircle, Lock, LogIn, LogOut, MapPin, Maximize2, Menu, MessageCircle, MessageSquare, Minus, MoonStar, MoreVertical, MoveDown, MoveUp, Palette, Pencil, Play, Plus, Radiation, RefreshCcw, Repeat, RotateCcw, RotateCw, Save, ScrollText, Search, SearchX, Send, Settings, ShieldAlert, ShieldCheck, Shuffle, Skull, SlidersHorizontal, Sparkles, Square, Sun, Swords, TabletSmartphone, Tickets, Trash, Trash2, TriangleAlert, Trophy, Unlink2, Upload, UserPlus, UserRoundX, Users, Vote, Zap })),
         { provide: CardsApi, useValue: cardsApi },
         { provide: CardsLanguageService, useValue: cardsLanguageService },
         { provide: DecksApi, useValue: decksApi },
@@ -161,12 +161,12 @@ describe('CardSearchComponent', () => {
     await fixture.whenStable();
 
     const header = TestBed.inject(PageHeaderStore);
-    expect(header.state()?.titleActions?.[0]?.expanded).toBe(false);
-    header.state()?.titleActions?.[0]?.execute();
+    expect(header.state()?.titleActions?.find(action => action.id === 'card-search-help')?.expanded).toBe(false);
+    header.state()?.titleActions?.find(action => action.id === 'card-search-help')?.execute();
     fixture.detectChanges();
 
     expect(fixture.componentInstance.searchHelpOpen()).toBe(true);
-    expect(header.state()?.titleActions?.[0]?.expanded).toBe(true);
+    expect(header.state()?.titleActions?.find(action => action.id === 'card-search-help')?.expanded).toBe(true);
     expect(fixture.nativeElement.querySelector('.search-help--floating .search-help__body')).not.toBeNull();
   });
 

@@ -89,7 +89,7 @@ func (s service) deleteAccount(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !ok {
-		s.fallback.ServeHTTP(w, r)
+		rejectAuthentication(w, c, false)
 		return
 	}
 	s.deleteAccountTarget(ctx, w, c.ID, nil)

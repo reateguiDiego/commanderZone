@@ -1,0 +1,8 @@
+{
+  "version": "20260429121000",
+  "description": "Drop room invite partial index not represented in Doctrine metadata.",
+  "transactional": true,
+  "statements": [
+    "DROP INDEX IF EXISTS uniq_room_invite_pending"
+  ]
+}

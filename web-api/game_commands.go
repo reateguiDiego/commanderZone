@@ -48,7 +48,7 @@ func mutateChatReactions(current any, actor, name, reaction string, now time.Tim
 func (s service) gameCommand(w http.ResponseWriter, r *http.Request) {
 	c, ok := authenticate(r.Header.Get("Authorization"), s.secret, time.Now().Unix())
 	if !ok {
-		s.fallback.ServeHTTP(w, r)
+		rejectAuthentication(w, c, false)
 		return
 	}
 	bad := func(status int, message string) { writeJSON(w, status, map[string]string{"error": message}) }
@@ -64,7 +64,7 @@ func (s service) gameCommand(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !eligible {
-		s.fallback.ServeHTTP(w, r)
+		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "Authentication required."})
 		return
 	}
 	gameID := strings.Split(r.URL.Path, "/")[2]

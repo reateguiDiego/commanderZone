@@ -1,0 +1,9 @@
+{
+  "version": "20260812140000",
+  "description": "Add the durable, retryable runtime-stop outbox for lifecycle workers.",
+  "transactional": true,
+  "statements": [
+    "CREATE TABLE game_runtime_stop_queue (\r\n    game_id VARCHAR(36) NOT NULL,\r\n    queued_at TIMESTAMP(6) WITHOUT TIME ZONE NOT NULL,\r\n    available_at TIMESTAMP(6) WITHOUT TIME ZONE NOT NULL,\r\n    attempts INT NOT NULL DEFAULT 0,\r\n    PRIMARY KEY(game_id)\r\n)",
+    "CREATE INDEX idx_game_runtime_stop_queue_available_at ON game_runtime_stop_queue (available_at, queued_at)"
+  ]
+}

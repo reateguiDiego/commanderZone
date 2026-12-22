@@ -27,7 +27,7 @@ func catalogMaintenance(command string, args []string) error {
 		return errors.New("invalid options")
 	}
 	ctx := context.Background()
-	db, err := pgxpool.New(ctx, os.Getenv("DATABASE_URL"))
+	db, err := pgxpool.New(ctx, databaseURL())
 	if err != nil {
 		return err
 	}

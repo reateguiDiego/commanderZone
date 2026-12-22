@@ -11,7 +11,6 @@ describe('CreatePlaymatSpoilerComponent', () => {
   it('renders the free tier by default with lazy async images', () => {
     const fixture = TestBed.createComponent(CreatePlaymatSpoilerComponent);
     fixture.componentRef.setInput('selectedPlaymatPath', DEFAULT_PLAYMAT_PATH);
-    fixture.componentRef.setInput('initialPlaymatPath', DEFAULT_PLAYMAT_PATH);
     fixture.detectChanges();
 
     const images = fixture.nativeElement.querySelectorAll('.create-playmat-option-image') as NodeListOf<HTMLImageElement>;
@@ -35,7 +34,6 @@ describe('CreatePlaymatSpoilerComponent', () => {
   it('switches to the premium tier using the shared tabs', () => {
     const fixture = TestBed.createComponent(CreatePlaymatSpoilerComponent);
     fixture.componentRef.setInput('selectedPlaymatPath', DEFAULT_PLAYMAT_PATH);
-    fixture.componentRef.setInput('initialPlaymatPath', DEFAULT_PLAYMAT_PATH);
     fixture.detectChanges();
 
     const tabs = Array.from(fixture.nativeElement.querySelectorAll('.create-playmat-tier-tabs [role="tab"]') as NodeListOf<HTMLButtonElement>);
@@ -62,7 +60,6 @@ describe('CreatePlaymatSpoilerComponent', () => {
     const next = freePlaymats[1];
     const emitted: string[] = [];
     fixture.componentRef.setInput('selectedPlaymatPath', selected.path);
-    fixture.componentRef.setInput('initialPlaymatPath', selected.path);
     fixture.componentInstance.playmatSelected.subscribe((path) => emitted.push(path));
     fixture.detectChanges();
 
@@ -81,7 +78,6 @@ describe('CreatePlaymatSpoilerComponent', () => {
     try {
       const fixture = TestBed.createComponent(CreatePlaymatSpoilerComponent);
       fixture.componentRef.setInput('selectedPlaymatPath', DEFAULT_PLAYMAT_PATH);
-      fixture.componentRef.setInput('initialPlaymatPath', DEFAULT_PLAYMAT_PATH);
       fixture.detectChanges();
 
       const option = fixture.nativeElement.querySelector('.create-playmat-option') as HTMLButtonElement;
@@ -105,7 +101,6 @@ describe('CreatePlaymatSpoilerComponent', () => {
     try {
       const fixture = TestBed.createComponent(CreatePlaymatSpoilerComponent);
       fixture.componentRef.setInput('selectedPlaymatPath', DEFAULT_PLAYMAT_PATH);
-      fixture.componentRef.setInput('initialPlaymatPath', DEFAULT_PLAYMAT_PATH);
       fixture.detectChanges();
 
       const option = fixture.nativeElement.querySelector('.create-playmat-option') as HTMLButtonElement;
@@ -127,40 +122,4 @@ describe('CreatePlaymatSpoilerComponent', () => {
     }
   });
 
-  it('keeps save disabled while the selected playmat matches the initial playmat', () => {
-    const fixture = TestBed.createComponent(CreatePlaymatSpoilerComponent);
-    const saveEvents: void[] = [];
-    fixture.componentRef.setInput('selectedPlaymatPath', DEFAULT_PLAYMAT_PATH);
-    fixture.componentRef.setInput('initialPlaymatPath', DEFAULT_PLAYMAT_PATH);
-    fixture.componentInstance.save.subscribe(() => saveEvents.push(undefined));
-    fixture.detectChanges();
-
-    const saveButton = fixture.nativeElement.querySelector('.create-playmat-spoiler-actions button') as HTMLButtonElement;
-
-    expect(saveButton.disabled).toBe(true);
-
-    fixture.componentInstance.saveSelection();
-
-    expect(saveEvents.length).toBe(0);
-  });
-
-  it('enables selection and emits from the footer action when the selected playmat changed', () => {
-    const fixture = TestBed.createComponent(CreatePlaymatSpoilerComponent);
-    const saveEvents: void[] = [];
-    fixture.componentRef.setInput('selectedPlaymatPath', PLAYMAT_OPTIONS[1].path);
-    fixture.componentRef.setInput('initialPlaymatPath', DEFAULT_PLAYMAT_PATH);
-    fixture.componentInstance.save.subscribe(() => saveEvents.push(undefined));
-    fixture.detectChanges();
-
-    const buttons = Array.from(
-      fixture.nativeElement.querySelectorAll('.create-playmat-spoiler-actions button') as NodeListOf<HTMLButtonElement>,
-    );
-
-    expect(buttons.map((button) => button.textContent?.trim())).toEqual(['Select']);
-    expect(buttons[0].disabled).toBe(false);
-
-    buttons[0].click();
-
-    expect(saveEvents.length).toBe(1);
-  });
 });

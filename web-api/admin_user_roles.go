@@ -38,7 +38,7 @@ func (s service) adminUpdateUser(w http.ResponseWriter, r *http.Request, princip
 		return
 	}
 	if !eligible {
-		s.fallback.ServeHTTP(w, r)
+		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "Authentication required."})
 		return
 	}
 	raw, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 1<<20))
@@ -171,7 +171,7 @@ func (s service) adminImpersonateUser(w http.ResponseWriter, r *http.Request, pr
 		return
 	}
 	if !eligible {
-		s.fallback.ServeHTTP(w, r)
+		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "Authentication required."})
 		return
 	}
 	tx, err := s.db.Begin(ctx)

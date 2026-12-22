@@ -126,6 +126,19 @@ func TestOrphanedGameReconciliationAndReconnect(t *testing.T) {
 	if err = db.QueryRow(ctx, `SELECT all_disconnected_since,next_lifecycle_at FROM game WHERE id=$1`, game).Scan(&since, &deadline); err != nil || since != nil || deadline != nil {
 		t.Fatal(since, deadline, err)
 	}
+	// Sequential presence events within one second must retain their true order.
+	h.EventID = "subsecond-disconnect"
+	h.Type = "game.all_players_disconnected"
+	h.OccurredAt = now.Add(1600 * time.Millisecond)
+	if got, err := s.applyRuntimeHandoff(ctx, h); err != nil || got["result"] != "applied" {
+		t.Fatal(got, err)
+	}
+	h.EventID = "subsecond-reconnect"
+	h.Type = "game.all_disconnected_cancelled"
+	h.OccurredAt = now.Add(1700 * time.Millisecond)
+	if got, err := s.applyRuntimeHandoff(ctx, h); err != nil || got["result"] != "applied" {
+		t.Fatal(got, err)
+	}
 	h.Type = "game.all_players_disconnected"
 	h.EventID = "disconnect"
 	h.OccurredAt = now.Add(2 * time.Second)

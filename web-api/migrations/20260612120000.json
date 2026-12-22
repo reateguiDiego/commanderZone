@@ -1,0 +1,9 @@
+{
+  "version": "20260612120000",
+  "description": "Persist the latest deck validation status.",
+  "transactional": true,
+  "statements": [
+    "ALTER TABLE deck ADD is_valid BOOLEAN DEFAULT false NOT NULL",
+    "ALTER TABLE deck ALTER is_valid DROP DEFAULT"
+  ]
+}

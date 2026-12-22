@@ -80,7 +80,7 @@ func (s service) submitReport(w http.ResponseWriter, r *http.Request) {
 	fail := func() { bad(500, "Internal server error.") }
 	c, ok := authenticate(r.Header.Get("Authorization"), s.secret, time.Now().Unix())
 	if !ok {
-		s.fallback.ServeHTTP(w, r)
+		rejectAuthentication(w, c, false)
 		return
 	}
 	if c.Impersonated {
@@ -93,7 +93,7 @@ func (s service) submitReport(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !eligible {
-		s.fallback.ServeHTTP(w, r)
+		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "Authentication required."})
 		return
 	}
 	var payload map[string]any
@@ -310,7 +310,7 @@ func (s service) adminReadReports(w http.ResponseWriter, r *http.Request, princi
 		return
 	}
 	if !eligible {
-		s.fallback.ServeHTTP(w, r)
+		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "Authentication required."})
 		return
 	}
 	tx, err := s.db.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})

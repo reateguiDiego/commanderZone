@@ -1,0 +1,8 @@
+{
+  "version": "20260620143000",
+  "description": "Persist the selected user theme.",
+  "transactional": true,
+  "statements": [
+    "ALTER TABLE app_user ADD theme_id VARCHAR(48) DEFAULT 'sunrise' NOT NULL"
+  ]
+}

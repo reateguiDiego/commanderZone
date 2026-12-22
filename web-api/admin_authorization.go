@@ -199,7 +199,7 @@ func (permission adminRoutePermission) check(p adminPrincipal) *adminPermissionE
 func (s service) authorizeAdmin(w http.ResponseWriter, r *http.Request, permission adminRoutePermission) (adminPrincipal, bool) {
 	c, ok := authenticate(r.Header.Get("Authorization"), s.secret, time.Now().Unix())
 	if !ok {
-		s.fallback.ServeHTTP(w, r)
+		rejectAuthentication(w, c, false)
 		return adminPrincipal{}, false
 	}
 	if c.Impersonated {
@@ -210,7 +210,7 @@ func (s service) authorizeAdmin(w http.ResponseWriter, r *http.Request, permissi
 	defer cancel()
 	principal, err := loadAdminPrincipal(ctx, s.db, c.ID)
 	if errors.Is(err, pgx.ErrNoRows) {
-		s.fallback.ServeHTTP(w, r)
+		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "Authentication required."})
 		return adminPrincipal{}, false
 	}
 	if err != nil {

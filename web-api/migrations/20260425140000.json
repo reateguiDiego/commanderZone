@@ -1,0 +1,11 @@
+{
+  "version": "20260425140000",
+  "description": "Add card localization fields and print lookup index.",
+  "transactional": true,
+  "statements": [
+    "ALTER TABLE card ADD lang VARCHAR(8) DEFAULT NULL",
+    "ALTER TABLE card ADD printed_name VARCHAR(255) DEFAULT NULL",
+    "ALTER TABLE card ADD flavor_name VARCHAR(255) DEFAULT NULL",
+    "CREATE INDEX idx_card_print ON card (set_code, collector_number)"
+  ]
+}

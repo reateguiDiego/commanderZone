@@ -76,9 +76,9 @@ Set-Location $root
 
 Write-Host ""
 Write-Host "==> Checking backend migrations are up-to-date" -ForegroundColor Cyan
-docker compose exec api php bin/console doctrine:migrations:up-to-date
+docker compose -f docker-compose.web-api-local.yml exec -T web-api /web-api database-migrate --check
 if ($LASTEXITCODE -ne 0) {
-    throw "Doctrine migrations are not up-to-date."
+    throw "Go database migrations are not up-to-date."
 }
 
 $primaryOrigin = $Origins[0]
@@ -104,7 +104,7 @@ $null = Invoke-RestMethod `
 
 Write-Host "==> Marking preflight user as verified in local DB" -ForegroundColor Cyan
 $escapedEmail = $email.Replace("'", "''")
-docker compose exec -T database psql -U commanderzone -d commanderzone -c "UPDATE app_user SET email_verified_at = NOW() WHERE LOWER(email) = LOWER('$escapedEmail');" | Out-Null
+docker compose -f docker-compose.web-api-local.yml exec -T database psql -U commanderzone -d commanderzone -c "UPDATE app_user SET email_verified_at = NOW() WHERE LOWER(email) = LOWER('$escapedEmail');" | Out-Null
 if ($LASTEXITCODE -ne 0) {
     throw "Could not mark preflight user as verified."
 }

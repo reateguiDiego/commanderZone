@@ -3871,7 +3871,7 @@ paths:
     get:
       tags: [Games]
       summary: Read the authoritative compact snapshot for runtime-only recovery.
-      description: Internal HMAC-signed Symfony-to-Go recovery endpoint. The runtime calls it only after its locally persisted compact snapshot fails checksum validation, then re-signs the recovered state locally. It is never on the gameplay hot path.
+      description: Internal HMAC-signed Go recovery endpoint. Returns a persisted compact-v2 recovery base for runtime replay and validation. Legacy snapshot formats are retired.
       security: []
       parameters:
         - $ref: '#/components/parameters/Id'
@@ -3903,6 +3903,10 @@ paths:
           $ref: '#/components/responses/Error'
         '404':
           $ref: '#/components/responses/Error'
+        '410':
+          description: The persisted snapshot uses a retired format.
+        '500':
+          description: Invalid or unavailable persisted runtime snapshot.
   /games/{id}/control-plane:
     get:
       tags: [Games]

@@ -1,0 +1,21 @@
+{
+  "version": "20260929130000",
+  "description": "Reduce moderation evidence to reviewer-relevant historical chat and game-log fields.",
+  "transactional": true,
+  "statements": [
+    "ALTER TABLE game_chat_message ADD COLUMN actor_display_name VARCHAR(120) DEFAULT NULL",
+    "UPDATE game_chat_message message\r\nSET actor_display_name = user_row.display_name\r\nFROM app_user user_row\r\nWHERE user_row.id = message.actor_id",
+    "UPDATE game_chat_message SET actor_display_name = 'Unknown player' WHERE actor_display_name IS NULL",
+    "ALTER TABLE game_chat_message ALTER COLUMN actor_display_name SET NOT NULL",
+    "ALTER TABLE game_moderation_evidence_snapshot DROP COLUMN finished_at",
+    "ALTER TABLE game_moderation_evidence_snapshot DROP COLUMN metadata",
+    "ALTER TABLE game_moderation_evidence_chat_message DROP COLUMN actor_id",
+    "ALTER TABLE game_moderation_evidence_chat_message DROP COLUMN reactions",
+    "ALTER TABLE game_moderation_evidence_chat_message DROP COLUMN target_player_id",
+    "ALTER TABLE game_moderation_evidence_chat_message DROP COLUMN target_display_name",
+    "ALTER TABLE game_moderation_evidence_log_entry ADD COLUMN actor_display_name VARCHAR(120) DEFAULT NULL",
+    "UPDATE game_moderation_evidence_log_entry\r\nSET actor_display_name = NULLIF(BTRIM(metadata->>'actorDisplayName'), '')\r\nWHERE metadata->>'actorDisplayName' IS NOT NULL",
+    "ALTER TABLE game_moderation_evidence_log_entry DROP COLUMN type",
+    "ALTER TABLE game_moderation_evidence_log_entry DROP COLUMN metadata"
+  ]
+}

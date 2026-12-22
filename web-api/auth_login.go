@@ -1,7 +1,6 @@
 package main
 
 import (
-	"bytes"
 	"context"
 	"crypto/hmac"
 
@@ -86,6 +85,9 @@ func signedLoginJWT(secret []byte, claims map[string]any) string {
 const loginDummyHash = "$2y$13$7EqJtq98hPqEX7fNZaFWoO5D1MPD6u0RJuC1rWmaA2yJ2Hk2gH1fK"
 
 func loginPasswordOrDummy(hash, password string) bool {
+	if strings.HasPrefix(hash, "$argon") {
+		return loginPassword(hash, password)
+	}
 	if _, err := bcrypt.Cost([]byte(hash)); err != nil {
 		loginPassword(loginDummyHash, password)
 		return false
@@ -95,6 +97,9 @@ func loginPasswordOrDummy(hash, password string) bool {
 func loginPassword(hash, password string) bool {
 	if password == "" || len(password) > 4096 {
 		return false
+	}
+	if strings.HasPrefix(hash, "$argon") {
+		return verifyArgonPassword(hash, password)
 	}
 	if len(password) > 72 || strings.ContainsRune(password, 0) {
 		sum := sha512.Sum512([]byte(password))
@@ -143,11 +148,6 @@ func (s service) login(w http.ResponseWriter, r *http.Request) {
 	}
 	if ip != "" {
 		scopes = append(scopes, loginScope{"ip", ip})
-	}
-	fallback := func() {
-		r.Body = io.NopCloser(bytes.NewReader(raw))
-		r.ContentLength = int64(len(raw))
-		s.fallback.ServeHTTP(w, r)
 	}
 	fail := func(err error) {
 		log.Printf("login database operation failed: %T", err)
@@ -198,10 +198,6 @@ func (s service) login(w http.ResponseWriter, r *http.Request) {
 		err = s.db.QueryRow(ctx, lookup, normalized).Scan(&id, &hash, &verified)
 		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 			fail(err)
-			return
-		}
-		if id != "" && strings.HasPrefix(hash, "$argon") {
-			fallback()
 			return
 		}
 		// Always perform bcrypt work for a nonempty credential, including unknown users.

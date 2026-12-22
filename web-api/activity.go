@@ -106,7 +106,7 @@ func (s service) recordActivity(ctx context.Context, r *http.Request, id string)
 		return true, nil
 	}
 	ip, prefix, source := visitIP(r)
-	if !visited && (len(s.visitSecret) == 0 || (s.geoConfigured && source == "unconfigured")) {
+	if !visited && len(s.visitSecret) == 0 {
 		return false, nil
 	}
 	tx, err := s.db.Begin(ctx)
@@ -124,13 +124,14 @@ func (s service) recordActivity(ctx context.Context, r *http.Request, id string)
 		updated = tag.RowsAffected() == 1
 	}
 	if !visited {
+		code, name, continent, geoSource := locateVisit(ip, source)
 		ipHash := hashVisit(s.visitSecret, ip)
-		tag, err := tx.Exec(ctx, `INSERT INTO user_daily_visit(id,user_id,visit_date,first_seen_at,ip_hash,ip_prefix,user_agent_hash,geo_source,created_at) VALUES(gen_random_uuid()::text,$1,$2::timestamp::date,$2,$3,$4,$5,$6,$2) ON CONFLICT(user_id,visit_date) DO NOTHING`, id, now, ipHash, prefix, hashVisit(s.visitSecret, r.UserAgent()), source)
+		tag, err := tx.Exec(ctx, `INSERT INTO user_daily_visit(id,user_id,visit_date,first_seen_at,ip_hash,ip_prefix,user_agent_hash,geo_source,country_code,country_name,continent_code,created_at) VALUES(gen_random_uuid()::text,$1,$2::timestamp::date,$2,$3,$4,$5,$6,$7,$8,$9,$2) ON CONFLICT(user_id,visit_date) DO NOTHING`, id, now, ipHash, prefix, hashVisit(s.visitSecret, r.UserAgent()), geoSource, code, name, continent)
 		if err != nil {
 			return false, err
 		}
 		if tag.RowsAffected() == 1 {
-			_, err = tx.Exec(ctx, `UPDATE app_user SET last_seen_at=$2,last_seen_country_code=NULL,last_seen_ip_hash=$3 WHERE id=$1`, id, now, ipHash)
+			_, err = tx.Exec(ctx, `UPDATE app_user SET last_seen_at=$2,last_seen_country_code=$4,last_seen_ip_hash=$3 WHERE id=$1`, id, now, ipHash, code)
 			if err != nil {
 				return false, err
 			}

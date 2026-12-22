@@ -117,95 +117,25 @@ jobs:
             exit 1
           fi
 
-          # The runtime validates lifecycle tables during startup, while the
-          # normal API service depends on a healthy runtime. Run migrations in
-          # a one-off API container first to avoid that circular dependency.
-          # This script itself is fed to the remote shell through stdin. Keep
-          # the one-off migration container non-interactive so it cannot
-          # consume the remaining deployment commands.
-          docker compose "${COMPOSE_ARGS[@]}" run --rm --no-deps --build --interactive=false -e APP_ENV=prod api php bin/console doctrine:migrations:migrate --no-interaction
-
-          docker compose "${COMPOSE_ARGS[@]}" up -d --build --no-deps game-runtime
-          RUNTIME_CONTAINER_ID="$(docker compose "${COMPOSE_ARGS[@]}" ps -q game-runtime)"
-          if [ -z "$RUNTIME_CONTAINER_ID" ]; then
-            echo "Game runtime container not found in compose project." >&2
-            exit 1
-          fi
-          for i in $(seq 1 30); do
-            RUNTIME_HEALTH="$(docker inspect --format='{{if .State.Health}}{{.State.Health.Status}}{{else}}running{{end}}' "$RUNTIME_CONTAINER_ID" 2>/dev/null || true)"
-            if [ "$RUNTIME_HEALTH" = "healthy" ] || [ "$RUNTIME_HEALTH" = "running" ]; then
-              break
-            fi
-            sleep 2
-          done
-          if [ "$RUNTIME_HEALTH" != "healthy" ] && [ "$RUNTIME_HEALTH" != "running" ]; then
-            echo "Game runtime container did not become ready. Current health: $RUNTIME_HEALTH" >&2
-            docker compose "${COMPOSE_ARGS[@]}" logs --tail=100 game-runtime || true
-            exit 1
-          fi
-
-          docker compose "${COMPOSE_ARGS[@]}" up -d --build --no-deps api mercure websocket
-          WS_CONTAINER_ID="$(docker compose "${COMPOSE_ARGS[@]}" ps -q websocket)"
-          if [ -z "$WS_CONTAINER_ID" ]; then
-            echo "Websocket container not found in compose project." >&2
-            exit 1
-          fi
-          for i in $(seq 1 30); do
-            WS_HEALTH="$(docker inspect --format='{{if .State.Health}}{{.State.Health.Status}}{{else}}running{{end}}' "$WS_CONTAINER_ID" 2>/dev/null || true)"
-            if [ "$WS_HEALTH" = "healthy" ] || [ "$WS_HEALTH" = "running" ]; then
-              break
-            fi
-            sleep 2
-          done
-          if [ "$WS_HEALTH" != "healthy" ] && [ "$WS_HEALTH" != "running" ]; then
-            echo "Websocket container did not become ready. Current health: $WS_HEALTH" >&2
-            docker compose "${COMPOSE_ARGS[@]}" logs --tail=100 websocket || true
-            exit 1
-          fi
-
-          # The recreated API initializes its Symfony cache when workers boot.
-          # Verify the actual runtime, since a healthy classic API would otherwise
-          # pass the deployment checks while silently losing worker mode.
-          API_READY=false
-          for i in $(seq 1 30); do
-            if docker compose "${COMPOSE_ARGS[@]}" exec -T api php < "$REPO_DIR/scripts/collect-php-metrics.php" \
-              | python3 -c 'import json,sys; m=json.load(sys.stdin); assert m["status"] == "available" and m["totalWorkers"] == 6 and m["readyWorkers"] == 6'; then
-              API_READY=true
-              break
-            fi
-            sleep 2
-          done
-          if [ "$API_READY" != "true" ]; then
-            echo "API did not start all six FrankenPHP workers." >&2
-            exit 1
-          fi
-
-          # These workers own the durable all-disconnected lifecycle: the
-          # sweeper transitions hot grace -> hibernation -> expiry, and the
-          # stop worker routes the low-frequency runtime operation. They must
-          # be started after migrations so a new lifecycle schema is never
-          # consumed by an older database.
-          docker compose "${COMPOSE_ARGS[@]}" up -d --no-deps lifecycle-sweeper runtime-stop-worker
-          for SERVICE in lifecycle-sweeper runtime-stop-worker; do
-            WORKER_CONTAINER_ID="$(docker compose "${COMPOSE_ARGS[@]}" ps -q "$SERVICE")"
-            if [ -z "$WORKER_CONTAINER_ID" ]; then
-              echo "$SERVICE container was not created by deployment." >&2
-              exit 1
-            fi
-
-            for i in $(seq 1 15); do
-              WORKER_RUNNING="$(docker inspect --format='{{.State.Running}}' "$WORKER_CONTAINER_ID" 2>/dev/null || true)"
-              if [ "$WORKER_RUNNING" = "true" ]; then
-                break
-              fi
-              sleep 1
+          # Apply the Go migration history before recreating runtime and workers.
+          docker compose "${COMPOSE_ARGS[@]}" run --rm --no-deps --build --interactive=false database-migrate
+          docker compose "${COMPOSE_ARGS[@]}" up -d --build api game-runtime mercure lifecycle-sweeper runtime-stop-worker room-lifecycle-sweeper moderation-evidence-worker notification-worker
+          for SERVICE in api game-runtime; do
+            CONTAINER_ID="$(docker compose "${COMPOSE_ARGS[@]}" ps -q "$SERVICE")"
+            READY=false
+            for i in $(seq 1 60); do
+              HEALTH="$(docker inspect --format='{{if .State.Health}}{{.State.Health.Status}}{{else}}running{{end}}' "$CONTAINER_ID" 2>/dev/null || true)"
+              if [ "$HEALTH" = healthy ]; then READY=true; break; fi
+              sleep 2
             done
-
-            if [ "$WORKER_RUNNING" != "true" ]; then
-              echo "$SERVICE did not remain running after deployment." >&2
+            if [ "$READY" != true ]; then
               docker compose "${COMPOSE_ARGS[@]}" logs --tail=100 "$SERVICE" || true
               exit 1
             fi
+          done
+          for SERVICE in lifecycle-sweeper runtime-stop-worker room-lifecycle-sweeper moderation-evidence-worker notification-worker; do
+            CONTAINER_ID="$(docker compose "${COMPOSE_ARGS[@]}" ps -q "$SERVICE")"
+            test "$(docker inspect --format='{{.State.Running}}' "$CONTAINER_ID")" = true
           done
           EOF
 

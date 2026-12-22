@@ -169,9 +169,12 @@ func communityPreviewItems(ctx context.Context, q queryer, rows []map[string]any
 
 const communityPreviewColumns = "c.id,c.scryfall_id,c.name,c.printed_name,c.colors,c.image_uris,c.card_faces,c.type_line"
 
+func communityRandomPreviewSQL(where string, limitParameter int) string {
+	return "WITH selected AS MATERIALIZED(SELECT c.id,random() AS position FROM card c WHERE " + where + " ORDER BY position LIMIT $" + strconv.Itoa(limitParameter) + ") SELECT to_jsonb(p) FROM (SELECT " + communityPreviewColumns + " FROM selected JOIN card c ON c.id=selected.id ORDER BY selected.position) p"
+}
 func communityRandomPreviews(ctx context.Context, q queryer, where string, args []any, limit int, lang string) ([]map[string]any, error) {
 	params := append(append([]any{}, args...), limit)
-	rows, err := readObjects(ctx, q, "WITH selected AS MATERIALIZED(SELECT c.id,random() AS position FROM card c WHERE "+where+" ORDER BY position LIMIT $"+strconv.Itoa(len(params))+") SELECT to_jsonb(p) FROM (SELECT "+communityPreviewColumns+" FROM selected JOIN card c ON c.id=selected.id ORDER BY selected.position) p", params...)
+	rows, err := readObjects(ctx, q, communityRandomPreviewSQL(where, len(params)), params...)
 	if err != nil {
 		return nil, err
 	}
