@@ -101,7 +101,7 @@ describe('DeckCardTextViewComponent', () => {
     fixture.detectChanges();
 
     const button = fixture.nativeElement.querySelector('.face-toggle-button') as HTMLButtonElement;
-    const cardEntry = store.cardColumns()[0]?.groups[0]?.cards[0];
+    const cardEntry = store.cardGroups()[0]?.cards[0];
 
     button.click();
 
@@ -116,7 +116,7 @@ describe('DeckCardTextViewComponent', () => {
     fixture.detectChanges();
 
     const button = fixture.nativeElement.querySelector('.face-toggle-button') as HTMLButtonElement;
-    const cardEntry = store.cardColumns()[0]?.groups[0]?.cards[0];
+    const cardEntry = store.cardGroups()[0]?.cards[0];
 
     button.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse' }));
     button.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
@@ -181,13 +181,12 @@ describe('DeckCardTextViewComponent', () => {
     fixture.detectChanges();
 
     const row = fixture.nativeElement.querySelector('.deck-card-row') as HTMLElement;
-    const cardEntry = store.cardColumns()[0]?.groups[0]?.cards[0];
+    const cardEntry = store.cardGroups()[0]?.cards[0];
 
     expect(cardEntry).toBeDefined();
 
     expect(row.textContent).toContain('Bala Ged Recovery // Bala Ged Sanctuary');
-    expect(row.textContent).toContain('Sorcery');
-    expect(row.textContent).not.toContain('Land');
+    expect(fixture.componentInstance.displayRowTypeLine(cardEntry!.card)).toBe('Sorcery');
     expect(fixture.componentInstance.displayRowManaCost(cardEntry!.card)).toBe('{2}{G}');
     expect(fixture.componentInstance.shouldShowRowManaCost(cardEntry!.card)).toBe(true);
   });
@@ -229,7 +228,7 @@ describe('DeckCardTextViewComponent', () => {
     fixture.detectChanges();
 
     const row = fixture.nativeElement.querySelector('.deck-card-row') as HTMLElement;
-    const cardEntry = store.cardColumns()[0]?.groups[0]?.cards[0];
+    const cardEntry = store.cardGroups()[0]?.cards[0];
 
     row.dispatchEvent(new Event('pointerleave'));
 
