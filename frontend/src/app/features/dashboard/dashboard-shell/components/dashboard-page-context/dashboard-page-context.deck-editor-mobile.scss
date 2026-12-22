@@ -1,0 +1,140 @@
+.page-header-mobile-metrics {
+  display: none;
+}
+
+@media (max-width: 720px) {
+  .page-header-context:is([data-page-context="deck-editor"], [data-page-context="community-deck-detail"]) {
+    --deck-header-bottom-space: 0.8rem;
+
+    gap: 0.4rem;
+    padding-bottom: var(--deck-header-bottom-space);
+
+    .page-header-title {
+      --cz-page-title-font-size: calc(clamp(1.7rem, 7vw, 2.25rem) - 1px);
+    }
+
+    .page-header-mobile-metrics {
+      display: flex;
+      flex: 0 0 auto;
+      justify-content: center;
+
+      .page-header-owner-metrics {
+        width: auto;
+        padding: 0;
+        gap: 0.5rem;
+      }
+
+      .page-header-owner-metrics app-tooltip {
+        flex: 0 0 auto;
+      }
+
+      .deck-card-metric {
+        width: auto;
+        min-height: 1.75rem;
+        padding-inline: 0.4rem;
+        gap: 0.25rem;
+      }
+    }
+
+    .page-header-commander-meta {
+      display: none;
+    }
+
+    .page-header-navigation-row {
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.25rem;
+      padding-bottom: 0.35rem;
+
+      .page-header-detail-row {
+        flex: 0 1 auto;
+        width: auto;
+      }
+
+      .icon-only {
+        width: 2.75rem;
+        min-width: 2.75rem;
+        height: 2.75rem;
+      }
+    }
+
+    .page-header-navigation-row.has-metrics {
+      display: grid;
+      grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
+      column-gap: 0.4rem;
+
+      .page-header-title-back-button {
+        grid-column: 1;
+        grid-row: 1;
+        justify-self: start;
+      }
+
+      .page-header-mobile-metrics {
+        grid-column: 2;
+        grid-row: 1;
+      }
+
+      .page-header-detail-row {
+        grid-column: 3;
+        grid-row: 1;
+        justify-self: end;
+      }
+    }
+
+    .page-header-actions {
+      gap: 0.4rem;
+    }
+
+    .page-header-title-line.has-inline-meta {
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .page-header-title-line .page-header-title-main {
+      flex: 1 1 auto;
+    }
+
+    .page-header-title h1 {
+      line-height: 1.35;
+      overflow-wrap: anywhere;
+    }
+
+    .page-header-commander-art,
+    .page-header-commander-art.is-pair {
+      inset-inline: 52% 0;
+      opacity: 0.48;
+      -webkit-mask-image: linear-gradient(90deg, transparent, #000 45%, transparent);
+      mask-image: linear-gradient(90deg, transparent, #000 45%, transparent);
+    }
+
+    .page-header-title-hero {
+      width: 100%;
+      margin-top: 0.35rem;
+    }
+  }
+}
+
+@media (max-width: 360px) {
+  .page-header-context:is([data-page-context="deck-editor"], [data-page-context="community-deck-detail"]) .page-header-navigation-row.has-metrics {
+    column-gap: 0.2rem;
+
+    .page-header-actions {
+      gap: 0.2rem;
+    }
+
+    .icon-only {
+      width: 2.1rem;
+      min-width: 2.1rem;
+    }
+
+    .page-header-mobile-metrics {
+      .page-header-owner-metrics {
+        gap: 0.3rem;
+      }
+
+      .deck-card-metric {
+        padding-inline: 0.2rem;
+      }
+    }
+  }
+}

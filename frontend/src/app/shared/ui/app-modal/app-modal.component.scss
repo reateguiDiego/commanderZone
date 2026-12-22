@@ -20,6 +20,25 @@
     rgb(var(--cz-bg-rgb) / 88%);
 }
 
+.modal-backdrop[popover] {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  color: inherit;
+}
+
+.modal-backdrop[popover]:not(:popover-open) {
+  display: none;
+}
+
+.modal-backdrop[popover]::backdrop {
+  background: transparent;
+}
+
 .modal-panel {
   position: relative;
   box-sizing: border-box;

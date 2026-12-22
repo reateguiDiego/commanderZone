@@ -1538,6 +1538,8 @@
       "colorIdentity": "Identidade de cor: {{ colors }}",
       "commanderMode": "Modo Comandante: {{ mode }}",
       "fromSourceCard": "De {{ name }}",
+
+      "tokenSourceLabel": "De",
       "historyCardsSummary": "Cartas {{ count }} - {{ commanders }}",
       "importSummary": "Cartas analisadas: {{ parsed }}, importadas: {{ imported }}, ausentes: {{ missing }}.",
       "noCommander": "Sem Comandante",

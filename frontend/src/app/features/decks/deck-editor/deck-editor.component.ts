@@ -14,6 +14,7 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { LucideAngularModule } from 'lucide-angular';
 import { PageHeaderStore } from '../../../core/ui/page-header.store';
+import { LoadingStore } from '../../../core/loading/loading.store';
 import { Card } from '../../../core/models/card.model';
 import { Deck } from '../../../core/models/deck.model';
 import { CardAutocompleteComponent } from '../../../shared/components/card-autocomplete/card-autocomplete.component';
@@ -28,7 +29,6 @@ import { DeckCardTextViewComponent } from './deck-card-text-view/deck-card-text-
 import { DeckCosmeticSelectionModalComponent } from '../components/deck-cosmetic-selection-modal/deck-cosmetic-selection-modal.component';
 import { type DeckCosmeticSelectionKind } from '../components/deck-cosmetic-selection/deck-cosmetic-selection.component';
 import { CzButtonDirective } from '../../../shared/ui/button/button.directive';
-import { GlobalLoaderComponent } from '../../../shared/ui/global-loader/global-loader.component';
 import { TabListComponent, type TabListItem } from '../../../shared/ui/tab-list/tab-list.component';
 import { TooltipComponent } from '../../../shared/ui/tooltip/tooltip.component';
 import { CardFaceImageComponent } from '../../../shared/components/card-face-image/card-face-image.component';
@@ -54,7 +54,6 @@ import { bestCardArtImage } from '../../../shared/utils/card-image';
     DeckCardTextViewComponent,
     DeckCosmeticSelectionModalComponent,
     CzButtonDirective,
-    GlobalLoaderComponent,
     TabListComponent,
     TooltipComponent,
     CardFaceImageComponent,
@@ -72,6 +71,8 @@ import { bestCardArtImage } from '../../../shared/utils/card-image';
 })
 export class DeckEditorComponent implements OnDestroy {
   readonly store = inject(DeckEditorStore);
+  private readonly globalLoading = inject(LoadingStore).globalOverlayVisible;
+  readonly contentLoading = computed(() => this.store.loading() || this.globalLoading());
   readonly deckCosmeticsSection = computed<DeckCosmeticsSectionState | null>(() => {
     const deck = this.store.deck();
     return deck

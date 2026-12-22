@@ -436,16 +436,8 @@ export class DeckListStore {
     return this.newFolderName.trim().length > this.maxFolderNameLength;
   }
 
-  newFolderNameHelp(): string {
-    return this.nameLengthHelp(this.newFolderName, this.maxFolderNameLength);
-  }
-
   isRenameFolderNameTooLong(): boolean {
     return this.renameFolderName.trim().length > this.maxFolderNameLength;
-  }
-
-  renameFolderNameHelp(): string {
-    return this.nameLengthHelp(this.renameFolderName, this.maxFolderNameLength);
   }
 
   canSaveFolderRename(): boolean {

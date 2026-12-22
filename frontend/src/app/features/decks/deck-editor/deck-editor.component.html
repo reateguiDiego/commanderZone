@@ -1,11 +1,11 @@
-<section class="page-stack">
-  @if (store.loading()) {
-    <div class="deck-editor-loading-screen">
-      <app-global-loader mode="contained" />
-    </div>
-  } @else if (store.error()) {
+<section
+  class="page-stack"
+  [class.deck-editor-content--loading]="contentLoading()"
+  [attr.inert]="contentLoading() ? '' : null"
+>
+  @if (!store.loading() && store.error()) {
     <p class="notice error">{{ store.error()! | runtimeTranslate }}</p>
-  } @else if (store.deck(); as deck) {
+  } @else if (!store.loading() && store.deck(); as deck) {
     @if (actionError()) {
       <p class="notice error">{{ actionError()! | runtimeTranslate }}</p>
     }
@@ -566,7 +566,7 @@
       [ariaLabel]="'shared.text.selectPrintVersion' | runtimeTranslate"
       secondaryLabel="shared.text.close"
       [showPrimary]="false"
-      size="wide"
+      [size]="store.hasSinglePrintVersionOption() ? 'narrow' : 'wide'"
       (secondary)="store.closePrintVersionModal()"
     >
       @if (store.printVersionEntry(); as entry) {

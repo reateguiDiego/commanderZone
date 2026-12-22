@@ -11,6 +11,19 @@ describe('AppModalComponent', () => {
     }).compileComponents();
   });
 
+  it('only uses the browser top layer when requested and supported', () => {
+    const fixture = TestBed.createComponent(AppModalComponent);
+    fixture.componentRef.setInput('open', true);
+    fixture.detectChanges();
+
+    const backdrop = fixture.nativeElement.querySelector('.modal-backdrop') as HTMLElement;
+    expect(backdrop.hasAttribute('popover')).toBe(false);
+
+    fixture.componentRef.setInput('useTopLayer', true);
+    fixture.detectChanges();
+    expect(backdrop.getAttribute('popover')).toBe(fixture.componentInstance.supportsTopLayer ? 'manual' : null);
+  });
+
   it('can provide an accessible label without rendering a visible title row', () => {
     const fixture = TestBed.createComponent(AppModalComponent);
     fixture.componentRef.setInput('open', true);

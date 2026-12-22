@@ -1628,6 +1628,8 @@
       "colorIdentity": "Identitat de color: {{ colors }}",
       "commanderMode": "Mode Commander: {{ mode }}",
       "fromSourceCard": "De {{ name }}",
+
+      "tokenSourceLabel": "Des de",
       "historyCardsSummary": "{{ count }} cartes - {{ commanders }}",
       "importSummary": "{{ parsed }} cartes analitzades, {{ imported }} importades, {{ missing }} falten.",
       "noCommander": "Cap comandant",

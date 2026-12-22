@@ -4,6 +4,7 @@ import { RuntimeTranslatePipe } from '../../../core/localization/runtime-transla
 import { DeckBracketEstimate, DeckBracketNumber, DeckBracketOfficialCriterion } from '../../../core/models/deck-analysis.model';
 import { AppModalComponent } from '../app-modal/app-modal.component';
 import { TooltipComponent } from '../tooltip/tooltip.component';
+import { BracketLabelPillComponent } from '../bracket-label-pill/bracket-label-pill.component';
 
 interface BracketSignalRow {
   readonly labelKey: string;
@@ -18,13 +19,14 @@ interface BracketCriterionCard {
 
 @Component({
   selector: 'app-bracket-pill',
-  imports: [RuntimeTranslatePipe, LucideAngularModule, AppModalComponent, TooltipComponent],
+  imports: [RuntimeTranslatePipe, LucideAngularModule, AppModalComponent, TooltipComponent, BracketLabelPillComponent],
   templateUrl: './bracket-pill.component.html',
   styleUrl: './bracket-pill.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BracketPillComponent {
   readonly bracket = input<DeckBracketEstimate | null | undefined>(null);
+  readonly compactOnMobile = input(false);
   readonly explanationOpen = signal(false);
   readonly loadedBracketImageSrc = signal<string | null>(null);
   private readonly hiddenFrontendSignalPattern = /mana[-_\s]*efficiency|manaEfficiency/i;

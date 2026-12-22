@@ -1538,6 +1538,8 @@
       "colorIdentity": "Identità del colore: {{colors}}",
       "commanderMode": "Modalità comandante: {{mode}}",
       "fromSourceCard": "Da {{name}}",
+
+      "tokenSourceLabel": "Da",
       "historyCardsSummary": "Carte {{count}} - {{commanders}}",
       "importSummary": "Carte analizzate {{parsed}}, {{imported}} importate, {{missing}} mancanti.",
       "noCommander": "Nessun comandante",

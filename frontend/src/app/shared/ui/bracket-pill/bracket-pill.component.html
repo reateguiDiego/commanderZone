@@ -4,6 +4,7 @@
       <button
         class="bracket-pill"
         type="button"
+        [class.bracket-pill--responsive]="compactOnMobile()"
         [class.bracket-pill--1]="estimate.bracket === 1"
         [class.bracket-pill--2]="estimate.bracket === 2"
         [class.bracket-pill--3]="estimate.bracket === 3"
@@ -12,6 +13,9 @@
         [attr.aria-label]="'bracket.explanation.button' | runtimeTranslate"
         (click)="openExplanation()"
       >
+        @if (compactOnMobile()) {
+          <app-bracket-label-pill class="bracket-pill__compact" [bracket]="estimate" />
+        }
         @if (bracketImageSrc(); as imageSrc) {
           <img
             class="bracket-pill__image"
@@ -22,7 +26,7 @@
             decoding="async"
             (load)="onBracketImageLoad(imageSrc)"
           />
-          @if (loadedBracketImageSrc() === imageSrc) {
+          @if (compactOnMobile() || loadedBracketImageSrc() === imageSrc) {
             <span class="bracket-pill__hint" aria-hidden="true">
               <lucide-icon name="circle-help" size="14" />
             </span>
@@ -35,6 +39,7 @@
 
   <app-modal
     [open]="explanationOpen()"
+    [useTopLayer]="true"
     title="bracket.explanation.title"
     ariaLabel="bracket.explanation.title"
     closeLabel="shared.text.close"

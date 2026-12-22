@@ -57,6 +57,10 @@
   object-fit: contain;
 }
 
+.bracket-pill__compact {
+  display: none;
+}
+
 .sr-only {
   position: absolute;
   width: 1px;
@@ -286,6 +290,29 @@
   .bracket-pill {
     width: calc(2.85rem + 30px);
     height: calc(2.85rem + 30px);
+  }
+
+  .bracket-pill--responsive {
+    gap: 0.2rem;
+    width: auto;
+    height: auto;
+    line-height: 1;
+
+    .bracket-pill__compact {
+      display: inline-flex;
+      --bracket-label-pill-height: 1.65rem;
+      --bracket-label-pill-font-size: 0.65rem;
+      --bracket-label-pill-icon-size: 1rem;
+    }
+
+    .bracket-pill__image {
+      display: none;
+    }
+
+    .bracket-pill__hint {
+      position: static;
+      flex: 0 0 auto;
+    }
   }
 
   .bracket-explanation__hero {

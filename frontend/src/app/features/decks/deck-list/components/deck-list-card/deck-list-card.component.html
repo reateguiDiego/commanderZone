@@ -38,7 +38,7 @@
     [class.community-deck-metric]="metricsMode() === 'community'"
     [attr.aria-label]="'community.deckCard.likes' | runtimeTranslate: { count: likes() }"
   >
-    <lucide-icon name="heart" [size]="metricsMode() === 'owner' ? 12 : 14" aria-hidden="true" />
+    <lucide-icon name="heart" size="14" aria-hidden="true" />
     <span>{{ likes() }}</span>
   </span>
   <span
@@ -46,7 +46,7 @@
     [class.community-deck-metric]="metricsMode() === 'community'"
     [attr.aria-label]="'community.deckCard.copies' | runtimeTranslate: { count: copies() }"
   >
-    <lucide-icon name="copy" [size]="metricsMode() === 'owner' ? 12 : 14" aria-hidden="true" />
+    <lucide-icon name="copy" size="14" aria-hidden="true" />
     <span>{{ copies() }}</span>
   </span>
 </ng-template>
@@ -132,7 +132,7 @@
     <div class="deck-card-status">
       <app-tooltip [text]="issueTooltip()">
         <span class="deck-list-warning" [attr.aria-label]="'shared.text.deckWarnings' | runtimeTranslate">
-          <lucide-icon name="triangle-alert" size="16" />
+          <lucide-icon name="triangle-alert" size="16" aria-hidden="true" />
         </span>
       </app-tooltip>
       @if (deck().valid === false) {

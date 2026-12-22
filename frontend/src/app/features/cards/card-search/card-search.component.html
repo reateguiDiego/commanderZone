@@ -1,4 +1,4 @@
-<section class="page-stack">
+<section class="page-stack" [style.--cards-filters-top.px]="filtersOverlayTop()" [style.--cards-help-top.px]="helpOverlayTop()">
   <app-card-search-help class="cards-header-help-popover" [triggerVisible]="false" [open]="searchHelpOpen()" (openChange)="searchHelpOpen.set($event)" />
 
   @if (isFiltersModalViewport() && filtersExpanded()) {

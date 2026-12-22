@@ -1,6 +1,8 @@
 @if (open) {
   <div
+    #backdrop
     class="modal-backdrop"
+    [attr.popover]="useTopLayer() && supportsTopLayer ? 'manual' : null"
     [class.modal-exit-disabled]="!animateExit"
     animate.enter="cz-modal-motion-enter"
     animate.leave="cz-modal-motion-leave"

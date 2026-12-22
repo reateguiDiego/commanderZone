@@ -125,7 +125,13 @@ export class DeckListComponent implements OnInit, OnDestroy {
         return false;
     }
   });
-  readonly searchPanelOpen = signal(false);
+  readonly filtersExpanded = signal(false);
+  readonly activeFilterCount = computed(() =>
+    Number(this.store.searchQuery().trim().length > 0)
+    + Number(this.store.colorFilter() !== 'all')
+    + Number(this.store.bracketFilter() !== 'all')
+    + Number(this.store.sortMode() !== 'name-asc'),
+  );
   readonly createModalTitle = computed(() => {
     switch (this.createCosmeticEditor()) {
       case 'playmat':
@@ -335,15 +341,6 @@ export class DeckListComponent implements OnInit, OnDestroy {
 
   setNewDeckFolder(value: string): void {
     this.store.newDeckFolderId = value;
-  }
-
-  toggleSearchPanel(searchInput: HTMLInputElement): void {
-    const shouldOpen = !this.searchPanelOpen();
-    this.searchPanelOpen.set(shouldOpen);
-
-    if (shouldOpen) {
-      setTimeout(() => searchInput.focus(), 0);
-    }
   }
 
   isRootSectionCollapsed(section: RootListSection): boolean {

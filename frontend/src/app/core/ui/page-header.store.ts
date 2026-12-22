@@ -17,10 +17,12 @@ export interface PageHeaderAction {
   isBack?: boolean;
   icon?: string;
   iconOnly?: boolean;
+  iconOnlyOnMobile?: boolean;
   tooltip?: string;
   tooltipPlacement?: PageHeaderActionTooltipPlacement;
   tooltipAlign?: PageHeaderActionTooltipAlign;
   disabled?: boolean;
+  expanded?: boolean;
   tone?: PageHeaderActionTone;
   counter?: number | string;
   counterLabel?: string;

@@ -12,7 +12,7 @@ type TestTooltipAlign = 'start' | 'center' | 'end';
   standalone: true,
   imports: [TooltipComponent],
   template: `
-    <app-tooltip [text]="text" [placement]="placement" [align]="align" [initialPreview]="initialPreview">
+    <app-tooltip [text]="text" [placement]="placement" [align]="align" [initialPreview]="initialPreview" [hoverActive]="hoverActive()">
       <button type="button">Open tooltip</button>
     </app-tooltip>
   `,
@@ -20,6 +20,7 @@ type TestTooltipAlign = 'start' | 'center' | 'end';
 class TooltipHostComponent {
   text = 'Tooltip content';
   initialPreview = false;
+  readonly hoverActive = signal<boolean | null>(null);
   placement: TestTooltipPlacement = 'top';
   align: TestTooltipAlign = 'center';
 }
@@ -94,6 +95,26 @@ describe('TooltipComponent', () => {
     TestBed.tick();
     vi.advanceTimersByTime(3500);
     fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.cz-tooltip__bubble')).toBeNull();
+  });
+
+  it('keeps a controlled tooltip open until its external hover ends', () => {
+    vi.useFakeTimers();
+    const fixture = TestBed.createComponent(TooltipHostComponent);
+    fixture.componentInstance.hoverActive.set(true);
+    fixture.detectChanges();
+    TestBed.tick();
+    vi.advanceTimersByTime(151);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.cz-tooltip__bubble')).not.toBeNull();
+
+    trigger(fixture).dispatchEvent(pointerEvent('pointerleave', 'mouse'));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.cz-tooltip__bubble')).not.toBeNull();
+
+    fixture.componentInstance.hoverActive.set(false);
+    fixture.detectChanges();
+    TestBed.tick();
     expect(fixture.nativeElement.querySelector('.cz-tooltip__bubble')).toBeNull();
   });
 

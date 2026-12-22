@@ -20,7 +20,7 @@ import { gsap } from 'gsap';
 import { Card, CardFace } from '../../../../core/models/card.model';
 import { DeckCard, DeckSection } from '../../../../core/models/deck.model';
 import { DeckCardGroup, type DeckCosmeticsSectionState } from '../../models/deck-editor.models';
-import { balanceDeckCardColumns } from '../../utils/deck-card-column-layout';
+import { buildDeckTextColumns, DECK_TEXT_SPLIT_MIN_WIDTH } from './deck-text-layout';
 import { deckEditorDisplayGroups } from '../utils/deck-editor-display-groups';
 import { ManaSymbolsComponent } from '../../../../shared/mana/mana-symbols/mana-symbols.component';
 import { MTGIconComponent } from '../../../../shared/mtg/mtg-icon/mtg-icon.component';
@@ -33,6 +33,8 @@ import { DeckCosmeticsSectionComponent } from '../deck-cosmetics-section.compone
 import { type DeckCosmeticSelectionKind } from '../../components/deck-cosmetic-selection/deck-cosmetic-selection.component';
 import { DECK_VIEW_STORE } from '../deck-view-store.token';
 import { deckSectionLucideIcon } from '../deck-section-icons';
+import { DeckTokenSourcesComponent } from '../deck-token-sources/deck-token-sources.component';
+import { DeviceProfileService } from '../../../../shared/services/device-profile.service';
 
 const CARD_TYPE_ICONS: Readonly<Record<string, string>> = {
   artifact: 'artifact',
@@ -62,7 +64,7 @@ const DECK_CARD_COLUMN_BREAKPOINTS = {
 
 @Component({
   selector: 'app-deck-card-text-view',
-  imports: [RuntimeTranslatePipe, LucideAngularModule, ManaSymbolsComponent, MTGIconComponent, GameChangerIconComponent, DeckCardMenuComponent, DeckCommanderShowcaseComponent, DeckCosmeticsSectionComponent],
+  imports: [RuntimeTranslatePipe, LucideAngularModule, ManaSymbolsComponent, MTGIconComponent, GameChangerIconComponent, DeckCardMenuComponent, DeckCommanderShowcaseComponent, DeckCosmeticsSectionComponent, DeckTokenSourcesComponent],
   templateUrl: './deck-card-text-view.component.html',
   styleUrl: './deck-card-text-view.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -73,12 +75,17 @@ export class DeckCardTextViewComponent {
   readonly cosmetics = input<DeckCosmeticsSectionState | null>(null);
   readonly cosmeticsSelectionRequested = output<DeckCosmeticSelectionKind>();
   readonly store = inject(DECK_VIEW_STORE);
+  private readonly device = inject(DeviceProfileService);
   private readonly responsiveColumnCount = signal(1);
+  private readonly canSplitSections = signal(false);
   readonly displayCardGroups = computed(() => deckEditorDisplayGroups(
     this.store.cardGroups(),
     this.cosmetics() !== null,
+    this.device.isMobileLayout() ? 'end' : 'start',
   ));
-  readonly cardColumns = computed(() => balanceDeckCardColumns(this.displayCardGroups(), this.responsiveColumnCount()));
+  readonly cardColumns = computed(() => buildDeckTextColumns(
+    this.displayCardGroups(), this.responsiveColumnCount(), this.canSplitSections(),
+  ));
   readonly layoutColumnCount = computed(() => Math.max(1, this.cardColumns().length));
   private readonly imagePreloadQueue = inject(ImagePreloadQueueService);
   private readonly destroyRef = inject(DestroyRef);
@@ -224,11 +231,17 @@ export class DeckCardTextViewComponent {
   private observeViewportWidth(): void {
     const updateColumnCount = (): void => {
       this.responsiveColumnCount.set(this.columnCountForWidth(window.innerWidth));
+      this.canSplitSections.set(this.hostElement.nativeElement.clientWidth >= DECK_TEXT_SPLIT_MIN_WIDTH);
     };
 
     updateColumnCount();
     window.addEventListener('resize', updateColumnCount);
-    this.destroyRef.onDestroy(() => window.removeEventListener('resize', updateColumnCount));
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(updateColumnCount);
+    observer?.observe(this.hostElement.nativeElement);
+    this.destroyRef.onDestroy(() => {
+      window.removeEventListener('resize', updateColumnCount);
+      observer?.disconnect();
+    });
   }
 
   private columnCountForWidth(width: number): number {

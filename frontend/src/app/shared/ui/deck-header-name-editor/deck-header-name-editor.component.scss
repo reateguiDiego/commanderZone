@@ -1,8 +1,20 @@
 :host {
+  --name-title-font-size: calc(var(--cz-page-title-font-size) * var(--cz-text-fit-scale, 1));
+
   position: relative;
   display: inline-flex;
-  max-width: 100%;
+  min-width: 0;
+  max-width: min(100%, calc(100vw - 2rem));
+  font-size: var(--name-title-font-size);
   vertical-align: middle;
+}
+
+:host(.is-editing) {
+  width: 25ch;
+}
+
+:host(.is-editing) > app-tooltip {
+  width: 100%;
 }
 
 .deck-header-name-editor__frame {
@@ -10,11 +22,13 @@
   display: inline-block;
   width: max-content;
   max-width: 100%;
-  font-size: calc(var(--cz-page-title-font-size) * var(--cz-text-fit-scale, 1));
+  font-size: inherit;
   line-height: 1.16;
-  interpolate-size: allow-keywords;
-  transition: width 320ms cubic-bezier(0.22, 0.61, 0.36, 1);
   vertical-align: middle;
+}
+
+:host(.is-editing) .deck-header-name-editor__frame {
+  width: 100%;
 }
 
 .deck-header-name-editor__enter {
@@ -96,6 +110,22 @@
   outline-offset: 3px;
 }
 
+.deck-header-name-editor__field {
+  position: relative;
+  min-width: 0;
+  font-size: calc(var(--name-title-font-size) * var(--cz-text-fit-scale, 1));
+}
+
+.deck-header-name-editor__measure {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: max-content;
+  opacity: 0;
+  white-space: pre;
+  pointer-events: none;
+}
+
 .deck-header-name-editor__input {
   box-sizing: border-box;
   width: 100%;
@@ -107,6 +137,7 @@
   color: inherit;
   box-shadow: inset 0 0 0 1px rgb(var(--cz-secondary-rgb) / 70%);
   font: inherit;
+  min-height: calc(var(--name-title-font-size) * 1.16);
 }
 
 .deck-header-name-editor__editing {
@@ -164,10 +195,6 @@
   }
 
   .deck-header-name-editor__button {
-    transition: none;
-  }
-
-  .deck-header-name-editor__frame {
     transition: none;
   }
 

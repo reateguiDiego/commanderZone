@@ -1538,6 +1538,8 @@
       "colorIdentity": "颜色标识：{{ colors }}",
       "commanderMode": "指令模式：{{ mode }}",
       "fromSourceCard": "来自{{ name }}",
+
+      "tokenSourceLabel": "来源",
       "historyCardsSummary": "{{ count }} 卡 - {{ commanders }}",
       "importSummary": "{{ parsed }} 解析卡，{{ imported }} 导入，{{ missing }} 缺失。",
       "noCommander": "无指挥官",

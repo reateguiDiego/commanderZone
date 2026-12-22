@@ -208,11 +208,20 @@
   }
 }
 
-.deck-list-row:has(.deck-card-actions:hover, .deck-card-actions :focus-visible, .deck-card-actions-trigger[aria-expanded='true']) .deck-card-info {
+.deck-list-row:has(.deck-card-actions-trigger[aria-expanded='true']) .deck-card-info {
   opacity: 0;
   transform: translateY(0.4rem) scale(0.98);
   filter: blur(2px);
   pointer-events: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .deck-list-row:has(.deck-card-actions:hover) .deck-card-info {
+    opacity: 0;
+    transform: translateY(0.4rem) scale(0.98);
+    filter: blur(2px);
+    pointer-events: none;
+  }
 }
 
 .deck-card-topline strong {
@@ -263,18 +272,6 @@
   flex: 0 0 auto;
   flex-wrap: nowrap;
   gap: 0.3rem;
-}
-
-.deck-list-row--compact-metadata .deck-card-metrics {
-  flex: 0 0 auto;
-  gap: 0.15rem;
-}
-
-.deck-list-row--compact-metadata .deck-card-metric {
-  min-height: 1.4rem;
-  padding: 0 0.25rem;
-  gap: 0.12rem;
-  font-size: 0.6rem;
 }
 
 .deck-card-metrics {
@@ -402,6 +399,10 @@
   width: 2rem;
   height: 2rem;
   color: var(--cz-danger);
+}
+
+.deck-list-warning lucide-icon {
+  display: flex;
 }
 
 .deck-card-status-label {

@@ -413,6 +413,8 @@ final class AdminUsersApiTest extends ApiTestCase
         $this->jsonRequest('GET', '/me', token: $impersonatedToken);
         self::assertResponseIsSuccessful();
         self::assertSame($targetId, $this->jsonResponse()['user']['id']);
+        $this->jsonRequest('POST', '/me/offline', token: $impersonatedToken);
+        self::assertResponseStatusCodeSame(204);
         self::assertSame(0, (int) $this->entityManager->getConnection()->fetchOne(
             'SELECT COUNT(*) FROM user_daily_visit WHERE user_id = :userId',
             ['userId' => $targetId],
@@ -428,6 +430,24 @@ final class AdminUsersApiTest extends ApiTestCase
         $target = $this->adminUserById($this->jsonResponse()['users'], $targetId);
         self::assertNull($target['lastConnectedAt']);
         self::assertFalse($target['isOnline']);
+
+        // An impersonated logout must also preserve a genuinely online session.
+        $this->jsonRequest('GET', '/me', token: $targetToken);
+        self::assertResponseIsSuccessful();
+        $lastSeen = $this->entityManager->getConnection()->fetchOne(
+            'SELECT last_seen_at FROM app_user WHERE id = :userId',
+            ['userId' => $targetId],
+        );
+        self::assertNotNull($lastSeen);
+        $this->jsonRequest('POST', '/me/offline', token: $impersonatedToken);
+        self::assertResponseStatusCodeSame(204);
+        self::assertSame($lastSeen, $this->entityManager->getConnection()->fetchOne(
+            'SELECT last_seen_at FROM app_user WHERE id = :userId',
+            ['userId' => $targetId],
+        ));
+        $this->jsonRequest('GET', '/friends', token: $observerToken);
+        self::assertResponseIsSuccessful();
+        self::assertSame('online', $this->jsonResponse()['data'][0]['friend']['presence']);
     }
 
     public function testOwnerCanImpersonateAdminUser(): void

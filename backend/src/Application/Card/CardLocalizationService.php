@@ -256,6 +256,15 @@ class CardLocalizationService implements \Symfony\Contracts\Service\ResetInterfa
 
     /**
      * @param list<string> $scryfallIds
+     * @return array<string,string>
+     */
+    public function displayNamesForScryfallIds(array $scryfallIds, string $language): array
+    {
+        return $this->payloadResolver()->displayNamesForScryfallIds($scryfallIds, $language);
+    }
+
+    /**
+     * @param list<string> $scryfallIds
      * @param list<string> $requestedLanguages
      *
      * @return array<string,array<string,array<string,mixed>>>

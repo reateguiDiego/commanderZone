@@ -1,5 +1,5 @@
 import { Card } from '../../../core/models/card.model';
-import { DeckCard, DeckSection, DeckToken, UnresolvedDeckToken } from '../../../core/models/deck.model';
+import { DeckCard, DeckSection, DeckToken, DeckTokenSource, UnresolvedDeckToken } from '../../../core/models/deck.model';
 
 export type DeckEditorTab = 'analysis' | 'validation' | 'missing' | 'history';
 export type DeckEditorViewMode = 'text' | 'spoiler';
@@ -36,6 +36,14 @@ export interface DeckCardGroup {
   detail?: string;
   tokens?: DeckToken[];
   unresolvedTokens?: UnresolvedDeckToken[];
+  tokenGroups?: DeckTokenGroup<Card>[];
+  unresolvedTokenGroups?: DeckTokenGroup<UnresolvedDeckToken['token']>[];
+}
+
+export interface DeckTokenGroup<T> {
+  readonly id: string;
+  readonly token: T;
+  readonly sources: DeckTokenSource[];
 }
 
 export interface DeckCosmeticsSectionState {

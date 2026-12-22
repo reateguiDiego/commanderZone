@@ -19,7 +19,6 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { LucideAngularModule } from 'lucide-angular';
 import { Card } from '../../../../core/models/card.model';
-import { DeckToken } from '../../../../core/models/deck.model';
 import { type DeckCosmeticsSectionState } from '../../models/deck-editor.models';
 import {
   FormatSelectComponent,
@@ -34,6 +33,7 @@ import { deckEditorDisplayGroups } from '../utils/deck-editor-display-groups';
 import { runDeckFaceToggleAnimation } from '../deck-face-toggle-animation';
 import { DECK_VIEW_STORE } from '../deck-view-store.token';
 import { deckSectionLucideIcon } from '../deck-section-icons';
+import { DeckTokenSourcesComponent } from '../deck-token-sources/deck-token-sources.component';
 import { DeviceProfileService } from '../../../../shared/services/device-profile.service';
 import { PreloadCardAlternateFaceDirective } from '../../../../shared/directives/preload-card-alternate-face.directive';
 import { ImagePreloadQueueService, type ImagePreloadRequest } from '../../../../shared/services/image-preload-queue.service';
@@ -52,6 +52,7 @@ const MOBILE_IMAGE_PRELOAD_MARGIN = '720px 0px';
     DeckCardMenuComponent,
     DeckCosmeticsSectionComponent,
     PreloadCardAlternateFaceDirective,
+    DeckTokenSourcesComponent,
   ],
   templateUrl: './deck-card-spoiler-view.component.html',
   styleUrl: './deck-card-spoiler-view.component.scss',
@@ -69,11 +70,12 @@ export class DeckCardSpoilerViewComponent implements AfterViewInit {
   readonly headerFilterValueChange = output<string>();
   readonly cosmeticsSelectionRequested = output<DeckCosmeticSelectionKind>();
   readonly store = inject(DECK_VIEW_STORE);
+  private readonly device = inject(DeviceProfileService);
   readonly displayCardGroups = computed(() => deckEditorDisplayGroups(
     this.store.cardGroups(),
     this.cosmetics() !== null,
+    this.device.isMobileLayout() ? 'end' : 'start',
   ));
-  private readonly device = inject(DeviceProfileService);
   private readonly imagePreloadQueue = inject(ImagePreloadQueueService);
   private readonly documentRef = inject(DOCUMENT);
   private readonly destroyRef = inject(DestroyRef);
@@ -101,8 +103,8 @@ export class DeckCardSpoilerViewComponent implements AfterViewInit {
         this.store.ensureCardImages(cardsToLoad);
       }
 
-      for (const token of groups.flatMap((group) => group.tokens ?? [])) {
-        if (!progressiveLoading || prioritizedCardIds.has(this.tokenEntryId(token))) {
+      for (const token of this.displayCardGroups().flatMap((group) => group.tokenGroups ?? [])) {
+        if (!progressiveLoading || prioritizedCardIds.has(token.id)) {
           this.store.ensureCardImage(token.token);
         }
       }
@@ -120,11 +122,10 @@ export class DeckCardSpoilerViewComponent implements AfterViewInit {
             this.preloadImage(this.store.displayCardImageUrl(entry.card));
           }
         }
-
-        for (const token of group.tokens ?? []) {
-          if (prioritizedCardIds.has(this.tokenEntryId(token))) {
-            this.preloadImage(this.store.displayCardImageUrl(token.token));
-          }
+      }
+      for (const token of this.displayCardGroups().flatMap((group) => group.tokenGroups ?? [])) {
+        if (prioritizedCardIds.has(token.id)) {
+          this.preloadImage(this.store.displayCardImageUrl(token.token));
         }
       }
     });
@@ -170,10 +171,6 @@ export class DeckCardSpoilerViewComponent implements AfterViewInit {
 
   sectionIcon(groupId: string): string | null {
     return deckSectionLucideIcon(groupId);
-  }
-
-  tokenEntryId(entry: DeckToken): string {
-    return `${entry.sourceCard.scryfallId}-${entry.token.scryfallId}`;
   }
 
   isRowMenuOpen(entryId: string): boolean {

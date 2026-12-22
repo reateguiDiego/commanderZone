@@ -1,36 +1,39 @@
 <div class="deck-card-groups" [style.--deck-card-column-count]="layoutColumnCount()">
   @for (column of cardColumns(); track column.id) {
     <div class="deck-card-column">
-      @for (group of column.groups; track group.id) {
+      @for (fragment of column.groups; track fragment.id) {
+        @let group = fragment.group;
         <section class="deck-card-group">
-          <button class="deck-group-toggle" type="button" [attr.aria-expanded]="!store.isGroupCollapsed(group.id)" (click)="store.toggleGroup(group.id)">
-            <lucide-icon [name]="store.isGroupCollapsed(group.id) ? 'chevron-right' : 'chevron-down'" size="16" />
-            @if (groupTypeIcon(group.id); as typeIcon) {
-              <i class="deck-group-type-icon" [appMtgIcon]="typeIcon" aria-hidden="true"></i>
-            } @else if (groupLucideIcon(group.id); as sectionIcon) {
-              <lucide-icon class="deck-group-type-icon" [name]="sectionIcon" size="16" aria-hidden="true" />
-            }
-            <span class="deck-group-title">
-              @if (group.id === 'cosmetics') {
-                {{ group.title | runtimeTranslate }}
-              } @else {
-                {{ group.title }}
+          @if (!fragment.continuation) {
+            <button class="deck-group-toggle" type="button" [attr.aria-expanded]="!store.isGroupCollapsed(group.id)" (click)="store.toggleGroup(group.id)">
+              <lucide-icon [name]="store.isGroupCollapsed(group.id) ? 'chevron-right' : 'chevron-down'" size="16" />
+              @if (groupTypeIcon(group.id); as typeIcon) {
+                <i class="deck-group-type-icon" [appMtgIcon]="typeIcon" aria-hidden="true"></i>
+              } @else if (groupLucideIcon(group.id); as sectionIcon) {
+                <lucide-icon class="deck-group-type-icon" [name]="sectionIcon" size="16" aria-hidden="true" />
               }
-              @if (group.id !== 'cosmetics') {
-                <span class="group-count">({{ group.quantity }})</span>
-              }
-              @if (group.id === 'commander' && store.deckColorIdentitySymbols().length > 0) {
-                <app-mana-symbols
-                  class="commander-colors"
-                  [symbols]="store.deckColorIdentitySymbols()"
-                  fallback=""
-                />
-              }
-              @if (group.detail) {
-                <span class="group-detail">&middot; {{ group.detail }}</span>
-              }
-            </span>
-          </button>
+              <span class="deck-group-title">
+                @if (group.id === 'cosmetics') {
+                  {{ group.title | runtimeTranslate }}
+                } @else {
+                  {{ group.title }}
+                }
+                @if (group.id !== 'cosmetics') {
+                  <span class="group-count">({{ group.quantity }})</span>
+                }
+                @if (group.id === 'commander' && store.deckColorIdentitySymbols().length > 0) {
+                  <app-mana-symbols
+                    class="commander-colors"
+                    [symbols]="store.deckColorIdentitySymbols()"
+                    fallback=""
+                  />
+                }
+                @if (group.detail) {
+                  <span class="group-detail">&middot; {{ group.detail }}</span>
+                }
+              </span>
+            </button>
+          }
           <div
             class="deck-group-body"
             [class.collapsed]="store.isGroupCollapsed(group.id)"
@@ -47,7 +50,7 @@
                 />
               } @else if (group.id === 'tokens') {
                 <div class="deck-card-list">
-                  @for (entry of group.tokens ?? []; track entry.sourceCard.scryfallId + entry.token.scryfallId) {
+                  @for (entry of group.tokenGroups ?? []; track entry.id) {
                     <div
                       class="deck-card-row deck-card-row--token"
                       (mouseenter)="showCardPreview($event, entry.token)"
@@ -62,11 +65,7 @@
                           </span>
                         </strong>
                       </span>
-                      <small class="deck-card-secondary">{{
-                        'deckBuilder.deckEditor.fromSourceCard'
-                          | runtimeTranslate: { name: entry.sourceCard.name }
-                      }}</small>
-                      <span class="deck-card-cost"></span>
+                      <app-deck-token-sources [sources]="entry.sources" />
                     </div>
                   } @empty {
                     <p class="notice compact-notice">
@@ -74,12 +73,15 @@
                     </p>
                   }
 
-                  @if (group.unresolvedTokens?.length) {
+                  @if (group.unresolvedTokenGroups?.length) {
                     <div class="notice warning compact-notice">
                       <strong>{{ 'deckBuilder.deckEditor.unresolvedTokens' | runtimeTranslate }}</strong>
                       <ul>
-                        @for (entry of group.unresolvedTokens ?? []; track entry.token.scryfallId) {
-                          <li>{{ entry.token.name }}</li>
+                        @for (entry of group.unresolvedTokenGroups ?? []; track entry.id) {
+                          <li>
+                            {{ entry.token.name }}
+                            <app-deck-token-sources [sources]="entry.sources" />
+                          </li>
                         }
                       </ul>
                     </div>
@@ -123,11 +125,13 @@
                         </span>
                         <span class="deck-card-primary">
                           <strong class="deck-card-name">
+                            <span class="deck-card-quantity">{{ entry.quantity }}</span>
+                            <span class="deck-card-quantity-separator" aria-hidden="true">-</span>
                             <span class="deck-card-name-text">
-                              {{ entry.quantity }} - {{ displayRowName(entry.card) }}
+                              {{ displayRowName(entry.card) }}
                             </span>
                             @if (entry.card.isGameChanger) {
-                              <app-game-changer-icon />
+                              <app-game-changer-icon [hoverActive]="hoveredRowEntryId() === entry.id" />
                             }
                             @if (store.hasAlternateFace(entry.card)) {
                               <button

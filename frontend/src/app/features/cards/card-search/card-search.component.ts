@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, effect, inject, signal } from '@angular/core';
+import { afterRenderEffect, ChangeDetectionStrategy, Component, ElementRef, HostListener, OnDestroy, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { LucideAngularModule } from 'lucide-angular';
 import { firstValueFrom } from 'rxjs';
 import { CardSearchOptionsResponse, CardsApi } from '../../../core/api/cards.api';
@@ -74,6 +74,7 @@ export class CardSearchComponent implements OnInit, OnDestroy {
   private readonly pageHeader = inject(PageHeaderStore);
   private readonly bodyScrollLock = inject(BodyScrollLockService);
   private readonly device = inject(DeviceProfileService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   readonly results = signal<Card[]>([]);
   readonly options = signal<CardSearchOptionsResponse | null>(null);
@@ -96,6 +97,8 @@ export class CardSearchComponent implements OnInit, OnDestroy {
     return width > 0 && width <= CARD_FILTERS_MODAL_MAX_WIDTH;
   });
   readonly filtersExpanded = signal(this.device.isMobile() || this.isFiltersModalViewport());
+  readonly filtersOverlayTop = signal(0);
+  readonly helpOverlayTop = signal(0);
   readonly detailsCard = signal<Card | null>(null);
   readonly addToDeckCard = signal<Card | null>(null);
   readonly printingsCard = signal<Card | null>(null);
@@ -143,6 +146,7 @@ export class CardSearchComponent implements OnInit, OnDestroy {
       label: 'deckBuilder.cards.cardSearch.help.title',
       icon: 'circle-help',
       iconOnly: true,
+      expanded: this.searchHelpOpen(),
       variant: 'secondary',
       execute: () => this.searchHelpOpen.update((open) => !open),
     });
@@ -176,6 +180,42 @@ export class CardSearchComponent implements OnInit, OnDestroy {
   private readonly syncFiltersScrollLock = effect(() => {
     this.setFiltersScrollLock(this.filtersExpanded() && this.isFiltersModalViewport());
   });
+
+  constructor() {
+    afterRenderEffect((onCleanup) => {
+      if (!this.searchHelpOpen() && !(this.filtersExpanded() && this.isFiltersModalViewport())) return;
+
+      const main = this.host.nativeElement.closest('main');
+      if (!main) return;
+
+      const header = main.parentElement?.querySelector(':scope > app-dashboard-header');
+      const updatePosition = () => this.updateOverlayPositions();
+
+      updatePosition();
+      if (typeof ResizeObserver === 'undefined') return;
+
+      const observer = new ResizeObserver(updatePosition);
+      if (header) observer.observe(header);
+      const pageContext = main.previousElementSibling;
+      if (pageContext?.matches('app-dashboard-page-context')) observer.observe(pageContext);
+      onCleanup(() => observer.disconnect());
+    });
+  }
+
+  @HostListener('window:resize')
+  onViewportResize(): void {
+    if (!this.searchHelpOpen() && !(this.filtersExpanded() && this.isFiltersModalViewport())) return;
+    this.updateOverlayPositions();
+  }
+
+  private updateOverlayPositions(): void {
+    const main = this.host.nativeElement.closest('main');
+    if (!main) return;
+    const header = main.parentElement?.querySelector(':scope > app-dashboard-header');
+    const headerBottom = Math.max(0, header?.getBoundingClientRect().bottom ?? 0);
+    this.helpOverlayTop.set(headerBottom);
+    this.filtersOverlayTop.set(Math.max(headerBottom, main.getBoundingClientRect().top));
+  }
 
   ngOnInit(): void {
     void this.loadOptions();

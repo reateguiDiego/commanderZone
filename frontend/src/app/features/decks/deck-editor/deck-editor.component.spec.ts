@@ -38,6 +38,7 @@ import {
 import { Subject, of, throwError } from 'rxjs';
 import { CardsApi } from '../../../core/api/cards.api';
 import { DecksApi } from '../../../core/api/decks.api';
+import { LoadingStore } from '../../../core/loading/loading.store';
 import { AppShellI18nService } from '../../../core/localization/app-shell-i18n.service';
 import { SupportedLanguageCode } from '../../../core/localization/language-preferences';
 import { LanguagePreferencesService } from '../../../core/localization/language-preferences.service';
@@ -262,10 +263,12 @@ describe('DeckEditorComponent', () => {
     });
     const fixture = TestBed.createComponent(DeckEditorComponent);
     fixture.detectChanges();
+    const loading = TestBed.inject(LoadingStore);
 
     await vi.waitFor(() => expect(fixture.componentInstance.store.deck()?.id).toBe('deck-1'));
     expect(fixture.componentInstance.store.loading()).toBe(true);
-    expect(fixture.nativeElement.querySelector('app-global-loader')).not.toBeNull();
+    expect(loading.blocking()).toBe(true);
+    expect(fixture.nativeElement.querySelector('app-global-loader')).toBeNull();
 
     bracketResponse.next({ bracket: buildBracketEstimate(3, 'Upgraded') });
     bracketResponse.complete();
@@ -274,7 +277,16 @@ describe('DeckEditorComponent', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('app-global-loader')).toBeNull();
+    expect(loading.blocking()).toBe(false);
     expect(fixture.nativeElement.querySelector('app-bracket-pill')).not.toBeNull();
+
+    loading.setGlobalOverlayVisible(true);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.deck-editor-content--loading')).not.toBeNull();
+
+    loading.setGlobalOverlayVisible(false);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.deck-editor-content--loading')).toBeNull();
   });
 
   it('keeps the deck header stable when basic analysis has no bracket', async () => {

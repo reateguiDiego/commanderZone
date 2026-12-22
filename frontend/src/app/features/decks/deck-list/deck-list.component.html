@@ -49,12 +49,12 @@
           </div>
           <span>{{ 'shared.text.decks' | runtimeTranslate }}</span>
         </div>
-        <div class="deck-stat-summary-item deck-stat-summary-item--visibility">
+        <div class="deck-stat-summary-item deck-stat-summary-item--visibility deck-stat-summary-item--public">
           <lucide-icon name="globe" size="18" />
           <strong>{{ store.publicDeckCount() }}</strong>
           <span>{{ 'shared.text.public' | runtimeTranslate }}</span>
         </div>
-        <div class="deck-stat-summary-item deck-stat-summary-item--visibility">
+        <div class="deck-stat-summary-item deck-stat-summary-item--visibility deck-stat-summary-item--private">
           <lucide-icon name="lock" size="18" />
           <strong>{{ store.privateDeckCount() }}</strong>
           <span>{{ 'shared.text.private' | runtimeTranslate }}</span>
@@ -95,61 +95,64 @@
         }
       </div>
 
-      <div class="deck-filters" [class.search-open]="searchPanelOpen()">
-        <app-tooltip class="deck-search-tooltip" [text]="'shared.text.searchDecks' | runtimeTranslate">
-          <button
-            czButton="icon"
-            class="icon-button deck-search-toggle"
-            type="button"
-            [attr.aria-label]="'shared.text.searchDecks' | runtimeTranslate"
-            [attr.aria-expanded]="searchPanelOpen()"
-            (click)="toggleSearchPanel(deckSearchInput)"
-          >
-            <lucide-icon name="search" size="18" />
-          </button>
-        </app-tooltip>
+      <div class="deck-filters">
+        <button
+          class="deck-filters-toggle"
+          type="button"
+          aria-controls="deck-list-filter-options"
+          [attr.aria-expanded]="filtersExpanded()"
+          (click)="filtersExpanded.set(!filtersExpanded())"
+        >
+          <lucide-icon name="sliders-horizontal" size="17" aria-hidden="true" />
+          <span>{{ 'deckBuilder.cards.cardSearch.form.filterOptions' | runtimeTranslate }}</span>
+          @if (activeFilterCount()) {
+            <span class="deck-filters-count" aria-hidden="true">{{ activeFilterCount() }}</span>
+          }
+          <lucide-icon class="deck-filters-chevron" name="chevron-down" size="17" aria-hidden="true" />
+        </button>
 
-        <label class="deck-search">
-          <lucide-icon name="search" size="18" />
-          <input
-            #deckSearchInput
-            name="deckSearch"
-            type="search"
-            [placeholder]="'shared.text.searchDecksLabel' | runtimeTranslate"
-            [maxlength]="store.maxDeckSearchLength"
-            [ngModel]="store.searchQuery()"
-            (ngModelChange)="store.setSearchQuery($event)"
-          />
-        </label>
+        <div id="deck-list-filter-options" class="deck-filter-options" [class.is-expanded]="filtersExpanded()">
+          <label class="deck-search">
+            <lucide-icon name="search" size="18" aria-hidden="true" />
+            <input
+              name="deckSearch"
+              type="search"
+              [attr.aria-label]="'shared.text.searchDecks' | runtimeTranslate"
+              [placeholder]="'shared.text.searchDecksLabel' | runtimeTranslate"
+              [maxlength]="store.maxDeckSearchLength"
+              [ngModel]="store.searchQuery()"
+              (ngModelChange)="store.setSearchQuery($event)"
+            />
+          </label>
+          <div class="deck-filter-field">
+            <app-format-select
+              name="deckColorFilter"
+              labelKey="shared.text.color"
+              [options]="colorFilterOptions()"
+              [value]="store.colorFilter()"
+              (valueChange)="setColorFilter($event)"
+            />
+          </div>
 
-        <div class="deck-filter-field">
-          <app-format-select
-            name="deckColorFilter"
-            labelKey="shared.text.color"
-            [options]="colorFilterOptions()"
-            [value]="store.colorFilter()"
-            (valueChange)="setColorFilter($event)"
-          />
-        </div>
+          <div class="deck-filter-field">
+            <app-format-select
+              name="deckBracketFilter"
+              labelKey="community.deckList.filterBracket"
+              [options]="bracketFilterOptions"
+              [value]="store.bracketFilter()"
+              (valueChange)="setBracketFilter($event)"
+            />
+          </div>
 
-        <div class="deck-filter-field">
-          <app-format-select
-            name="deckBracketFilter"
-            labelKey="community.deckList.filterBracket"
-            [options]="bracketFilterOptions"
-            [value]="store.bracketFilter()"
-            (valueChange)="setBracketFilter($event)"
-          />
-        </div>
-
-        <div class="deck-filter-field">
-          <app-format-select
-            name="deckSortMode"
-            labelKey="shared.text.sort"
-            [options]="sortModeOptions"
-            [value]="store.sortMode()"
-            (valueChange)="setSortMode($event)"
-          />
+          <div class="deck-filter-field">
+            <app-format-select
+              name="deckSortMode"
+              labelKey="shared.text.sort"
+              [options]="sortModeOptions"
+              [value]="store.sortMode()"
+              (valueChange)="setSortMode($event)"
+            />
+          </div>
         </div>
       </div>
     </div>
@@ -444,7 +447,7 @@
                 [(ngModel)]="store.newDeckName"
                 (ngModelChange)="store.clearDuplicateNameTaken()"
               />
-              <small class="field-hint create-deck-name-count-hint" [class.error-text]="store.isNewDeckNameTooLong()">
+              <small class="field-hint name-count-hint" [class.error-text]="store.isNewDeckNameTooLong()">
                 {{ createDeckNameCountHint() }}
               </small>
               @if (store.duplicateNameTaken()) {
@@ -633,8 +636,8 @@
           [maxlength]="store.maxFolderNameLength"
           [(ngModel)]="store.newFolderName"
         />
-        <small class="field-hint" [class.error-text]="store.isNewFolderNameTooLong()">
-          {{ 'deckBuilder.deckList.maximumCharacters' | runtimeTranslate: { count: store.maxFolderNameLength } }} {{ store.newFolderNameHelp() }}
+        <small class="field-hint name-count-hint" [class.error-text]="store.isNewFolderNameTooLong()">
+          {{ store.newFolderName.trim().length }}/{{ store.maxFolderNameLength }}
         </small>
       </label>
       <app-visibility-choice
@@ -733,8 +736,8 @@
       <label>
         {{ 'deckBuilder.deckList.folderName' | runtimeTranslate }}
         <input name="renameFolderName" [maxlength]="store.maxFolderNameLength" [(ngModel)]="store.renameFolderName" />
-        <small class="field-hint" [class.error-text]="store.isRenameFolderNameTooLong()">
-          {{ 'deckBuilder.deckList.maximumCharacters' | runtimeTranslate: { count: store.maxFolderNameLength } }} {{ store.renameFolderNameHelp() }}
+        <small class="field-hint name-count-hint" [class.error-text]="store.isRenameFolderNameTooLong()">
+          {{ store.renameFolderName.trim().length }}/{{ store.maxFolderNameLength }}
         </small>
       </label>
       <app-visibility-choice

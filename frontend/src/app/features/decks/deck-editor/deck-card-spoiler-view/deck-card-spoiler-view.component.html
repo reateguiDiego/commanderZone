@@ -2,7 +2,7 @@
   @for (group of displayCardGroups(); track group.id) {
     <section
       class="spoiler-section"
-      [class.spoiler-section--full]="full() || group.cards.length > 3 || (group.tokens?.length ?? 0) > 3"
+      [class.spoiler-section--full]="full() || group.cards.length > 3 || (group.tokenGroups?.length ?? 0) > 3"
     >
       <div class="spoiler-section-header">
         <button
@@ -79,13 +79,13 @@
               {{ 'deckBuilder.deckEditor.noCommanderAssignedYet' | runtimeTranslate }}
             </p>
           } @else if (group.id === 'tokens') {
-            @if (group.tokens?.length) {
-              <div class="spoiler-card-grid">
-                @for (entry of group.tokens ?? []; track tokenEntryId(entry)) {
+            @if (group.tokenGroups?.length) {
+              <div class="spoiler-card-grid spoiler-card-grid--tokens">
+                @for (entry of group.tokenGroups ?? []; track entry.id) {
                   <article
                     #spoilerCard
                     class="spoiler-card spoiler-card--token"
-                    [attr.data-card-entry-id]="tokenEntryId(entry)"
+                    [attr.data-card-entry-id]="entry.id"
                   >
                     <div
                       class="spoiler-image-frame"
@@ -96,7 +96,7 @@
                           [src]="imageUrl"
                           [alt]="store.displayCardName(entry.token)"
                           [class.card-image--battle]="isBattleVisibleFace(entry.token)"
-                          [loading]="imageLoading(tokenEntryId(entry))"
+                          [loading]="imageLoading(entry.id)"
                           decoding="async"
                         />
                       } @else {
@@ -109,12 +109,7 @@
                       }
                     </div>
                     <strong class="spoiler-card-name">{{ spoilerCardName(entry.token) }}</strong>
-                    <small class="spoiler-card-source">
-                      {{
-                        'deckBuilder.deckEditor.fromSourceCard'
-                          | runtimeTranslate: { name: entry.sourceCard.name }
-                      }}
-                    </small>
+                    <app-deck-token-sources [sources]="entry.sources" />
                   </article>
                 }
               </div>
@@ -124,12 +119,15 @@
               </p>
             }
 
-            @if (group.unresolvedTokens?.length) {
+            @if (group.unresolvedTokenGroups?.length) {
               <div class="notice warning compact-notice">
                 <strong>{{ 'deckBuilder.deckEditor.unresolvedTokens' | runtimeTranslate }}</strong>
                 <ul>
-                  @for (entry of group.unresolvedTokens ?? []; track entry.token.scryfallId) {
-                    <li>{{ entry.token.name }}</li>
+                  @for (entry of group.unresolvedTokenGroups ?? []; track entry.id) {
+                    <li>
+                      {{ entry.token.name }}
+                      <app-deck-token-sources [sources]="entry.sources" />
+                    </li>
                   }
                 </ul>
               </div>

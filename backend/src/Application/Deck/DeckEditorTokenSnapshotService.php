@@ -8,7 +8,7 @@ use Symfony\Component\Uid\Uuid;
 
 final class DeckEditorTokenSnapshotService
 {
-    private const PAYLOAD_VERSION = 'deck_editor_tokens_v2';
+    private const PAYLOAD_VERSION = 'deck_editor_tokens_v5';
 
     public function __construct(
         private readonly Connection $connection,

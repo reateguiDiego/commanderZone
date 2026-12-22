@@ -91,6 +91,90 @@ final class CardLocalizedPayloadResolver
     }
 
     /**
+     * Resolve display names without loading card images, rules text or faces.
+     *
+     * @param list<string> $scryfallIds
+     * @return array<string,string>
+     */
+    public function displayNamesForScryfallIds(array $scryfallIds, string $language): array
+    {
+        $language = LanguageCatalog::normalize($language);
+        $ids = array_values(array_unique(array_filter($scryfallIds, static fn (string $id): bool => $id !== '')));
+        if ($language === null || !LanguageCatalog::isSupported($language) || $ids === []) {
+            return [];
+        }
+
+        $candidates = $this->fetchExactCandidates($ids, [$language]);
+        $references = [];
+        foreach ($candidates as $sourceId => $byLanguage) {
+            $candidate = $byLanguage[$language] ?? null;
+            if ($candidate !== null && $this->isUsableCandidate($candidate, $language)) {
+                $reference = $this->candidateReference($candidate);
+                if ($reference !== null) {
+                    $references[$sourceId] = $reference;
+                }
+            }
+        }
+        if ($references === []) {
+            return [];
+        }
+
+        $pairs = [];
+        foreach (array_unique($references) as $reference) {
+            [$id, $lang] = explode('|', $reference, 2);
+            $pairs[] = ['id' => $id, 'lang' => $lang];
+        }
+        $parameters = ['pairs' => json_encode($pairs, JSON_THROW_ON_ERROR)];
+        $names = [];
+        if ($this->printTablesAvailable()) {
+            $rows = $this->connection->executeQuery(sprintf(<<<'SQL'
+SELECT l.print_scryfall_id AS id, l.lang, %s AS display_name
+FROM jsonb_to_recordset(CAST(:pairs AS jsonb)) AS requested(id text, lang text)
+INNER JOIN card_print_locale l ON l.print_scryfall_id = requested.id AND l.lang = requested.lang
+SQL, $this->displayNameSql('l')), $parameters)->fetchAllAssociative();
+            foreach ($rows as $row) {
+                $names[$row['id'].'|'.$row['lang']] = $row['display_name'];
+            }
+        }
+        $missing = array_values(array_filter($pairs, static fn (array $pair): bool => !isset($names[$pair['id'].'|'.$pair['lang']])));
+        if ($missing !== []) {
+            $rows = $this->connection->executeQuery(sprintf(<<<'SQL'
+SELECT c.scryfall_id AS id, c.lang, %s AS display_name
+FROM jsonb_to_recordset(CAST(:pairs AS jsonb)) AS requested(id text, lang text)
+INNER JOIN card c ON c.scryfall_id = requested.id AND c.lang = requested.lang
+SQL, $this->displayNameSql('c')), ['pairs' => json_encode($missing, JSON_THROW_ON_ERROR)])->fetchAllAssociative();
+            foreach ($rows as $row) {
+                $names[$row['id'].'|'.$row['lang']] = $row['display_name'];
+            }
+        }
+
+        $result = [];
+        foreach ($references as $sourceId => $reference) {
+            if (is_string($names[$reference] ?? null) && trim($names[$reference]) !== '') {
+                $result[$sourceId] = $names[$reference];
+            }
+        }
+
+        return $result;
+    }
+
+    private function displayNameSql(string $alias): string
+    {
+        // The aliases are fixed at the call sites. Double-faced cards often have
+        // printed names only inside card_faces.
+        return sprintf(<<<'SQL'
+COALESCE(NULLIF(BTRIM(%1$s.printed_name), ''),
+    CASE WHEN json_array_length(%1$s.card_faces) > 1 THEN (
+        SELECT string_agg(COALESCE(NULLIF(BTRIM(face->>'printed_name'), ''),
+            NULLIF(BTRIM(face->>'printedName'), ''), face->>'name'), ' // ' ORDER BY position)
+        FROM json_array_elements(%1$s.card_faces) WITH ORDINALITY AS faces(face, position)
+        HAVING bool_or(COALESCE(NULLIF(BTRIM(face->>'printed_name'), ''),
+            NULLIF(BTRIM(face->>'printedName'), '')) IS NOT NULL)
+    ) END, %1$s.name)
+SQL, $alias);
+    }
+
+    /**
      * @param list<string> $scryfallIds
      * @param list<string> $requestedLanguages
      * @param list<string> $fields
@@ -478,17 +562,24 @@ SQL,
      */
     private function payloadFromRow(array $row, array $fields = self::SOURCE_FIELDS, bool $preferPrintedName = true): array
     {
+        $faces = in_array('cardFaces', $fields, true) ? $this->decodeJsonArray($row['card_faces'] ?? []) : [];
         $payload = [];
         foreach ($fields as $field) {
             $payload[$field] = match ($field) {
                 'imageUris' => $this->decodeJsonArray($row['image_uris'] ?? []),
-                'cardFaces' => $this->normalizeCardFaces($this->decodeJsonArray($row['card_faces'] ?? [])),
+                'cardFaces' => $this->normalizeCardFaces($faces, $preferPrintedName),
                 default => $this->nullableString($row[$this->snakeCase($field)] ?? null),
             };
         }
 
         if ($preferPrintedName && in_array('name', $fields, true)) {
             $displayName = trim((string) ($payload['printedName'] ?? ''));
+            if ($displayName === '') {
+                $displayName = $this->printedNameFromFaces($faces) ?? '';
+                if ($displayName !== '') {
+                    $payload['printedName'] = $displayName;
+                }
+            }
             $payload['name'] = $displayName !== '' ? $displayName : (string) ($payload['name'] ?? '');
         }
 
@@ -500,7 +591,7 @@ SQL,
      *
      * @return list<array<string,mixed>>
      */
-    private function normalizeCardFaces(array $faces): array
+    private function normalizeCardFaces(array $faces, bool $preferPrintedName): array
     {
         $normalized = [];
         foreach ($faces as $face) {
@@ -509,7 +600,8 @@ SQL,
             }
 
             $normalized[] = [
-                'name' => $this->nullableString($face['name'] ?? null),
+                'name' => ($preferPrintedName ? $this->facePrintedName($face) : null)
+                    ?? $this->nullableString($face['name'] ?? null),
                 'manaCost' => $this->nullableString($face['manaCost'] ?? $face['mana_cost'] ?? null),
                 'typeLine' => $this->nullableString($face['typeLine'] ?? $face['type_line'] ?? null),
                 'oracleText' => $this->nullableString($face['oracleText'] ?? $face['oracle_text'] ?? null),
@@ -524,6 +616,37 @@ SQL,
         }
 
         return $normalized;
+    }
+
+    /** @param list<mixed> $faces */
+    private function printedNameFromFaces(array $faces): ?string
+    {
+        if (count($faces) < 2) {
+            return null;
+        }
+
+        $names = [];
+        $hasPrintedName = false;
+        foreach ($faces as $face) {
+            if (!is_array($face)) {
+                continue;
+            }
+            $printedName = $this->facePrintedName($face);
+            $hasPrintedName = $hasPrintedName || $printedName !== null;
+            $name = $printedName ?? $this->nullableString($face['name'] ?? null);
+            if ($name !== null) {
+                $names[] = $name;
+            }
+        }
+
+        return $hasPrintedName && $names !== [] ? implode(' // ', $names) : null;
+    }
+
+    /** @param array<string,mixed> $face */
+    private function facePrintedName(array $face): ?string
+    {
+        return $this->nullableString($face['printed_name'] ?? null)
+            ?? $this->nullableString($face['printedName'] ?? null);
     }
 
     /**

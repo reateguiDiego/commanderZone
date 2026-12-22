@@ -1538,6 +1538,8 @@
       "colorIdentity": "Identidad de color: {{ colors }}",
       "commanderMode": "Modo Commander: {{ mode }}",
       "fromSourceCard": "Desde {{ name }}",
+
+      "tokenSourceLabel": "Desde",
       "historyCardsSummary": "{{ count }} cartas - {{ commanders }}",
       "importSummary": "{{ parsed }} cartas analizadas, {{ imported }} importadas, {{ missing }} faltantes.",
       "noCommander": "Sin comandante",

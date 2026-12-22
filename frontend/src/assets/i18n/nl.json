@@ -1538,6 +1538,8 @@
       "colorIdentity": "Kleuridentiteit: {{ colors }}",
       "commanderMode": "Commander-modus: {{ mode }}",
       "fromSourceCard": "Van {{ name }}",
+
+      "tokenSourceLabel": "Van",
       "historyCardsSummary": "{{ count }} kaarten - {{ commanders }}",
       "importSummary": "{{ parsed }} geparseerde kaarten, {{ imported }} geïmporteerd, {{ missing }} ontbreekt.",
       "noCommander": "Geen Commander",

@@ -138,6 +138,6 @@ export class TextFitDirective implements AfterViewInit {
       return fallback;
     }
 
-    return Math.max(0.5, Math.min(1.25, value));
+    return Math.max(0.3, Math.min(1.25, value));
   }
 }

@@ -141,7 +141,8 @@ app-dashboard-page-context {
   }
 
   app-dashboard-page-context {
-    padding: 0 0.8rem;
+    --dashboard-page-gutter: 0.8rem;
+    padding: 0 var(--dashboard-page-gutter);
   }
 }
 

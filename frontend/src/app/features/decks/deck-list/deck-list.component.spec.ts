@@ -603,6 +603,24 @@ describe('DeckListComponent', () => {
     ]);
   });
 
+  it('shows deck search inside the expandable filter options', async () => {
+    const fixture = TestBed.createComponent(DeckListComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const element = fixture.nativeElement as HTMLElement;
+    const toggle = element.querySelector<HTMLButtonElement>('.deck-filters-toggle')!;
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(element.querySelector('#deck-list-filter-options input[type="search"]')).not.toBeNull();
+    toggle.click();
+    fixture.detectChanges();
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    toggle.click();
+    fixture.detectChanges();
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+  });
+
   it('filters decks by deck name and not commander name', async () => {
     const fixture = TestBed.createComponent(DeckListComponent);
     fixture.detectChanges();

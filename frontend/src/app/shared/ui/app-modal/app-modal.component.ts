@@ -1,13 +1,17 @@
 import {
+  afterRenderEffect,
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
   EventEmitter,
   inject,
+  input,
   Input,
   OnChanges,
   OnDestroy,
   Output,
   SimpleChanges,
+  viewChild,
 } from '@angular/core';
 import { LucideAngularModule } from 'lucide-angular';
 import { RuntimeTranslatePipe } from '../../../core/localization/runtime-translate.pipe';
@@ -35,6 +39,18 @@ import { TextFitDirective } from '../text-fit/text-fit.directive';
 })
 export class AppModalComponent implements OnChanges, OnDestroy {
   private readonly bodyScrollLock = inject(BodyScrollLockService);
+  private readonly backdrop = viewChild<ElementRef<HTMLElement>>('backdrop');
+  readonly useTopLayer = input(false);
+  readonly supportsTopLayer = typeof HTMLElement !== 'undefined' && 'showPopover' in HTMLElement.prototype;
+
+  constructor() {
+    afterRenderEffect(() => {
+      const backdrop = this.backdrop()?.nativeElement;
+      if (this.useTopLayer() && this.supportsTopLayer && backdrop?.isConnected && !backdrop.matches(':popover-open')) {
+        backdrop.showPopover();
+      }
+    });
+  }
 
   @Input() open = false;
   @Input() animateExit = true;

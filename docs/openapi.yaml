@@ -2570,7 +2570,7 @@ paths:
     get:
       tags: [Decks]
       summary: Return compact derived token cards for the deck editor.
-      description: Uses the deck modification hash and token catalog version to reuse a compact snapshot when the deck and token data have not changed. The full /tokens endpoint remains available for gameplay token creation.
+      description: Returns each source-to-token relation for the editor, including multiple tokens from one source. Token definitions are shared by reference. Uses the deck modification hash and token catalog version to reuse a compact snapshot when the deck and token data have not changed. The full /tokens endpoint remains available for gameplay token creation.
       parameters:
         - $ref: '#/components/parameters/Id'
       responses:

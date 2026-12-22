@@ -1538,6 +1538,8 @@
       "colorIdentity": "Цветовая идентичность: {{ colors }}",
       "commanderMode": "Режим командира: {{ mode }}",
       "fromSourceCard": "От {{ name }}",
+
+      "tokenSourceLabel": "Из",
       "historyCardsSummary": "Карты {{ count }} — {{ commanders }}",
       "importSummary": "Карт разобрано: {{ parsed }}, импортировано: {{ imported }}, отсутствует: {{ missing }}.",
       "noCommander": "Нет командира",

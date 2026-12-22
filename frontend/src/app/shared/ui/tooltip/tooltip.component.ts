@@ -38,6 +38,7 @@ export class TooltipComponent {
   readonly text = input<string | null>(null);
   readonly stretch = input(false);
   readonly initialPreview = input(false);
+  readonly hoverActive = input<boolean | null>(null);
   readonly placement = input<TooltipPlacement>('top');
   readonly align = input<TooltipAlign>('center');
   readonly open = signal(false);
@@ -49,6 +50,16 @@ export class TooltipComponent {
   readonly effectiveAlign = signal<TooltipAlign>('center');
 
   constructor() {
+    afterRenderEffect(() => {
+      const active = this.hoverActive();
+      if (active === null) {
+        return;
+      }
+
+      const loading = this.loading.active() || this.loading.globalOverlayVisible();
+      const canHover = this.device.hasHover();
+      untracked(() => active && canHover && !loading ? this.show() : this.hide());
+    });
     afterRenderEffect(() => {
       const enabled = this.initialPreview();
       const hasText = !!this.text();
@@ -98,7 +109,7 @@ export class TooltipComponent {
   }
 
   handlePointerEnter(event: PointerEvent): void {
-    if (!this.device.hasHover() || event.pointerType !== 'mouse') {
+    if (this.hoverActive() !== null || !this.device.hasHover() || event.pointerType !== 'mouse') {
       return;
     }
 
@@ -106,7 +117,7 @@ export class TooltipComponent {
   }
 
   handlePointerLeave(event: PointerEvent): void {
-    if (event.pointerType !== 'mouse') {
+    if (this.hoverActive() !== null || event.pointerType !== 'mouse') {
       return;
     }
 

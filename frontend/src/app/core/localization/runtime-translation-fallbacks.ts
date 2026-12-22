@@ -913,6 +913,7 @@ export const RUNTIME_TRANSLATION_FALLBACKS: Readonly<Record<string, string>> = {
   'deckBuilder.deckEditor.derivedTokens': 'Derived tokens',
   'deckBuilder.deckEditor.errors': 'Errors',
   'deckBuilder.deckEditor.fromSourceCard': 'From {{ name }}',
+  'deckBuilder.deckEditor.tokenSourceLabel': 'From',
   'deckBuilder.deckEditor.futureCollection': 'Wishlist',
   'deckBuilder.deckEditor.header.deckWarnings': 'Deck warnings',
   'deckBuilder.deckEditor.header.export': 'Export',

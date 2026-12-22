@@ -1538,6 +1538,8 @@
       "colorIdentity": "固有色: {{ colors }}",
       "commanderMode": "統率者モード: {{ mode }}",
       "fromSourceCard": "{{ name }} より",
+
+      "tokenSourceLabel": "生成元",
       "historyCardsSummary": "{{ count }} カード - {{ commanders }}",
       "importSummary": "{{ parsed }} 枚を解析、{{ imported }} 枚をインポート、{{ missing }} 枚が見つかりませんでした。",
       "noCommander": "統率者なし",

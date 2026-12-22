@@ -6,6 +6,7 @@ use App\Application\Auth\AuthThrottleService;
 use App\Application\Auth\AuthMailer;
 use App\Application\Auth\AuthSessionResponseFactory;
 use App\Application\Auth\EmailVerificationService;
+use App\Application\Auth\ImpersonationContext;
 use App\Application\Auth\LoginProtectionService;
 use App\Application\Auth\PasswordPolicy;
 use App\Application\Auth\PasswordResetService;
@@ -957,8 +958,17 @@ class AuthController extends ApiController
     }
 
     #[Route('/me/offline', methods: ['POST'])]
-    public function offline(#[CurrentUser] User $user, EntityManagerInterface $entityManager, FriendEventPublisher $friendEventPublisher): JsonResponse
+    public function offline(
+        #[CurrentUser] User $user,
+        EntityManagerInterface $entityManager,
+        FriendEventPublisher $friendEventPublisher,
+        ImpersonationContext $impersonation,
+    ): JsonResponse
     {
+        if ($impersonation->isImpersonated()) {
+            return $this->json(null, 204);
+        }
+
         $user->markOffline();
         $entityManager->flush();
         $friendEventPublisher->publishPresenceChanged($user);

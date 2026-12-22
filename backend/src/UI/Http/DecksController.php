@@ -1441,6 +1441,16 @@ class DecksController extends ApiController
      */
     private function localizeSectionsPayload(array $sections, User $user, CardLocalizationService $localization): array
     {
+        $language = LanguageCatalog::normalize($user->cardLanguage()) ?? LanguageCatalog::DEFAULT_LANGUAGE;
+        if ($language !== LanguageCatalog::DEFAULT_LANGUAGE && is_array($sections['tokens'] ?? null)) {
+            $tokenSources = $this->localizeTokenSources(
+                ['data' => $sections['tokens'], 'unresolved' => []],
+                $language,
+                $localization,
+            );
+            $sections['tokens'] = $tokenSources['data'];
+        }
+
         $payloads = [];
         $locations = [];
         foreach ([DeckCard::SECTION_COMMANDER, DeckCard::SECTION_MAIN, DeckCard::SECTION_SIDEBOARD, DeckCard::SECTION_MAYBEBOARD, 'tokens'] as $section) {
@@ -1474,10 +1484,43 @@ class DecksController extends ApiController
      */
     private function localizeTokensPayload(array $payload, User $user, CardLocalizationService $localization): array
     {
+        $language = LanguageCatalog::normalize($user->cardLanguage()) ?? LanguageCatalog::DEFAULT_LANGUAGE;
+        if ($language !== LanguageCatalog::DEFAULT_LANGUAGE) {
+            $payload = $this->localizeTokenSources($payload, $language, $localization);
+        }
+
         return [
             'data' => $this->localizeTokensData($payload['data'] ?? [], $user, $localization),
             'unresolved' => $payload['unresolved'] ?? [],
         ];
+    }
+
+    /**
+     * @param array{data:list<array<string,mixed>>,unresolved:list<array<string,mixed>>} $payload
+     * @return array{data:list<array<string,mixed>>,unresolved:list<array<string,mixed>>}
+     */
+    private function localizeTokenSources(array $payload, string $language, CardLocalizationService $localization): array
+    {
+        $sourceIds = [];
+        foreach (['data', 'unresolved'] as $section) {
+            foreach ($payload[$section] as $entry) {
+                $id = $entry['sourceCard']['scryfallId'] ?? null;
+                if (is_string($id) && $id !== '') {
+                    $sourceIds[$id] = true;
+                }
+            }
+        }
+        $names = $localization->displayNamesForScryfallIds(array_keys($sourceIds), $language);
+        foreach (['data', 'unresolved'] as $section) {
+            foreach ($payload[$section] as $index => $entry) {
+                $id = $entry['sourceCard']['scryfallId'] ?? null;
+                if (is_string($id) && isset($names[$id])) {
+                    $payload[$section][$index]['sourceCard']['name'] = $names[$id];
+                }
+            }
+        }
+
+        return $payload;
     }
 
     /**

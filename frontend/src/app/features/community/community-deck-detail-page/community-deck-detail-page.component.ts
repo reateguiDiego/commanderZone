@@ -159,6 +159,7 @@ export class CommunityDeckDetailPageComponent implements OnDestroy {
                 id: 'save-deck',
                 label: 'shared.text.save',
                 icon: 'save',
+                iconOnlyOnMobile: true,
                 tooltip: 'shared.text.save',
                 disabled: saving || viewerOwnsDeck,
                 variant: 'primary' as const,

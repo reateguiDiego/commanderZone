@@ -1,4 +1,4 @@
-<app-tooltip [text]="editing() ? null : (tooltipKey() | runtimeTranslate)" [initialPreview]="initialTooltipPreview()">
+<app-tooltip [text]="editing() ? null : (tooltipKey() | runtimeTranslate)" [initialPreview]="initialTooltipPreview()" [stretch]="editing()">
   <span
     class="deck-header-name-editor__frame"
   >
@@ -21,18 +21,21 @@
         animate.enter="deck-header-name-editor__enter"
         animate.leave="deck-header-name-editor__leave"
       >
-        <input
-          #nameInput
-          class="deck-header-name-editor__input"
-          type="text"
-          [value]="draft()"
-          [maxLength]="maxLength()"
-          [disabled]="saving()"
-          [attr.aria-label]="ariaLabel()"
-          (input)="handleInput($event)"
-          (blur)="finishEditing()"
-          (keydown)="handleKeydown($event)"
-        />
+        <div class="deck-header-name-editor__field" czTextFit czTextFitMinScale="0.35">
+          <input
+            #nameInput
+            class="deck-header-name-editor__input"
+            type="text"
+            [value]="draft()"
+            [maxLength]="maxLength()"
+            [disabled]="saving()"
+            [attr.aria-label]="ariaLabel()"
+            (input)="handleInput($event)"
+            (blur)="finishEditing()"
+            (keydown)="handleKeydown($event)"
+          />
+          <span class="deck-header-name-editor__measure" aria-hidden="true">{{ draft() }}</span>
+        </div>
         <small class="deck-header-name-editor__hint">
           {{ currentNameLength() }}/{{ maxLength() }}
         </small>

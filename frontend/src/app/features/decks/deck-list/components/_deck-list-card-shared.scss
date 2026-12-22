@@ -113,15 +113,27 @@
     line-height: 0;
   }
 
-  .deck-card-actions-trigger:hover,
-  .deck-card-actions-trigger:focus-visible,
-  .deck-card-actions-trigger:active,
   .deck-card-actions-trigger[aria-expanded='true'] {
     border-color: var(--cz-info);
     background: var(--cz-info);
     color: var(--cz-on-accent);
     box-shadow: 0 0 0 2px rgb(var(--cz-info-rgb) / 22%);
     outline: none;
+  }
+
+  .deck-card-actions-trigger:focus-visible {
+    outline: 2px solid var(--cz-info);
+    outline-offset: 2px;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .deck-card-actions-trigger:hover,
+    .deck-card-actions-trigger:active {
+      border-color: var(--cz-info);
+      background: var(--cz-info);
+      color: var(--cz-on-accent);
+      box-shadow: 0 0 0 2px rgb(var(--cz-info-rgb) / 22%);
+    }
   }
 
   .deck-card-actions-menu {

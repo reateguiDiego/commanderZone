@@ -13,6 +13,7 @@
         [class.visibility-choice__button--public]="option === 'public'"
         [class.visibility-choice__button--private]="option === 'private'"
         [class.is-selected]="value === option"
+        [attr.aria-pressed]="value === option"
         (click)="choose(option)"
       >
         <span class="visibility-choice__main">

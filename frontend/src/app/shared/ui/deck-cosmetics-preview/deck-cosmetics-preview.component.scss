@@ -118,6 +118,7 @@ button.cosmetics-preview:hover:not(:disabled) .cosmetics-art-image { transform: 
 .cosmetics-edit {
   display: grid;
   place-items: center;
+  box-sizing: border-box;
   flex: 0 0 1.8rem;
   width: 1.8rem;
   height: 1.8rem;
@@ -125,6 +126,16 @@ button.cosmetics-preview:hover:not(:disabled) .cosmetics-art-image { transform: 
   border-radius: 50%;
   background: rgb(var(--cz-accent-rgb) / 8%);
   color: var(--cz-accent);
+  line-height: 0;
+}
+
+.cosmetics-edit lucide-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  line-height: 0;
 }
 
 .cosmetics-premium {

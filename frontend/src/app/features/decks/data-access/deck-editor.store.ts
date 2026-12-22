@@ -1,10 +1,11 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Injectable, NgZone, computed, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, NgZone, computed, inject, signal } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { CardsApi, CardSearchFilters } from '../../../core/api/cards.api';
 import { DecksApi } from '../../../core/api/decks.api';
+import { LoadingStore } from '../../../core/loading/loading.store';
 import { ContentSafetyService } from '../../../core/content-safety/content-safety.service';
 import { AppShellI18nService } from '../../../core/localization/app-shell-i18n.service';
 import { runtimeTranslationFallback } from '../../../core/localization/runtime-translate.pipe';
@@ -81,6 +82,8 @@ interface ToggleCardFaceOptions {
 
 @Injectable()
 export class DeckEditorStore implements DeckAnalysisStore {
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly loadingStore = inject(LoadingStore);
   private readonly translate = inject(TranslateService, { optional: true });
   private readonly decksApi = inject(DecksApi);
   private readonly contentSafety = inject(ContentSafetyService);
@@ -263,6 +266,17 @@ export class DeckEditorStore implements DeckAnalysisStore {
       return;
     }
 
+    this.loading.set(true);
+    this.loadingStore.startBlocking();
+    let blocking = true;
+    const releaseBlocking = () => {
+      if (blocking) {
+        blocking = false;
+        this.loadingStore.stopBlocking();
+      }
+    };
+    const unregisterDestroy = this.destroyRef.onDestroy(releaseBlocking);
+
     try {
       const response = await firstValueFrom(this.loadDeckForRouteIdentifier(identifier));
       this.deck.set(response.deck);
@@ -290,6 +304,8 @@ export class DeckEditorStore implements DeckAnalysisStore {
       this.error.set(this.apiErrorMessage(error, 'Could not load deck.'));
     } finally {
       this.loading.set(false);
+      unregisterDestroy();
+      releaseBlocking();
     }
   }
 

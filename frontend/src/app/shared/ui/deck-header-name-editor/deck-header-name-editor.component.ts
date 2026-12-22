@@ -2,12 +2,14 @@ import { ChangeDetectionStrategy, Component, ElementRef, ViewChild, computed, in
 import { LucideAngularModule } from 'lucide-angular';
 import { RuntimeTranslatePipe } from '../../../core/localization/runtime-translate.pipe';
 import { TooltipComponent } from '../tooltip/tooltip.component';
+import { TextFitDirective } from '../text-fit/text-fit.directive';
 
 @Component({
   selector: 'app-deck-header-name-editor',
-  imports: [LucideAngularModule, RuntimeTranslatePipe, TooltipComponent],
+  imports: [LucideAngularModule, RuntimeTranslatePipe, TooltipComponent, TextFitDirective],
   templateUrl: './deck-header-name-editor.component.html',
   styleUrl: './deck-header-name-editor.component.scss',
+  host: { '[class.is-editing]': 'editing()' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DeckHeaderNameEditorComponent {

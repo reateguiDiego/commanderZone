@@ -17,6 +17,7 @@ type ResizeObserverCallbackRef = ResizeObserverCallback | null;
     <h1 class="single-line-title" czTextFit [czTextFitMinScale]="0.72">
       Rooms
     </h1>
+    <span class="compact-field" czTextFit [czTextFitMinScale]="0.35">Long name</span>
   `,
 })
 class TextFitHostComponent {}
@@ -116,6 +117,19 @@ describe('TextFitDirective', () => {
     expect(iconButton.style.getPropertyValue('--cz-text-fit-scale')).toBe('1');
     expect(iconButton.classList).not.toContain('cz-text-fit--shrunk');
     expect(iconButton.classList).not.toContain('cz-text-fit--overflowing');
+  });
+
+  it('respects a smaller minimum scale for constrained fields', () => {
+    const field = fixture.nativeElement.querySelector('.compact-field') as HTMLElement;
+    setElementBox(field, {
+      clientWidth: 100,
+      scrollWidth: 180,
+      clientHeight: 20,
+      scrollHeight: 20,
+    });
+
+    flushAnimationFrames(animationFrameCallbacks);
+    expect(field.style.getPropertyValue('--cz-text-fit-scale')).toBe('0.35');
   });
 
   it('does not shrink single-line text for vertical font metric overflow only', () => {
