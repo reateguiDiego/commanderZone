@@ -17,6 +17,7 @@ LIMITS = {
     'cpu_percent': (70, 80, 90),
     'memory_percent': (70, 80, 90),
     'runtime_queue_utilization_percent': (70, 85, 95),
+    'api_pool_utilization_percent': (70, 85, 95),
 }
 
 
@@ -43,6 +44,8 @@ def sample(previous):
           AND NOT EXISTS (SELECT 1 FROM room_player rp JOIN game g ON g.room_id=rp.room_id WHERE rp.user_id=u.id AND g.status='active' AND g.all_disconnected_since IS NULL)),
         'active_games', (SELECT count(*) FROM game WHERE status='active' AND all_disconnected_since IS NULL));"""
     counts = json.loads(command('docker', 'exec', '-i', 'commanderzone-database-1', 'sh', '-c', 'psql -X -At -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"', input_text=sql))
+    api = json.load(urllib.request.urlopen('http://127.0.0.1:8093/metrics', timeout=5))
+    db = api['database']
     runtime = json.load(urllib.request.urlopen('http://127.0.0.1:8091/metrics', timeout=5))
     runtime_queue_utilization = max((100 * actor['actor.queue_depth'] / actor['actor.queue_capacity']
                                      for actor in runtime['actors'] if actor['actor.queue_capacity'] > 0), default=0)
@@ -51,6 +54,7 @@ def sample(previous):
     queue_full = any(count > previous_counts.get(game, 0) for game, count in actor_counts.items()) if 'actors' in previous else False
     values = {**counts, 'cpu_percent': cpu_percent, 'memory_percent': memory_percent,
               'runtime_queue_utilization_percent': runtime_queue_utilization,
+              'api_pool_utilization_percent': 100 * db['acquired'] / db['max'],
               }
     return values, {'cpu': cpu, 'actors': actor_counts}, queue_full
 

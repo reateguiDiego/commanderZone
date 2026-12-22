@@ -137,7 +137,7 @@ function Collect-ServerSnapshot([string] $PhaseDir, [string] $Label) {
         capturedAt = (Get-Date).ToUniversalTime().ToString("o")
         label = $Label
         productionHost = $ProductionHost
-        php = @{ status = 'unavailable' }
+        api = @{ status = 'unavailable' }
         dockerStats = @()
         dockerInspect = @()
         runtime = $null
@@ -167,6 +167,7 @@ function Collect-ServerSnapshot([string] $PhaseDir, [string] $Label) {
         $commands = [ordered]@{
             dockerStats = "$compose ps -q $services | xargs -r docker stats --no-stream --format '{{json .}}'"
             dockerInspect = "$compose ps -q $services | xargs -r docker inspect --format '{`"Name`":{{json .Name}},`"RestartCount`":{{.RestartCount}},`"State`":{{json .State}},`"Config`":{`"Labels`":{{json .Config.Labels}}}}'"
+            api = "curl -fsS --max-time 10 http://127.0.0.1:8093/metrics"
             runtime = "curl -fsS --max-time 10 $(ShellQuote $runtimeUrl)"
             postgres = "$compose exec -T database sh -lc $(ShellQuote $inner)"
             statements = "$compose exec -T database sh -lc $(ShellQuote $statementsInner)"

@@ -59,8 +59,10 @@ services:
     environment:
       <<: *go-environment
       NOTIFICATION_WORKER_EXTERNAL: "1"
+      API_DB_MAX_CONNS: ${API_DB_MAX_CONNS:-12}
+      API_DB_MIN_CONNS: ${API_DB_MIN_CONNS:-2}
     ports:
-      - "127.0.0.1:${API_PORT:-8000}:8092"
+      - "${API_PORT:-127.0.0.1:8000}:8092"
       - "127.0.0.1:8092:8092"
     networks:
       default:

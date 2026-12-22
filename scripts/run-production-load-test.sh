@@ -199,6 +199,7 @@ collect_server_snapshot() {
     2>> "$errors_file" || echo "docker inspect failed" >> "$errors_file"
 
 
+  curl -fsS --max-time 10 http://127.0.0.1:8093/metrics > "$phase_dir/api-$label.json" 2>> "$errors_file" || echo "Go API metrics unavailable" >> "$errors_file"
   collect_restart_counts "$phase_dir/restarts-$label.txt"
 
   local runtime_url="$RUNTIME_METRICS_URL"
@@ -232,6 +233,7 @@ collect_server_snapshot() {
     "postgresStatements": "pg-stat-statements-$label.json",
     "dockerInspect": "docker-inspect-$label.ndjson",
     "runtime": "runtime-$label.json",
+    "api": "api-$label.json",
     "postgres": "postgres-$label.json",
     "restarts": "restarts-$label.txt",
     "errors": "server-errors-$label.txt"

@@ -531,6 +531,8 @@ func main() {
 			command = runDatabaseMigrations
 		case "healthcheck":
 			command = runWebAPIHealthcheck
+		case "seed-load-test":
+			command = seedLoadTest
 		case "maintenance-status":
 			command = runMaintenanceStatus
 		case "user-daily-visits-prune":
@@ -587,7 +589,7 @@ func main() {
 	if secret == "" {
 		log.Fatal("JWT_SECRET_KEY required")
 	}
-	db, err := pgxpool.New(context.Background(), databaseURL())
+	db, err := apiPool(context.Background())
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -600,6 +602,6 @@ func main() {
 		go apiService.runAssistantRealtime(context.Background())
 		go apiService.runLifecycleNotifications(context.Background())
 	}
-	server := http.Server{Addr: ":8092", Handler: configuredCORS(apiService), ReadHeaderTimeout: 5 * time.Second, WriteTimeout: 35 * time.Second}
+	server := http.Server{Addr: ":8092", Handler: instrumentAPI(configuredCORS(apiService), db), ReadHeaderTimeout: 5 * time.Second, WriteTimeout: 35 * time.Second}
 	log.Fatal(server.ListenAndServe())
 }

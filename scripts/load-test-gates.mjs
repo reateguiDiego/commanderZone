@@ -22,6 +22,7 @@ export function normalizeSnapshot(value, detail = null) {
     runtimeQueueWaitMs: counters?.['actor.queue_wait_ms'] ?? null,
     runtimeGateway: runtime?.gateway ?? null,
     restarts: value?.restarts ?? (Array.isArray(value?.dockerInspect) ? Object.fromEntries(value.dockerInspect.map(c => [c.Name, c.RestartCount])) : null),
+    api: value?.api ?? null,
     php: value?.php ?? { status: 'unavailable' },
     dockerStats: value?.dockerStats ?? [],
   };
