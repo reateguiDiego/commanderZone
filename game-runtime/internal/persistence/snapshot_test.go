@@ -1,6 +1,8 @@
 package persistence
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"testing"
 
@@ -62,5 +64,14 @@ func compactState() state.GameState {
 			LibraryEpochByOwner: map[string]int64{},
 			TopRevealWindows:    map[string]state.TopRevealWindow{},
 		},
+	}
+}
+
+func TestDecodeStoredSnapshotRejectsDiscardedStaticFieldsAndIdentity(t *testing.T) {
+	for _, payload := range []string{`{"gameId":"game-1","version":2,"cardCatalog":{}}`, `{"gameId":"game-1","version":2,"unknown":{"oracleText":"secret"}}`, `{"gameId":"other","version":2}`} {
+		sum := sha256.Sum256([]byte(payload))
+		if _, err := DecodeStoredSnapshot("game-1", 2, []byte(payload), hex.EncodeToString(sum[:])); err == nil {
+			t.Fatalf("accepted %s", payload)
+		}
 	}
 }

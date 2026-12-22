@@ -97,6 +97,7 @@ paths:
     get:
       tags: [Admin]
       summary: List users for the admin panel. Moderation counters are included only for admin and owner callers.
+      x-admin-access: Non-impersonated administrative session; current database role is required.
       parameters:
         - name: q
           in: query
@@ -165,6 +166,7 @@ paths:
     patch:
       tags: [Admin]
       summary: Update a user's authorization role or premium tier.
+      x-admin-access: Non-impersonated administrative session; current database role is required.
       parameters:
         - $ref: '#/components/parameters/UserId'
       requestBody:
@@ -191,6 +193,7 @@ paths:
     delete:
       tags: [Admin]
       summary: Delete a user from the admin panel.
+      x-admin-access: Non-impersonated administrative session; current database role is required.
       parameters:
         - $ref: '#/components/parameters/UserId'
       responses:
@@ -206,6 +209,7 @@ paths:
     post:
       tags: [Admin]
       summary: Revoke all active refresh sessions for a user.
+      x-admin-access: Non-impersonated administrative session; current database role is required.
       parameters:
         - $ref: '#/components/parameters/UserId'
       responses:
@@ -225,6 +229,7 @@ paths:
     post:
       tags: [Admin]
       summary: Issue a short-lived impersonation token for a lower-role user.
+      x-admin-access: Non-impersonated administrative session; current database role is required.
       description: Owner-only endpoint. It does not issue or rotate a refresh cookie.
       parameters:
         - $ref: '#/components/parameters/UserId'
@@ -245,6 +250,7 @@ paths:
     get:
       tags: [Admin]
       summary: Load the moderation profile and strikes for one user.
+      x-admin-access: Non-impersonated administrative session; current database role is required.
       parameters:
         - $ref: '#/components/parameters/UserId'
       responses:
@@ -262,6 +268,7 @@ paths:
     get:
       tags: [Admin]
       summary: Load all persisted internal messages sent to one moderation-reviewable user.
+      x-admin-access: Non-impersonated administrative session; current database role is required.
       parameters:
         - $ref: '#/components/parameters/UserId'
       responses:
@@ -279,6 +286,7 @@ paths:
     post:
       tags: [Admin]
       summary: Issue a manual strike to a user.
+      x-admin-access: Non-impersonated administrative session; current database role is required.
       parameters:
         - $ref: '#/components/parameters/UserId'
       requestBody:
@@ -304,6 +312,7 @@ paths:
     delete:
       tags: [Admin]
       summary: Physically delete a strike and decrement the current strike count.
+      x-admin-access: Non-impersonated administrative session; current database role is required.
       parameters:
         - $ref: '#/components/parameters/UserId'
         - name: strikeId
@@ -327,6 +336,7 @@ paths:
     post:
       tags: [Admin]
       summary: Send an admin message to one user, every user, or a predefined user segment.
+      x-admin-access: Non-impersonated administrative session; current database role is required.
       requestBody:
         required: true
         content:
@@ -350,6 +360,7 @@ paths:
     get:
       tags: [Admin]
       summary: List pending moderation reports in FIFO order.
+      x-admin-access: Non-impersonated administrative session; current database role is required.
       parameters:
         - name: page
           in: query
@@ -377,6 +388,7 @@ paths:
     get:
       tags: [Admin]
       summary: Count pending moderation reports visible to the current moderator.
+      x-admin-access: Non-impersonated administrative session; current database role is required.
       responses:
         '200':
           description: Lightweight moderation queue summary.
@@ -390,6 +402,7 @@ paths:
     get:
       tags: [Admin]
       summary: Load one moderation report with restricted evidence.
+      x-admin-access: Non-impersonated administrative session; current database role is required.
       parameters:
         - $ref: '#/components/parameters/Id'
       responses:
@@ -406,6 +419,7 @@ paths:
     delete:
       tags: [Admin]
       summary: Physically purge a resolved moderation report.
+      x-admin-access: Non-impersonated administrative session; current database role is required.
       parameters:
         - $ref: '#/components/parameters/Id'
       responses:
@@ -421,6 +435,7 @@ paths:
     patch:
       tags: [Admin]
       summary: Resolve one pending moderation report.
+      x-admin-access: Non-impersonated administrative session; current database role is required.
       parameters:
         - $ref: '#/components/parameters/Id'
       requestBody:
@@ -790,6 +805,7 @@ paths:
     patch:
       tags: [Auth]
       summary: Update authenticated user's profile.
+      description: Account mutations require a non-impersonated session.
       requestBody:
         required: true
         content:
@@ -830,12 +846,17 @@ paths:
           $ref: '#/components/responses/Error'
         '409':
           $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
     delete:
       tags: [Auth]
       summary: Delete authenticated user account (anonymized deletion).
+      description: Account mutations require a non-impersonated session.
       responses:
         '204':
           description: Account deleted.
+        '403':
+          $ref: '#/components/responses/Error'
   /themes:
     get:
       tags: [Auth]
@@ -852,6 +873,7 @@ paths:
     put:
       tags: [Auth]
       summary: Update the authenticated user's selected app theme.
+      description: Account mutations require a non-impersonated session.
       requestBody:
         required: true
         content:
@@ -873,10 +895,13 @@ paths:
           $ref: '#/components/responses/Error'
         '401':
           $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
   /me/avatar:
     patch:
       tags: [Auth]
       summary: Update authenticated user's avatar.
+      description: Account mutations require a non-impersonated session.
       requestBody:
         required: true
         content:
@@ -898,10 +923,13 @@ paths:
           $ref: '#/components/responses/Error'
         '401':
           $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
   /me/display-name-style:
     patch:
       tags: [Auth]
       summary: Update authenticated user's display name style.
+      description: Account mutations require a non-impersonated session.
       requestBody:
         required: true
         content:
@@ -922,6 +950,8 @@ paths:
         '400':
           $ref: '#/components/responses/Error'
         '401':
+          $ref: '#/components/responses/Error'
+        '403':
           $ref: '#/components/responses/Error'
   /users/{id}/avatar:
     get:
@@ -952,6 +982,7 @@ paths:
     patch:
       tags: [Auth]
       summary: Change authenticated user's password.
+      description: Account mutations require a non-impersonated session.
       requestBody:
         required: true
         content:
@@ -2780,6 +2811,162 @@ paths:
           $ref: '#/components/responses/Error'
         '404':
           $ref: '#/components/responses/Error'
+  /table-assistant/rooms:
+    post:
+      tags: [Rooms]
+      summary: Create a Table Assistant room.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                playerCount:
+                  type: integer
+                  minimum: 2
+                  default: 4
+                mode:
+                  type: string
+                  enum: [single-device, per-player-device]
+                initialLife:
+                  type: integer
+                phasesEnabled:
+                  type: boolean
+                timerMode:
+                  type: string
+                  enum: [none, turn, phase]
+                timerDurationSeconds:
+                  type: integer
+                skipEliminatedPlayers:
+                  type: boolean
+                activeTrackerIds:
+                  type: array
+                  items:
+                    type: string
+                players:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      name:
+                        type: string
+                      color:
+                        type: string
+                deviceId:
+                  type: string
+      responses:
+        '201':
+          description: Table Assistant room created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TableAssistantRoomResponse'
+        '422':
+          $ref: '#/components/responses/Error'
+  /table-assistant/rooms/{id}:
+    get:
+      tags: [Rooms]
+      summary: Read a Table Assistant room.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Table Assistant room.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TableAssistantRoomResponse'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+  /table-assistant/rooms/{id}/join:
+    post:
+      tags: [Rooms]
+      summary: Join or reconnect to a Table Assistant room.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                deviceId:
+                  type: string
+      responses:
+        '200':
+          description: Updated Table Assistant room.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TableAssistantRoomResponse'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          description: Room is closed or full.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /table-assistant/rooms/{id}/actions:
+    post:
+      tags: [Rooms]
+      summary: Apply a versioned Table Assistant action.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [type]
+              properties:
+                type:
+                  type: string
+                payload:
+                  type: object
+                  additionalProperties: true
+                clientActionId:
+                  type: string
+            example:
+              type: participant.assigned
+              payload:
+                participantId: participant-2
+                playerId: player-3
+              clientActionId: assign-player-3
+      responses:
+        '200':
+          description: Updated room and whether the action was applied.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/TableAssistantRoomResponse'
+                  - type: object
+                    required: [applied]
+                    properties:
+                      applied:
+                        type: boolean
+        '400':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
   /rooms:
     get:
       tags: [Rooms]
@@ -3295,7 +3482,7 @@ paths:
     get:
       tags: [Games]
       summary: Get private gameplay debug health for one game.
-      description: Returns sanitized debug page context and an empty technical baseline. Live WebSocket/sync diagnostics are collected only while a separate debug WebSocket is connected at /games/{id}/debug. It does not expose game snapshots, card names, chat text, or card instance identifiers.
+      description: Returns sanitized debug page context and runtime metrics for this game. Live WebSocket diagnostics are collected only while a separate debug WebSocket is connected at /games/{id}/debug; the runtime also reports actor queue and command metrics. It does not expose game snapshots, card names, chat text, or card instance identifiers.
       parameters:
         - $ref: '#/components/parameters/Id'
       responses:
@@ -3503,6 +3690,80 @@ paths:
           $ref: '#/components/responses/Error'
         '422':
           $ref: '#/components/responses/Error'
+  /internal/projection/{id}/{viewerId}/{role}:
+    get:
+      tags: [Games]
+      summary: Project compact gameplay cards and zones for an authorized viewer.
+      description: Internal runtime endpoint. The caller must establish membership before signing the path. Hidden hands use synthetic slots, hidden libraries omit identities, and face-down cards expose only public runtime fields.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - name: viewerId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: role
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [member, viewer]
+        - name: X-CommanderZone-Signature
+          in: header
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Viewer-scoped compact projection.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [gameId, version, players, instances]
+        '401':
+          description: Invalid signature.
+        '404':
+          description: Missing game state.
+        '503':
+          description: Projection unavailable.
+  /internal/state/{id}:
+    get:
+      tags: [Games]
+      summary: Reconstruct authoritative compact gameplay state.
+      description: Server-to-server runtime endpoint on port 8091. Replays persisted events after the latest compact snapshot without starting a gameplay actor. The response contains private game state and must only be consumed by trusted projection services.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - name: X-CommanderZone-Signature
+          in: header
+          required: true
+          description: Hexadecimal HMAC-SHA256 of GET, a newline and the escaped request path, signed with the runtime secret.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Reconstructed canonical state.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [gameId, version, state]
+                properties:
+                  gameId:
+                    type: string
+                  version:
+                    type: integer
+                    minimum: 1
+                  state:
+                    type: object
+        '401':
+          description: Invalid signature.
+        '404':
+          description: No persisted game state.
+        '503':
+          description: Reconstruction failed.
   /internal/runtime/games/{id}/compact-snapshot:
     get:
       tags: [Games]
@@ -3647,7 +3908,7 @@ paths:
     get:
       tags: [Games]
       summary: List a projected game zone.
-      description: Hand and library are private; non-owners only receive cards explicitly revealed to them.
+      description: Hand and library identities are private; other viewers receive hidden hand placeholders and explicitly revealed cards. Filters are case-insensitive substring matches on projected type and name. The total counts matching projected cards before pagination. Library cards are ordered from the top of the library, and the library is empty during mulligan.
       parameters:
         - $ref: '#/components/parameters/Id'
         - name: playerId
@@ -3699,7 +3960,7 @@ paths:
     post:
       tags: [Games]
       summary: Apply a manual game command and publish a Mercure event.
-      description: Unknown command types are rejected. Finished games only accept explicitly allowed command types. Commands routed to runtime-primary are rejected here and must be sent over the runtime WebSocket command path.
+      description: Unknown command types are rejected. Gameplay commands must use the runtime WebSocket. Chat messages and reactions are allowed even after the game finishes, do not advance gameplay version, and support idempotent retries using clientActionId.
       parameters:
         - $ref: '#/components/parameters/Id'
       requestBody:
@@ -8346,6 +8607,31 @@ components:
                 type: array
                 items:
                   type: integer
+    TableAssistantRoomResponse:
+      type: object
+      required: [tableAssistantRoom]
+      properties:
+        tableAssistantRoom:
+          type: object
+          required: [id, tableAssistantId, room, state, version, createdAt, updatedAt]
+          properties:
+            id:
+              type: string
+            tableAssistantId:
+              type: string
+            room:
+              $ref: '#/components/schemas/Room'
+            state:
+              type: object
+              additionalProperties: true
+            version:
+              type: integer
+            createdAt:
+              type: string
+              format: date-time
+            updatedAt:
+              type: string
+              format: date-time
     Room:
       type: object
       required: [id, name, owner, status, visibility, format, maxPlayers, startingLife, timerMode, timerDurationSeconds, mulliganRule, firstMulliganFree, players, waitingLog, createdAt, updatedAt]
@@ -9644,4 +9930,3 @@ components:
         createdAt:
           type: string
           format: date-time
-

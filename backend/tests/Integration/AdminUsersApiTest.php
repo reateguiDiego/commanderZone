@@ -381,6 +381,30 @@ final class AdminUsersApiTest extends ApiTestCase
         self::assertSame($targetId, $this->jsonResponse()['user']['id']);
     }
 
+    public function testImpersonatedAccountMutationsAreForbidden(): void
+    {
+        $ownerToken = $this->ownerToken('impersonation-account-owner@example.test', 'Account Owner');
+        $targetToken = $this->registerAndLogin('impersonation-account-target@example.test', 'Account Target');
+        $targetId = $this->currentUserId($targetToken);
+        $impersonated = $this->impersonatedToken($ownerToken, $targetId);
+
+        foreach ([
+            ['PATCH', '/me', ['email' => 'changed@example.test']],
+            ['PATCH', '/me/avatar', ['type' => 'initial']],
+            ['PATCH', '/me/display-name-style', ['presetId' => 'plain']],
+            ['PATCH', '/me/password', ['currentPassword' => 'Password123!', 'newPassword' => 'Changed123!']],
+            ['PUT', '/themes', ['themeId' => 'mystic-grove']],
+            ['DELETE', '/me', []],
+        ] as [$method, $path, $payload]) {
+            $this->jsonRequest($method, $path, $payload, $impersonated);
+            self::assertResponseStatusCodeSame(403);
+        }
+
+        $this->jsonRequest('GET', '/me', token: $targetToken);
+        self::assertResponseIsSuccessful();
+        self::assertSame('impersonation-account-target@example.test', $this->jsonResponse()['user']['email']);
+    }
+
     public function testImpersonatedRequestsDoNotRefreshTheTargetActivityOrFriendPresence(): void
     {
         $ownerToken = $this->ownerToken('impersonation-activity-owner@example.test', 'Activity Owner');
@@ -428,6 +452,26 @@ final class AdminUsersApiTest extends ApiTestCase
         $target = $this->adminUserById($this->jsonResponse()['users'], $targetId);
         self::assertNull($target['lastConnectedAt']);
         self::assertFalse($target['isOnline']);
+    }
+
+    public function testImpersonatedAdminCannotUseAdministrativeEndpoints(): void
+    {
+        $ownerToken = $this->ownerToken('admin-proxy-owner@example.test', 'Proxy Owner');
+        $adminToken = $this->registerAndLogin('admin-proxy-target@example.test', 'Proxy Admin');
+        $adminId = $this->currentUserId($adminToken);
+        $this->grantRole($adminId, Role::ADMIN);
+        $impersonated = $this->impersonatedToken($ownerToken, $adminId);
+        foreach ([
+            ['GET', '/admin/users'],
+            ['GET', '/admin/reports/summary'],
+            ['POST', '/admin/messages'],
+            ['POST', '/admin/users/'.$adminId.'/impersonate'],
+        ] as [$method, $path]) {
+            $this->jsonRequest($method, $path, token: $impersonated);
+            self::assertResponseStatusCodeSame(403);
+        }
+        $this->jsonRequest('GET', '/me', token: $impersonated);
+        self::assertResponseIsSuccessful();
     }
 
     public function testOwnerCanImpersonateAdminUser(): void

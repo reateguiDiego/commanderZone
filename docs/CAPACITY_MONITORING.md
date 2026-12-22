@@ -31,3 +31,5 @@ journalctl -u commanderzone-capacity.service -n 10
 ```
 
 Verify all three URLs return 200 when healthy before creating the external monitors. Test alert and recovery delivery before relying on notifications.
+
+The runtime queue utilization sample uses the busiest active actor's queue depth divided by its capacity. Sustained utilization at 70%, 85%, and 95% triggers preventive, warning and critical levels respectively. The existing immediate queue-full alarm remains active. Actor latency sample count, cumulative duration and maximum are available in the internal runtime metrics; these are cumulative actor-lifetime measurements, with the existing latest-latency field retained for compatibility.

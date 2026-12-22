@@ -30,6 +30,9 @@ func RebuildLocIndexForRecoveryOnly(game *GameState) {
 func ValidateInvariants(game GameState) error {
 	seen := map[string]Location{}
 	for playerID, zones := range game.Zones {
+		if _, exists := game.Players[playerID]; !exists {
+			return fmt.Errorf("%w: zones for unknown player %s", ErrInvariantViolation, playerID)
+		}
 		if err := validateZone(game, seen, playerID, ZoneLibrary, zones.Library); err != nil {
 			return err
 		}
@@ -50,6 +53,9 @@ func ValidateInvariants(game GameState) error {
 		}
 	}
 	for instanceID, instance := range game.Instances {
+		if instance.InstanceID != instanceID || instanceID == "" {
+			return fmt.Errorf("%w: instance identity mismatch %s", ErrInvariantViolation, instanceID)
+		}
 		if instance.ControllerID != "" {
 			if _, ok := game.Players[instance.ControllerID]; !ok {
 				return fmt.Errorf("%w: controller %s for %s", ErrInvariantViolation, instance.ControllerID, instanceID)
@@ -74,7 +80,10 @@ func ValidateInvariants(game GameState) error {
 
 func rebuildZoneLoc(game *GameState, playerID string, zone Zone, instanceIDs []string) {
 	for index, instanceID := range instanceIDs {
-		instance := game.Instances[instanceID]
+		instance, exists := game.Instances[instanceID]
+		if !exists {
+			continue
+		}
 		game.Loc[instanceID] = Location{
 			PlayerID:     playerID,
 			Zone:         zone,

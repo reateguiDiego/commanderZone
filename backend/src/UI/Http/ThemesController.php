@@ -2,6 +2,7 @@
 
 namespace App\UI\Http;
 
+use App\Application\Auth\ImpersonationContext;
 use App\Domain\User\User;
 use App\Domain\User\UserThemeCatalog;
 use Doctrine\ORM\EntityManagerInterface;
@@ -23,8 +24,11 @@ class ThemesController extends ApiController
     }
 
     #[Route('/themes', methods: ['PUT'])]
-    public function put(Request $request, #[CurrentUser] ?User $user, EntityManagerInterface $entityManager): JsonResponse
+    public function put(Request $request, #[CurrentUser] ?User $user, EntityManagerInterface $entityManager, ImpersonationContext $impersonation): JsonResponse
     {
+        if ($impersonation->isImpersonated()) {
+            return $this->fail('Impersonated sessions cannot modify accounts.', 403);
+        }
         if (!$user) {
             return $this->fail('Authentication required.', 401);
         }

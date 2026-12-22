@@ -1717,7 +1717,7 @@ SQL,
     private function cacheKey(string $prefix, array $parts): string
     {
         if (array_key_exists('lang', $parts)) {
-            $parts['lang'] = strtolower(trim((string) $parts['lang'])) ?: 'en';
+            $parts['lang'] = strtolower(trim((string) $parts['lang']));
         }
         if (is_array($parts['filters'] ?? null)) {
             ksort($parts['filters']);

@@ -13,6 +13,7 @@ import (
 
 var (
 	ErrSnapshotChecksumMismatch = errors.New("compact snapshot checksum mismatch")
+	ErrSnapshotInvalid          = errors.New("invalid compact snapshot")
 	ErrSnapshotContainsStatic   = errors.New("compact snapshot contains static card payload")
 )
 
@@ -43,6 +44,9 @@ func NewCompactSnapshot(game state.GameState) (CompactSnapshot, error) {
 }
 
 func VerifySnapshot(snapshot CompactSnapshot) error {
+	if snapshot.GameID == "" || snapshot.Version < 1 || snapshot.State.GameID != snapshot.GameID || snapshot.State.Version != snapshot.Version {
+		return ErrSnapshotInvalid
+	}
 	if err := AssertNoStaticPayload(snapshot.State); err != nil {
 		return err
 	}
@@ -96,4 +100,37 @@ func rejectStaticKeys(value any) error {
 		}
 	}
 	return nil
+}
+
+// DecodeStoredSnapshot accepts the canonical Go checksum and historical raw JSON
+// checksums, while verifying the original document before unknown fields disappear.
+func DecodeStoredSnapshot(gameID string, version int64, payload []byte, checksum string) (CompactSnapshot, error) {
+	var raw map[string]any
+	if err := json.Unmarshal(payload, &raw); err != nil {
+		return CompactSnapshot{}, fmt.Errorf("%w: %v", ErrSnapshotInvalid, err)
+	}
+	if err := rejectStaticKeys(raw); err != nil {
+		return CompactSnapshot{}, err
+	}
+	if _, exists := raw["cardCatalog"]; exists {
+		return CompactSnapshot{}, ErrSnapshotContainsStatic
+	}
+	var snapshot CompactSnapshot
+	snapshot.GameID, snapshot.Version, snapshot.Checksum = gameID, version, checksum
+	if err := json.Unmarshal(payload, &snapshot.State); err != nil {
+		return CompactSnapshot{}, fmt.Errorf("%w: %v", ErrSnapshotInvalid, err)
+	}
+	if snapshot.State.GameID != gameID || snapshot.State.Version != version || version < 1 {
+		return CompactSnapshot{}, ErrSnapshotInvalid
+	}
+	if err := VerifySnapshot(snapshot); err != nil {
+		if !errors.Is(err, ErrSnapshotChecksumMismatch) {
+			return CompactSnapshot{}, err
+		}
+		sum := sha256.Sum256(payload)
+		if !strings.EqualFold(hex.EncodeToString(sum[:]), checksum) {
+			return CompactSnapshot{}, err
+		}
+	}
+	return snapshot, nil
 }

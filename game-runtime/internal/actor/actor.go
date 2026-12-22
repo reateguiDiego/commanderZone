@@ -91,6 +91,9 @@ type ActorMetrics struct {
 	CommandEnqueuedCount           int64   `json:"actor.command_enqueued_count"`
 	CommandRejectedCount           int64   `json:"actor.command_rejected_count"`
 	CommandAppliedCount            int64   `json:"actor.command_applied_count"`
+	CommandLatencySamples          int64   `json:"actor.command_latency_samples"`
+	CommandLatencyTotalMs          float64 `json:"actor.command_latency_total_ms"`
+	CommandLatencyMaxMs            float64 `json:"actor.command_latency_max_ms"`
 	CommandLatencyMs               float64 `json:"actor.command_latency_ms"`
 	QueueWaitMs                    float64 `json:"actor.queue_wait_ms"`
 	RuntimeCoveragePct             float64 `json:"command.runtime_coverage_percent"`
@@ -984,6 +987,9 @@ func (a *GameActor) recordRejected(queueWait time.Duration, latency time.Duratio
 	a.metrics.CommandRejectedCount++
 	a.metrics.QueueWaitMs = durationMs(queueWait)
 	a.metrics.CommandLatencyMs = durationMs(latency)
+	a.metrics.CommandLatencySamples++
+	a.metrics.CommandLatencyTotalMs += a.metrics.CommandLatencyMs
+	a.metrics.CommandLatencyMaxMs = max(a.metrics.CommandLatencyMaxMs, a.metrics.CommandLatencyMs)
 }
 
 func (a *GameActor) recordApplied(queueWait time.Duration, latency time.Duration) {
@@ -992,6 +998,9 @@ func (a *GameActor) recordApplied(queueWait time.Duration, latency time.Duration
 	a.metrics.CommandAppliedCount++
 	a.metrics.QueueWaitMs = durationMs(queueWait)
 	a.metrics.CommandLatencyMs = durationMs(latency)
+	a.metrics.CommandLatencySamples++
+	a.metrics.CommandLatencyTotalMs += a.metrics.CommandLatencyMs
+	a.metrics.CommandLatencyMaxMs = max(a.metrics.CommandLatencyMaxMs, a.metrics.CommandLatencyMs)
 }
 
 func (a *GameActor) recordAliasTranslation() {
@@ -1013,6 +1022,9 @@ func (a *GameActor) recordDuplicateMemoryAction(queueWait time.Duration, latency
 	a.metrics.DuplicateMemoryCount++
 	a.metrics.QueueWaitMs = durationMs(queueWait)
 	a.metrics.CommandLatencyMs = durationMs(latency)
+	a.metrics.CommandLatencySamples++
+	a.metrics.CommandLatencyTotalMs += a.metrics.CommandLatencyMs
+	a.metrics.CommandLatencyMaxMs = max(a.metrics.CommandLatencyMaxMs, a.metrics.CommandLatencyMs)
 }
 
 func (a *GameActor) recordDuplicateDurableAction(queueWait time.Duration, latency time.Duration) {
@@ -1022,6 +1034,9 @@ func (a *GameActor) recordDuplicateDurableAction(queueWait time.Duration, latenc
 	a.metrics.DuplicateDurableCount++
 	a.metrics.QueueWaitMs = durationMs(queueWait)
 	a.metrics.CommandLatencyMs = durationMs(latency)
+	a.metrics.CommandLatencySamples++
+	a.metrics.CommandLatencyTotalMs += a.metrics.CommandLatencyMs
+	a.metrics.CommandLatencyMaxMs = max(a.metrics.CommandLatencyMaxMs, a.metrics.CommandLatencyMs)
 }
 
 func (a *GameActor) recordDuplicateReceiptMissing() {

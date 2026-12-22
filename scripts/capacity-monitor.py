@@ -19,6 +19,7 @@ LIMITS = {
     'memory_percent': (70, 80, 90),
     'php_queue': (5, 10, 50),
     'php_processing_p95_ms': (250, 350, 500),
+    'runtime_queue_utilization_percent': (70, 85, 95),
 }
 
 
@@ -49,6 +50,8 @@ def sample(previous):
     if php['status'] != 'available' or php['queueDepth'] is None:
         raise RuntimeError('PHP metrics unavailable')
     runtime = json.load(urllib.request.urlopen('http://127.0.0.1:8091/metrics', timeout=5))
+    runtime_queue_utilization = max((100 * actor['actor.queue_depth'] / actor['actor.queue_capacity']
+                                     for actor in runtime['actors'] if actor['actor.queue_capacity'] > 0), default=0)
     actor_counts = {actor['gameId']: actor['actor.queue_full_count'] for actor in runtime['actors']}
     previous_counts = previous.get('actors', {})
     queue_full = any(count > previous_counts.get(game, 0) for game, count in actor_counts.items()) if 'actors' in previous else False
@@ -65,6 +68,7 @@ def sample(previous):
             durations.append(record['php_to_response_ms'])
     durations.sort()
     values = {**counts, 'cpu_percent': cpu_percent, 'memory_percent': memory_percent,
+              'runtime_queue_utilization_percent': runtime_queue_utilization,
               'php_queue': php['queueDepth'] + (php.get('workerQueueDepth') or 0),
               'php_processing_p95_ms': durations[math.ceil(len(durations)*.95)-1] if len(durations) >= 20 else None}
     return values, {'cpu': cpu, 'actors': actor_counts}, queue_full

@@ -1115,7 +1115,7 @@ SQL, $alias);
             'name_desc' => 'e.sort_name DESC, e.name DESC',
             'mana_value_asc' => 'e.mana_value ASC NULLS LAST, e.sort_name ASC, e.name ASC',
             'mana_value_desc' => 'e.mana_value DESC NULLS LAST, e.sort_name ASC, e.name ASC',
-            default => 'search_rank ASC, language_rank ASC, e.sort_name ASC, e.name ASC',
+            default => 'e.sort_name ASC, e.name ASC',
         };
     }
 
@@ -1377,3 +1377,4 @@ SQL,
         return $stringValue === '' ? null : $stringValue;
     }
 }
+

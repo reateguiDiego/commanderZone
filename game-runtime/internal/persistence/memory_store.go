@@ -60,15 +60,34 @@ func (s *InMemoryEventStore) LatestSnapshot(_ context.Context, gameID string) (C
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 
-	snapshots := s.snapshotsByGame[gameID]
-	if len(snapshots) == 0 {
+	return s.snapshotBeforeLocked(gameID, 0)
+}
+
+func (s *InMemoryEventStore) SnapshotBefore(_ context.Context, gameID string, version int64) (CompactSnapshot, bool, error) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return s.snapshotBeforeLocked(gameID, version)
+}
+
+func (s *InMemoryEventStore) snapshotBeforeLocked(gameID string, before int64) (CompactSnapshot, bool, error) {
+	var snapshot CompactSnapshot
+	for _, candidate := range s.snapshotsByGame[gameID] {
+		if candidate.Version > snapshot.Version && (before == 0 || candidate.Version < before) {
+			snapshot = candidate
+		}
+	}
+	if snapshot.Version == 0 {
 		return CompactSnapshot{}, false, nil
 	}
-	snapshot := snapshots[len(snapshots)-1]
 	if err := VerifySnapshot(snapshot); err != nil {
-		return CompactSnapshot{}, false, err
+		return snapshot, true, err
 	}
+	snapshot.State = snapshot.State.Clone()
 	return snapshot, true, nil
+}
+
+func (s *InMemoryEventStore) InitialSnapshot(context.Context, string) (CompactSnapshot, bool, error) {
+	return CompactSnapshot{}, false, nil
 }
 
 func (s *InMemoryEventStore) EventByClientActionID(_ context.Context, gameID string, clientActionID string) (protocol.EventPayloadV2, bool, error) {

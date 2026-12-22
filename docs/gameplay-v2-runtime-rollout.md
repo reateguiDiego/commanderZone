@@ -58,3 +58,7 @@ life.changed,turn.changed,dice.rolled,card.tapped,library.draw,library.draw_many
 ```
 
 Dice roll shadow comparison is skipped unless the payload already contains a deterministic result.
+
+### Pendiente para el despliegue de la migración a Go
+
+- Actualizar la lista de comandos del runtime en `.env.prod` para incluir `battlefield_stack.created` y `battlefield_stack.removed`. La configuración de producción se revisará al preparar el despliegue.

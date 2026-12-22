@@ -102,6 +102,7 @@ type WebSocketServer struct {
 
 	metricsMu sync.Mutex
 	metrics   GatewayMetrics
+	debug     debugRegistry
 }
 
 type GatewayMetrics struct {
@@ -200,7 +201,12 @@ func NewWebSocketServer(validator TicketValidator, runtime *runtimesvc.Service, 
 func (s *WebSocketServer) Metrics() GatewayMetrics {
 	s.metricsMu.Lock()
 	defer s.metricsMu.Unlock()
-	return s.metrics
+	snapshot := s.metrics
+	snapshot.GameplayWSRoute = map[string]int64{}
+	for k, v := range s.metrics.GameplayWSRoute {
+		snapshot.GameplayWSRoute[k] = v
+	}
+	return snapshot
 }
 
 func (s *WebSocketServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -217,6 +223,13 @@ func (s *WebSocketServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if strings.TrimSpace(claims.GameID) == "" {
 		http.Error(w, "ticket missing gameId", http.StatusUnauthorized)
 		return
+	}
+	if access, ok := s.activity.(debugAccessStore); ok {
+		allowed, e := access.CanViewDebug(r.Context(), claims.GameID, claims.UserID)
+		if e != nil || !allowed {
+			http.Error(w, "game access denied", 403)
+			return
+		}
 	}
 	s.incMetric(func(metrics *GatewayMetrics) {
 		if metrics.GameplayWSRoute == nil {
@@ -419,6 +432,9 @@ func (s *WebSocketServer) register(client *wsClient) presenceRegistration {
 		presenceRestored = true
 	}
 	s.rooms[client.claims.GameID][client] = struct{}{}
+	if playerBecameOnline {
+		s.debug.presence(client.claims.GameID, playerID, true)
+	}
 	return presenceRegistration{
 		ConnectedPlayerIDs:    s.connectedPlayerIDsForGameLocked(client.claims.GameID),
 		PresenceRestored:      presenceRestored,
@@ -452,6 +468,7 @@ func (s *WebSocketServer) unregister(client *wsClient) presenceUnregistration {
 	}
 	userConnections := s.countConnectionsForPlayerInGameLocked(client.claims.GameID, playerID)
 	if userConnections == 0 {
+		s.debug.presence(client.claims.GameID, playerID, false)
 		if s.offlineSince[client.claims.GameID] == nil {
 			s.offlineSince[client.claims.GameID] = map[string]time.Time{}
 		}
@@ -647,6 +664,10 @@ func (s *WebSocketServer) playerIsOfflineInRuntime(gameID string, playerID strin
 	return known && !isOnline
 }
 
+func (s *WebSocketServer) ConnectedPlayerIDsForGame(gameID string) []string {
+	return s.connectedPlayerIDsForGame(gameID)
+}
+
 func (s *WebSocketServer) connectedPlayerIDsForGame(gameID string) []string {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
@@ -699,6 +720,7 @@ func (s *WebSocketServer) replayOrRequestResyncLocked(ctx context.Context, clien
 
 	if patches, err := s.history(gameID).Since(lastAppliedVersion); err == nil {
 		s.sendReplayPatchesLocked(client, patches)
+		s.debug.replayResult(gameID, "hits")
 		s.incMetric(func(metrics *GatewayMetrics) {
 			metrics.ReconnectsWithoutGap++
 			metrics.PatchReplayMemoryCount++
@@ -714,6 +736,7 @@ func (s *WebSocketServer) replayOrRequestResyncLocked(ctx context.Context, clien
 	if err != nil {
 		reason := replayResyncReason(err)
 		s.sendJSONLocked(client, resyncRequiredMessage(gameID, currentVersion, reason))
+		s.debug.replayResult(gameID, "misses")
 		s.incMetric(func(metrics *GatewayMetrics) {
 			metrics.ReconnectsRequiringSync++
 			metrics.PatchReplayResyncCount++
@@ -724,6 +747,7 @@ func (s *WebSocketServer) replayOrRequestResyncLocked(ctx context.Context, clien
 	if len(patches) == 0 {
 		if currentVersion > 0 && lastAppliedVersion < currentVersion {
 			s.sendJSONLocked(client, resyncRequiredMessage(gameID, currentVersion, "version_gap"))
+			s.debug.replayResult(gameID, "gaps")
 			s.incMetric(func(metrics *GatewayMetrics) {
 				metrics.ReconnectsRequiringSync++
 				metrics.PatchReplayResyncCount++
@@ -736,6 +760,7 @@ func (s *WebSocketServer) replayOrRequestResyncLocked(ctx context.Context, clien
 		return
 	}
 	s.sendReplayPatchesLocked(client, patches)
+	s.debug.replayResult(gameID, "hits")
 	s.incMetric(func(metrics *GatewayMetrics) {
 		metrics.ReconnectsWithoutGap++
 		metrics.PatchReplayDurableCount++
@@ -811,6 +836,11 @@ func (s *WebSocketServer) handleCommand(ctx context.Context, client *wsClient, c
 		return
 	}
 	if command.Type == "chat.message" || command.Type == "chat.reaction.toggled" {
+		if !client.limiter.Allow(command.Type) {
+			s.incMetric(func(metrics *GatewayMetrics) { metrics.RateLimitedCommands++ })
+			s.sendJSON(client, commandRejectedMessage(command, "RATE_LIMITED", ErrRateLimited.Error(), true))
+			return
+		}
 		s.handleActivityCommand(ctx, client, command)
 		return
 	}
@@ -1027,6 +1057,8 @@ func (s *WebSocketServer) sendJSONLocked(client *wsClient, message ServerMessage
 	case <-client.done:
 		return
 	case client.send <- payload:
+		s.debug.traffic(client.claims.GameID, message.Kind, len(payload), false)
+		s.debug.outbound(client.claims.GameID, message)
 	case <-client.done:
 		return
 	default:
@@ -1073,8 +1105,16 @@ func (c *wsClient) playerID() string {
 func (c *wsClient) readLoop() {
 	for {
 		var message ClientMessage
-		if err := c.conn.ReadJSON(&message); err != nil {
-			return
+		if c.server.debug.active.Load() == 0 {
+			if err := c.conn.ReadJSON(&message); err != nil {
+				return
+			}
+		} else {
+			_, raw, err := c.conn.ReadMessage()
+			if err != nil || json.Unmarshal(raw, &message) != nil {
+				return
+			}
+			c.server.debug.traffic(c.claims.GameID, message.Kind, len(raw), true)
 		}
 		if message.isPing() {
 			c.server.sendJSON(c, ServerMessage{
@@ -1094,7 +1134,9 @@ func (c *wsClient) readLoop() {
 			c.server.sendJSON(c, errorMessage(c.claims.GameID, message.MessageID, "", "UNSUPPORTED_MESSAGE", "unsupported websocket message", false))
 			continue
 		}
+		started := time.Now()
 		c.server.handleCommand(context.Background(), c, command)
+		c.server.debug.action(c.claims.GameID, command.Type, c.playerID(), time.Since(started))
 	}
 }
 

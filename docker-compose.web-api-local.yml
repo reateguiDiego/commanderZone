@@ -6,6 +6,30 @@ services:
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:-change-this-jwt-dev-secret-with-at-least-32-chars}
       DATABASE_URL: postgresql://commanderzone:commanderzone@database:5432/commanderzone
       SYMFONY_URL: http://api:80
+      GAME_RUNTIME_WEBSOCKET_PUBLIC_URL: ${GAME_RUNTIME_WEBSOCKET_PUBLIC_URL:-ws://127.0.0.1:8091/ws}
+      GAMEPLAY_STREAMS_ENABLED: ${GAMEPLAY_STREAMS_ENABLED:-1}
+      GAME_RUNTIME_TICKET_SECRET: ${GAME_RUNTIME_TICKET_SECRET:-commanderzone-dev-runtime-secret-change-me}
+      GAME_ALL_DISCONNECTED_HOT_GRACE_SECONDS: ${GAME_ALL_DISCONNECTED_HOT_GRACE_SECONDS:-120}
+      SCRYFALL_USER_AGENT: ${SCRYFALL_USER_AGENT:-CommanderZone/0.1 contact@example.local}
+      MAILER_DSN: ${MAILER_DSN:-smtp://mailpit:1025}
+      MAILER_FROM_ADDRESS: ${MAILER_FROM_ADDRESS:-no-reply@commanderzone.com}
+      MAILER_FROM_NAME: ${MAILER_FROM_NAME:-CommanderZone}
+      AUTH_PUBLIC_APP_URL: ${AUTH_PUBLIC_APP_URL:-http://localhost:4200}
+      GOOGLE_OIDC_CLIENT_IDS: ${GOOGLE_OIDC_CLIENT_IDS:-}
+      GOOGLE_OIDC_JWKS_URI: ${GOOGLE_OIDC_JWKS_URI:-https://www.googleapis.com/oauth2/v3/certs}
+      CORS_ALLOW_ORIGIN: ${CORS_ALLOW_ORIGIN:-^https?://(localhost|127\.0\.0\.1)(:[0-9]+)?$}
+      APP_ENV: ${APP_ENV:-dev}
+      AUTH_ACCESS_TOKEN_TTL: ${AUTH_ACCESS_TOKEN_TTL:-900}
+      AUTH_REFRESH_TOKEN_TTL: ${AUTH_REFRESH_TOKEN_TTL:-604800}
+      AUTH_REFRESH_REPLAY_GRACE_SECONDS: ${AUTH_REFRESH_REPLAY_GRACE_SECONDS:-20}
+      AUTH_REFRESH_COOKIE_DOMAIN: ${AUTH_REFRESH_COOKIE_DOMAIN:-}
+      AUTH_REFRESH_COOKIE_SAMESITE: ${AUTH_REFRESH_COOKIE_SAMESITE:-lax}
+      APP_SECRET: ${APP_SECRET:-commanderzone-dev-secret-change-me}
+      USER_VISIT_HASH_SECRET: ${USER_VISIT_HASH_SECRET:-}
+      USER_VISIT_GEOIP_COUNTRY_DATABASE: ${USER_VISIT_GEOIP_COUNTRY_DATABASE:-}
+      WAITING_ROOM_INACTIVITY_GRACE_SECONDS: ${WAITING_ROOM_INACTIVITY_GRACE_SECONDS:-1800}
+      MERCURE_URL: http://mercure/.well-known/mercure
+      MERCURE_JWT_SECRET: ${MERCURE_JWT_SECRET:-change-this-mercure-dev-secret-with-at-least-32-chars}
     ports:
       - "127.0.0.1:8092:8092"
     depends_on:
@@ -13,3 +37,65 @@ services:
         condition: service_healthy
       api:
         condition: service_started
+
+
+
+
+  # The Go workers own active-game, waiting-room and finished-rematch deadlines.
+  lifecycle-sweeper:
+    image: commanderzone-web-api
+    command: ["game-lifecycle-sweep", "--watch", "--interval=5", "--batch-size=100"]
+    environment:
+      DATABASE_URL: postgresql://commanderzone:commanderzone@database:5432/commanderzone
+      GAME_ALL_DISCONNECTED_HOT_GRACE_SECONDS: ${GAME_ALL_DISCONNECTED_HOT_GRACE_SECONDS:-120}
+      GAME_ALL_DISCONNECTED_TOTAL_GRACE_SECONDS: ${GAME_ALL_DISCONNECTED_TOTAL_GRACE_SECONDS:-1800}
+    depends_on:
+      web-api:
+        condition: service_started
+  runtime-stop-worker:
+    image: commanderzone-web-api
+    command: ["runtime-stop-worker", "--watch", "--interval=1", "--batch-size=100"]
+    environment:
+      DATABASE_URL: postgresql://commanderzone:commanderzone@database:5432/commanderzone
+      GAME_RUNTIME_INTERNAL_URL: ${GAME_RUNTIME_INTERNAL_URL:-http://game-runtime:8091}
+    depends_on:
+      web-api:
+        condition: service_started
+  room-lifecycle-sweeper:
+    image: commanderzone-web-api
+    command: ["room-lifecycle-sweep", "--watch", "--interval=5", "--batch-size=100"]
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://commanderzone:commanderzone@database:5432/commanderzone
+      WAITING_ROOM_INACTIVITY_GRACE_SECONDS: ${WAITING_ROOM_INACTIVITY_GRACE_SECONDS:-1800}
+      MERCURE_URL: http://mercure/.well-known/mercure
+      MERCURE_JWT_SECRET: ${MERCURE_JWT_SECRET:-change-this-mercure-dev-secret-with-at-least-32-chars}
+    depends_on:
+      database:
+        condition: service_healthy
+      mercure:
+        condition: service_started
+      web-api:
+        condition: service_started
+  moderation-evidence-worker:
+    image: commanderzone-web-api
+    command: ["moderation-evidence-worker", "--watch", "--interval=1", "--batch-size=250"]
+    environment:
+      DATABASE_URL: postgresql://commanderzone:commanderzone@database:5432/commanderzone
+      MERCURE_URL: http://mercure/.well-known/mercure
+      MERCURE_JWT_SECRET: ${MERCURE_JWT_SECRET:-change-this-mercure-dev-secret-with-at-least-32-chars}
+    depends_on:
+      database:
+        condition: service_healthy
+      mercure:
+        condition: service_started
+      web-api:
+        condition: service_started
+
+  websocket:
+    profiles: [legacy-websocket]
+  game-runtime:
+    ports:
+      - "127.0.0.1:8081:8091"
+    environment:
+      GAME_RUNTIME_LIFECYCLE_URL: http://web-api:8092/internal/runtime/lifecycle

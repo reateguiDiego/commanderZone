@@ -89,6 +89,30 @@ final class CommunityCacheTest extends TestCase
         self::assertSame(['revision' => 5], $cache->remember('community.home.expired', 60, $compute));
     }
 
+    public function testSharedSnapshotRevisionInvalidatesOnlyAffectedTags(): void
+    {
+        $connection = $this->createMock(\Doctrine\DBAL\Connection::class);
+        $revisions = ['community.home' => 1, 'community.decks' => 1, 'community.user.a' => 1, 'community.user.b' => 1];
+        $connection->method('fetchAllKeyValue')->willReturnCallback(static function (string $sql, array $params) use (&$revisions): array {
+            return array_intersect_key($revisions, array_flip($params[0]));
+        });
+        $cache = new CommunityCache(new TagAwareAdapter(new ArrayAdapter()), new RequestPerformanceContext(), $connection);
+        $calls = 0;
+        $compute = static function () use (&$calls): int { return ++$calls; };
+        self::assertSame(1, $cache->remember('community.home.key', 60, $compute));
+        self::assertSame(2, $cache->remember('community.decks.key', 60, $compute));
+        self::assertSame(3, $cache->remember('community.user.a', 60, $compute, ['community.user.a']));
+        self::assertSame(4, $cache->remember('community.user.b', 60, $compute, ['community.user.b']));
+        self::assertSame(1, $cache->remember('community.home.key', 60, $compute));
+        ++$revisions['community.home'];
+        ++$revisions['community.decks'];
+        ++$revisions['community.user.a'];
+        self::assertSame(5, $cache->remember('community.home.key', 60, $compute));
+        self::assertSame(6, $cache->remember('community.decks.key', 60, $compute));
+        self::assertSame(7, $cache->remember('community.user.a', 60, $compute, ['community.user.a']));
+        self::assertSame(4, $cache->remember('community.user.b', 60, $compute, ['community.user.b']));
+    }
+
     public function testUncacheableQueriesAndFailuresAreNotStored(): void
     {
         $cache = new CommunityCache(new TagAwareAdapter(new ArrayAdapter()), new RequestPerformanceContext());

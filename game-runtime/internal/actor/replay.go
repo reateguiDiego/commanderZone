@@ -16,11 +16,22 @@ func ReplayEvents(initial state.GameState, events []protocol.EventPayloadV2, app
 		recoveryGameID = events[0].GameID
 	}
 	state.NormalizeForRecovery(recoveryGameID, &recovered)
+	state.RebuildLocIndexForRecoveryOnly(&recovered)
+	if err := state.ValidateInvariants(recovered); err != nil {
+		return state.GameState{}, err
+	}
 	for _, event := range events {
+		if event.GameID != recovered.GameID {
+			return state.GameState{}, fmt.Errorf("event game identity mismatch: %s", event.GameID)
+		}
 		if event.Version != recovered.Version+1 {
 			return state.GameState{}, fmt.Errorf("%w: event version %d after state version %d", ErrVersionConflict, event.Version, recovered.Version)
 		}
-		if err := ReplayEventWithAppliers(&recovered, event, appliers); err != nil {
+		if actorExternalNoopEvent(event.Type) {
+			recovered.Version = event.Version
+			continue
+		}
+		if err := ReplayEventWithAppliers(&recovered, eventWithoutRuntimePatchReceipt(event), appliers); err != nil {
 			return state.GameState{}, err
 		}
 		recovered.Version = event.Version
@@ -48,7 +59,9 @@ func ReplayEventWithAppliers(game *state.GameState, event protocol.EventPayloadV
 		return replayViaApplier(game, event, appliers)
 	case "library.reveal", "library.play_top_revealed":
 		return replayViaApplier(game, event, appliers)
-	case "card.token.created", "card.token_copy.created", "zone.random_card.selected", "card.dungeon_marker.changed", "card.face.changed":
+	case "card.token.created":
+		return replayTokenCreated(game, event, appliers)
+	case "card.token_copy.created", "zone.random_card.selected", "card.dungeon_marker.changed", "card.face.changed":
 		return replayViaApplier(game, event, appliers)
 	case "stack.card_added", "stack.item_removed", "arrow.created", "arrow.removed", "attachment.created", "attachment.removed", "battlefield_stack.created", "battlefield_stack.removed", "helper.created", "helper.updated", "helper.removed":
 		return replayViaApplier(game, event, appliers)
@@ -469,4 +482,50 @@ func replayViaApplierWithType(game *state.GameState, event protocol.EventPayload
 		return err
 	}
 	return fmt.Errorf("%w: %s", ErrUnknownCommand, commandType)
+}
+
+// Token creation persists the applied instances, including their positions and stats.
+func replayTokenCreated(game *state.GameState, event protocol.EventPayloadV2, appliers []Applier) error {
+	raw, err := json.Marshal(event.Payload["tokens"])
+	if err != nil {
+		return err
+	}
+	var tokens []map[string]any
+	if err := json.Unmarshal(raw, &tokens); err != nil {
+		return err
+	}
+	if len(tokens) == 0 {
+		return replayViaApplier(game, event, appliers)
+	}
+	playerID, err := stringField(event.Payload, "playerId")
+	if err != nil {
+		return err
+	}
+	ids := make([]string, 0, len(tokens))
+	for _, token := range tokens {
+		id, err := stringField(token, "instanceId")
+		if err != nil {
+			return err
+		}
+		cardKey, err := stringField(token, "cardKey")
+		if err != nil {
+			return err
+		}
+		counters := map[string]int{}
+		for name, value := range mapField(token, "counters") {
+			if count, ok := intFromAny(value); ok {
+				counters[name] = count
+			}
+		}
+		stats := map[string]any{}
+		for _, name := range []string{"power", "toughness", "loyalty", "defense", "saga"} {
+			if value, ok := token[name]; ok {
+				stats[name] = value
+			}
+		}
+		game.Instances[id] = state.CardInstanceRuntime{InstanceID: id, CardKey: cardKey, OwnerID: playerID, ControllerID: playerID, Zone: state.ZoneBattlefield, IsToken: true, TokenMeta: mapField(token, "tokenMeta"), Position: mapField(token, "position"), Counters: counters, MutableStats: stats, VisibleToMask: 1}
+		ids = append(ids, id)
+	}
+	_, err = state.NewZoneOps().AddMany(game, playerID, state.ZoneBattlefield, ids, state.ZoneInsertAppend)
+	return err
 }

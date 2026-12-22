@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"commanderzone/game-runtime/internal/state"
+	
 )
 
 const runtimeSignatureHeader = "X-CommanderZone-Signature"
@@ -95,22 +95,7 @@ func (s *HTTPAuthoritativeSnapshotSource) Load(ctx context.Context, gameID strin
 		return CompactSnapshot{}, fmt.Errorf("%w: authoritative %s/%d", ErrSnapshotChecksumMismatch, gameID, response.Version)
 	}
 
-	var recovered state.GameState
-	if err := json.Unmarshal(response.Snapshot, &recovered); err != nil {
-		return CompactSnapshot{}, fmt.Errorf("decode authoritative compact snapshot: %w", err)
-	}
-	if recovered.GameID != gameID || recovered.Version != response.Version {
-		return CompactSnapshot{}, fmt.Errorf("authoritative compact snapshot identity mismatch for %s", gameID)
-	}
-	if err := AssertNoStaticPayload(recovered); err != nil {
-		return CompactSnapshot{}, err
-	}
-	return CompactSnapshot{
-		GameID:   response.GameID,
-		Version:  response.Version,
-		State:    recovered,
-		Checksum: response.Checksum,
-	}, nil
+	return DecodeStoredSnapshot(response.GameID,response.Version,response.Snapshot,response.Checksum)
 }
 
 func hmacSHA256(value string, secret []byte) string {

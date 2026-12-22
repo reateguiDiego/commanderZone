@@ -280,6 +280,13 @@ class TableAssistantCommandHandler
         $playerIndex = $this->playerIndex($state, $playerId);
         $assignedUserId = $state['participants'][$participantIndex]['user']['id'] ?? null;
 
+        foreach ($state['participants'] as &$participant) {
+            if (($participant['id'] ?? null) !== $participantId && ($participant['assignedPlayerId'] ?? null) === $playerId) {
+                $participant['assignedPlayerId'] = null;
+            }
+        }
+        unset($participant);
+
         $state['participants'][$participantIndex]['assignedPlayerId'] = $playerId;
 
         foreach ($state['players'] as &$player) {

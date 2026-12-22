@@ -15,7 +15,7 @@
         }
 
         handle /ws-game* {
-                reverse_proxy websocket:8081
+                reverse_proxy game-runtime:8091
         }
 
         handle /.well-known/mercure* {

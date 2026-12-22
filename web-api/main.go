@@ -61,12 +61,6 @@ func authenticate(header string, secret []byte, now int64) (claims, bool) {
 	return c, c.ID != "" && c.Exp > now && c.Iat <= now && c.Nbf <= now
 }
 
-// The prototype delegates activity, daily visits and presence publication to
-// the existing Symfony endpoint when these need updating. It does not call
-// Symfony for the common path where both activity records are already fresh.
-const eligibility = `SELECT COALESCE(last_seen_at > (CURRENT_TIMESTAMP AT TIME ZONE 'UTC') - interval '30 seconds', false)
- AND EXISTS (SELECT 1 FROM user_daily_visit WHERE user_id = app_user.id AND visit_date = (CURRENT_TIMESTAMP AT TIME ZONE 'UTC')::date)
- FROM app_user WHERE id=$1`
 const friendsSQL = `SELECT
  (SELECT count(*) FROM friendship f JOIN app_user a ON a.id = CASE WHEN f.requester_id=$1 THEN f.recipient_id ELSE f.requester_id END
  WHERE f.status='accepted' AND (f.requester_id=$1 OR f.recipient_id=$1) AND a.last_seen_at >= (CURRENT_TIMESTAMP AT TIME ZONE 'UTC') - interval '5 minutes'),
@@ -75,14 +69,236 @@ const friendsSQL = `SELECT
 const messagesSQL = `SELECT count(*), count(*) FILTER (WHERE read_at IS NULL) FROM user_message WHERE recipient_id=$1`
 
 type service struct {
-	db       *pgxpool.Pool
-	secret   []byte
-	fallback http.Handler
+	google           *googleVerifier
+	registrationMail *registrationMail
+	loginConfig      *loginConfig
+	db               *pgxpool.Pool
+	secret           []byte
+	fallback         http.Handler
+	events           publisher
+	visitSecret      []byte
+	geoConfigured    bool
+	catalog          *catalogCache
+	communityCache   *communityReadCache
 }
 
 func (s service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodGet || !isMigratedRead(r.URL.Path) {
+	if gameDebugPath(r) {
+		s.gameDebugHealth(w, r)
+		return
+	}
+	if gameCommandPath(r) {
+		s.gameCommand(w, r)
+		return
+	}
+	if gameZonePath(r) {
+		s.gameZone(w, r)
+		return
+	}
+	if gameSnapshotPath(r) && (!bootstrapV2Path(r) || os.Getenv("GAMEPLAY_V2_BOOTSTRAP_ENABLED") != "0") {
+		s.bootstrapV2(w, r)
+		return
+	}
+	if gameServicePath(r.Method, r.URL.Path) {
+		s.gameServices(w, r)
+		return
+	}
+	if r.Method == "POST" && r.URL.Path == "/internal/runtime/lifecycle" && os.Getenv("GAME_RUNTIME_TICKET_SECRET") != "" {
+		s.internalRuntimeLifecycle(w, r)
+		return
+	}
+	if s.loginConfig != nil && r.Method == "POST" && r.URL.Path == "/reports" {
+		s.submitReport(w, r)
+		return
+	}
+	if strings.HasPrefix(r.URL.Path, "/admin/") {
+		if c, ok := authenticate(r.Header.Get("Authorization"), s.secret, time.Now().Unix()); ok && c.Impersonated {
+			writeJSON(w, 403, map[string]string{"error": "Impersonated sessions cannot access administration."})
+			return
+		}
+	}
+	if permission := adminPermissionForRoute(r.Method, r.URL.Path); permission != 0 {
+		if principal, ok := s.authorizeAdmin(w, r, permission); ok {
+			if s.loginConfig != nil {
+				switch {
+				case permission == adminModeration && r.Method == "GET" && strings.HasPrefix(r.URL.Path, "/admin/reports"):
+					s.adminReadReports(w, r, principal)
+					return
+				case permission == adminModeration && r.Method != "GET":
+					s.adminModerationWrite(w, r, principal)
+					return
+				case permission == adminModeration && r.Method == "GET":
+					s.adminUserModeration(w, r, principal)
+					return
+				case permission == adminSendMessage:
+					s.adminSendMessages(w, r, principal)
+					return
+				case permission == adminImpersonation:
+					s.adminImpersonateUser(w, r, principal, strings.Split(r.URL.Path, "/")[3])
+					return
+				case permission == adminManageUsers && r.Method == "PATCH":
+					s.adminUpdateUser(w, r, principal, strings.Split(r.URL.Path, "/")[3])
+					return
+				case permission == adminReadUsers:
+					s.adminUsers(w, r, principal)
+					return
+				case permission == adminManageUsers && r.Method == "POST":
+					s.adminRevokeSessions(w, r, principal, strings.Split(r.URL.Path, "/")[3])
+					return
+				case permission == adminManageUsers && r.Method == "DELETE":
+					s.adminDeleteUser(w, r, principal, strings.Split(r.URL.Path, "/")[3])
+					return
+				}
+			}
+			s.fallback.ServeHTTP(w, r)
+		}
+		return
+	}
+	if s.loginConfig != nil && r.Method == "DELETE" && r.URL.Path == "/me" {
+		s.deleteAccount(w, r)
+		return
+	}
+	if id, ok := avatarImagePath(r.URL.Path); ok && r.Method == "GET" {
+		s.profileAvatarImage(w, r, id)
+		return
+	}
+	if s.loginConfig != nil && profilePath(r.Method, r.URL.Path) {
+		s.profile(w, r)
+		return
+	}
+	if s.loginConfig != nil && s.google != nil && r.Method == "POST" && r.URL.Path == "/auth/google/exchange" {
+		s.googleExchange(w, r)
+		return
+	}
+	if s.loginConfig != nil && ((r.Method == "PATCH" && r.URL.Path == "/me/password") || (r.Method == "POST" && (r.URL.Path == "/auth/password-reset/confirm" || (s.registrationMail != nil && r.URL.Path == "/auth/password-reset/request")))) {
+		s.passwordAction(w, r)
+		return
+	}
+	if s.loginConfig != nil && ((r.Method == "GET" && (r.URL.Path == "/auth/email-availability" || r.URL.Path == "/auth/display-name-availability")) || (r.Method == "POST" && (r.URL.Path == "/auth/email-verification/confirm" || (s.registrationMail != nil && (r.URL.Path == "/auth/register" || r.URL.Path == "/auth/email-verification/request"))))) {
+		s.registration(w, r)
+		return
+	}
+	if r.Method == http.MethodPost && (r.URL.Path == "/auth/refresh" || r.URL.Path == "/auth/logout") && s.loginConfig != nil {
+		s.sessionAction(w, r)
+		return
+	}
+	if r.Method == http.MethodPost && r.URL.Path == "/auth/login" && s.loginConfig != nil {
+		s.login(w, r)
+		return
+	}
+	if r.Method == http.MethodGet && (r.URL.Path == "/landing/preview" || r.URL.Path == "/community" || r.URL.Path == "/community/indexable" || r.URL.Path == "/community/decks" || communityDiscoveryPath(r.URL.Path) || communityUserPath(r.URL.Path) || communityDeckDetailPath(r.URL.Path)) {
+		if r.Header.Get("Authorization") == "" {
+			ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
+			defer cancel()
+			s.cachedCommunityRead(ctx, w, r, "")
+			return
+		}
+		c, ok := authenticate(r.Header.Get("Authorization"), s.secret, time.Now().Unix())
+		if ok && !c.Impersonated {
+			ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
+			defer cancel()
+			eligible, err := s.recordActivity(ctx, r, c.ID)
+			if err != nil {
+				writeJSON(w, 500, map[string]string{"error": "Internal server error."})
+				return
+			}
+			if eligible {
+				s.cachedCommunityRead(ctx, w, r, c.ID)
+				return
+			}
+		}
 		s.fallback.ServeHTTP(w, r)
+		return
+	}
+	if communityDeckWritePath(r.Method, r.URL.Path) {
+		c, ok := authenticate(r.Header.Get("Authorization"), s.secret, time.Now().Unix())
+		if !ok || c.Impersonated {
+			s.fallback.ServeHTTP(w, r)
+			return
+		}
+		ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
+		defer cancel()
+		eligible, err := s.recordActivity(ctx, r, c.ID)
+		if err != nil {
+			writeJSON(w, 500, map[string]string{"error": "Internal server error."})
+			return
+		}
+		if !eligible {
+			s.fallback.ServeHTTP(w, r)
+			return
+		}
+		s.communityDeckWrite(ctx, w, r, c.ID)
+		return
+	}
+	if (assistantRoomPath(r.Method, r.URL.Path) || assistantJoinPath(r.Method, r.URL.Path) || assistantActionPath(r.Method, r.URL.Path)) && (r.Method == http.MethodGet || s.events.endpoint != "" && len(s.events.secret) > 0) {
+		c, ok := authenticate(r.Header.Get("Authorization"), s.secret, time.Now().Unix())
+		if !ok || c.Impersonated {
+			s.fallback.ServeHTTP(w, r)
+			return
+		}
+		ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
+		defer cancel()
+		eligible, err := s.recordActivity(ctx, r, c.ID)
+		if err != nil {
+			writeJSON(w, 500, map[string]string{"error": "Internal server error."})
+			return
+		}
+		if !eligible {
+			s.fallback.ServeHTTP(w, r)
+			return
+		}
+		if assistantActionPath(r.Method, r.URL.Path) {
+			s.assistantAction(ctx, w, r, c.ID)
+		} else if assistantJoinPath(r.Method, r.URL.Path) {
+			s.joinAssistantRoom(ctx, w, r, c.ID)
+		} else if r.Method == http.MethodPost {
+			s.createAssistantRoom(ctx, w, r, c.ID)
+		} else {
+			s.showAssistantRoom(ctx, w, r, c.ID)
+		}
+		return
+	}
+	rematch := rematchPath(r.Method, r.URL.Path) && s.events.endpoint != "" && len(s.events.secret) > 0
+	roomStart := roomStartPath(r.Method, r.URL.Path) && s.events.endpoint != "" && len(s.events.secret) > 0
+	roomDelete := roomDeletePath(r.Method, r.URL.Path) && s.events.endpoint != "" && len(s.events.secret) > 0
+	roomDeparture := roomDeparturePath(r.Method, r.URL.Path) && s.events.endpoint != "" && len(s.events.secret) > 0
+	roomRoll := roomRollPath(r.Method, r.URL.Path) && s.events.endpoint != "" && len(s.events.secret) > 0
+	roomJoin := roomJoinPath(r.Method, r.URL.Path) && s.events.endpoint != "" && len(s.events.secret) > 0
+	roomUpdate := roomUpdatePath(r.Method, r.URL.Path) && s.events.endpoint != "" && len(s.events.secret) > 0
+	roomCreate := r.Method == "POST" && r.URL.Path == "/rooms" && s.events.endpoint != "" && len(s.events.secret) > 0
+	roomList := r.Method == "GET" && r.URL.Path == "/rooms"
+	roomDetail := r.Method == "GET" && roomReadPath(r.URL.Path) && !roomList
+	roomPresence := roomPresencePath(r.Method, r.URL.Path) && s.events.endpoint != "" && len(s.events.secret) > 0
+	deckAnalysis := deckAnalysisRoute(r.Method, r.URL.Path)
+	deckValidation := deckValidationRoute(r.Method, r.URL.Path)
+	deckExport := deckExportRoute(r.Method, r.URL.Path)
+	deckImport := importDeckRoute(r.Method, r.URL.Path)
+	if r.Method == "POST" && r.URL.Path == "/decklists/parse" {
+		ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
+		defer cancel()
+		s.previewDecklist(ctx, w, r)
+		return
+	}
+	deckCardWrite := deckCardRoute(r.Method, r.URL.Path)
+	deckWrite := deckMutation(r.Method, r.URL.Path)
+	offlineWrite := r.Method == http.MethodPost && r.URL.Path == "/me/offline"
+	friendAction := friendMutation(r.Method, r.URL.Path)
+	if s.events.endpoint == "" || len(s.events.secret) == 0 {
+		friendAction = ""
+	}
+	inviteResponse := inviteResponsePath(r.Method, r.URL.Path) && s.events.endpoint != "" && len(s.events.secret) > 0
+	inviteWrite := inviteSendPath(r.Method, r.URL.Path) && s.events.endpoint != "" && len(s.events.secret) > 0
+	messageWrite := isMessageRead(r.Method, r.URL.Path) && s.events.endpoint != "" && len(s.events.secret) > 0
+	if !rematch && !roomStart && !roomDelete && !roomDeparture && !roomRoll && !roomJoin && !roomDetail && !roomUpdate && !roomCreate && !roomList && !roomPresence && !deckAnalysis && !inviteResponse && !deckValidation && !deckExport && !deckImport && !deckCardWrite && !deckWrite && !offlineWrite && !inviteWrite && friendAction == "" && !messageWrite && (r.Method != http.MethodGet || !isMigratedRead(r.URL.Path)) {
+		s.fallback.ServeHTTP(w, r)
+		return
+	}
+	if r.Method == http.MethodGet && cardReadPath(r.URL.Path) && r.Header.Get("Authorization") == "" {
+		ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
+		defer cancel()
+		if !s.catalogRead(ctx, w, r, "") {
+			s.fallback.ServeHTTP(w, r)
+		}
 		return
 	}
 	c, ok := authenticate(r.Header.Get("Authorization"), s.secret, time.Now().Unix())
@@ -90,11 +306,139 @@ func (s service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.fallback.ServeHTTP(w, r)
 		return
 	}
-	ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
+	timeout := 3 * time.Second
+	if cardReadPath(r.URL.Path) || deckAnalysis || inviteResponse || roomCreate || roomUpdate || roomDetail || roomJoin || roomRoll || roomDeparture || roomDelete || roomStart || rematch {
+		timeout = 30 * time.Second
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), timeout)
 	defer cancel()
-	var eligible bool
-	if err := s.db.QueryRow(ctx, eligibility, c.ID).Scan(&eligible); err != nil || !eligible {
+	if roomPresence {
+		if !s.roomPresence(ctx, w, r, c.ID) {
+			s.fallback.ServeHTTP(w, r)
+		}
+		return
+	}
+	if offlineWrite {
+		s.offline(ctx, w, c.ID)
+		return
+	}
+	eligible, activityErr := s.recordActivity(ctx, r, c.ID)
+	if activityErr != nil {
+		writeJSON(w, 500, map[string]string{"error": "Internal server error."})
+		return
+	}
+	if !eligible {
 		s.fallback.ServeHTTP(w, r)
+		return
+	}
+	if cardReadPath(r.URL.Path) {
+		if !s.catalogRead(ctx, w, r, c.ID) {
+			s.fallback.ServeHTTP(w, r)
+		}
+		return
+	}
+	if rematch {
+		s.voteRematch(ctx, w, r, c.ID)
+		return
+	}
+	if roomStart {
+		s.startRoom(ctx, w, r, c.ID)
+		return
+	}
+	if roomDelete {
+		if !s.deleteRoom(ctx, w, r, c.ID) {
+			s.fallback.ServeHTTP(w, r)
+		}
+		return
+	}
+	if roomDeparture {
+		if !s.departRoom(ctx, w, r, c.ID) {
+			s.fallback.ServeHTTP(w, r)
+		}
+		return
+	}
+	if roomRoll {
+		s.rollRoomTurn(ctx, w, r, c.ID)
+		return
+	}
+	if roomJoin {
+		s.joinRoom(ctx, w, r, c.ID)
+		return
+	}
+	if roomUpdate {
+		s.updateRoom(ctx, w, r, c.ID)
+		return
+	}
+	if roomCreate {
+		s.createRoom(ctx, w, r, c.ID)
+		return
+	}
+	if roomDetail {
+		if !s.roomDetail(ctx, w, r, c.ID) {
+			s.fallback.ServeHTTP(w, r)
+		}
+		return
+	}
+	if roomList {
+		if !s.listRooms(ctx, w, r, c.ID) {
+			s.fallback.ServeHTTP(w, r)
+		}
+		return
+	}
+	if deckAnalysis {
+		if !s.analysisRead(ctx, w, r, c.ID) {
+			s.fallback.ServeHTTP(w, r)
+		}
+		return
+	}
+	if deckValidation {
+		s.validateDeck(ctx, w, r, c.ID)
+		return
+	}
+	if deckExport {
+		s.exportDeck(ctx, w, r, c.ID)
+		return
+	}
+	if deckImport {
+		s.importDeck(ctx, w, r, c.ID)
+		return
+	}
+	if deckCardWrite {
+		s.mutateDeckCards(ctx, w, r, c.ID)
+		return
+	}
+	if deckWrite {
+		s.mutateDeck(ctx, w, r, c.ID)
+		return
+	}
+	if deckReadPath(r.URL.Path) {
+		if !s.deckReads(ctx, w, r, c.ID) {
+			s.fallback.ServeHTTP(w, r)
+		}
+		return
+	}
+	if inviteResponse {
+		if !s.respondInvite(ctx, w, r, c.ID) {
+			s.fallback.ServeHTTP(w, r)
+		}
+		return
+	}
+	if inviteWrite {
+		s.sendInvite(ctx, w, r, c.ID)
+		return
+	}
+	if friendAction != "" {
+		s.mutateFriend(ctx, w, r, c.ID, friendAction)
+		return
+	}
+	if messageWrite {
+		s.markMessageRead(ctx, w, c.ID, strings.Split(r.URL.Path, "/")[2])
+		return
+	}
+	if inviteReadPath(r.URL.Path) {
+		if !s.readInvites(ctx, w, r, c.ID) {
+			s.fallback.ServeHTTP(w, r)
+		}
 		return
 	}
 	var a, b, d int64
@@ -124,6 +468,9 @@ func (s service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(result)
 }
 func isMigratedRead(path string) bool {
+	if inviteReadPath(path) || cardReadPath(path) || deckReadPath(path) {
+		return true
+	}
 	switch path {
 	case "/friends/summary", "/messages/summary", "/messages", "/friends", "/friends/requests/incoming", "/friends/requests/outgoing", "/friends/search":
 		return true
@@ -131,6 +478,67 @@ func isMigratedRead(path string) bool {
 	return false
 }
 func main() {
+	if len(os.Args) > 1 {
+		var command func([]string) error
+		switch os.Args[1] {
+		case "game-lifecycle-sweep":
+			command = runActiveLifecycleWorker
+		case "runtime-stop-worker":
+			command = runRuntimeStopWorker
+		case "notification-worker":
+			command = runNotificationWorker
+		case "maintenance-status":
+			command = runMaintenanceStatus
+		case "user-daily-visits-prune":
+			command = runDailyVisitPrune
+		}
+		if command != nil {
+			if err := command(os.Args[2:]); err != nil {
+				log.Fatal(err)
+			}
+			return
+		}
+	}
+	if len(os.Args) > 1 && os.Args[1] == "moderation-evidence-worker" {
+		if err := runModerationEvidenceWorker(os.Args[2:]); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
+	if len(os.Args) > 1 && os.Args[1] == "room-lifecycle-sweep" {
+		if err := runWaitingRoomSweeper(os.Args[2:]); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
+	if len(os.Args) > 1 && member(os.Args[1], "analysis-rules-seed|oracle-profile-rebuild|card-analysis-profile-rebuild|combo-analysis-profile-rebuild|board-wipe-profile-rebuild|mana-profile-rebuild|semantic-conditions-flags-rebuild|semantic-roles-rebuild|semantic-quality-rebuild|semantic-archetypes-rebuild|semantic-data-rebuild") {
+		if err := runAnalysisMaintenance(os.Args[1], os.Args[2:]); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
+	if len(os.Args) > 1 && os.Args[1] == "spellbook-sync" {
+		if err := syncSpellbook(); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
+	if len(os.Args) > 1 && member(os.Args[1], "catalog-check|catalog-rebuild|search-options-rebuild|search-entry-rebuild|prices-update|metadata-backfill|rulings-backfill|card-print-backfill|language-coverage-check") {
+		if err := catalogMaintenance(os.Args[1], os.Args[2:]); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
+	if len(os.Args) > 1 && os.Args[1] == "scryfall-sync" {
+		if err := syncCatalog(os.Args[2:]); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
+	visitSecret := os.Getenv("USER_VISIT_HASH_SECRET")
+	if visitSecret == "" {
+		visitSecret = os.Getenv("APP_SECRET")
+	}
 	secret := os.Getenv("JWT_SECRET_KEY")
 	if secret == "" {
 		log.Fatal("JWT_SECRET_KEY required")
@@ -145,7 +553,20 @@ func main() {
 	}
 	defer db.Close()
 	proxy := httputil.NewSingleHostReverseProxy(upstream)
-	proxy.ModifyResponse = func(r *http.Response) error { r.Header.Set("X-CZ-Backend", "symfony"); return nil }
-	server := http.Server{Addr: ":8092", Handler: service{db, []byte(secret), proxy}, ReadHeaderTimeout: 5 * time.Second, WriteTimeout: 20 * time.Second}
+	proxy.ModifyResponse = func(r *http.Response) error {
+		r.Header.Set("X-CZ-Backend", "symfony")
+		for key := range r.Header {
+			if strings.HasPrefix(strings.ToLower(key), "access-control-") {
+				r.Header.Del(key)
+			}
+		}
+		return nil
+	}
+	apiService := service{google: loadGoogleVerifier(), registrationMail: loadRegistrationMail(), loginConfig: loadLoginConfig(), db: db, secret: []byte(secret), fallback: proxy, catalog: &catalogCache{}, communityCache: &communityReadCache{}, visitSecret: []byte(visitSecret), geoConfigured: os.Getenv("USER_VISIT_GEOIP_COUNTRY_DATABASE") != "", events: publisher{endpoint: os.Getenv("MERCURE_URL"), secret: []byte(os.Getenv("MERCURE_JWT_SECRET")), client: &http.Client{Timeout: 3 * time.Second}}}
+	if os.Getenv("NOTIFICATION_WORKER_EXTERNAL") != "1" && apiService.events.endpoint != "" && len(apiService.events.secret) > 0 {
+		go apiService.runAssistantRealtime(context.Background())
+		go apiService.runLifecycleNotifications(context.Background())
+	}
+	server := http.Server{Addr: ":8092", Handler: configuredCORS(apiService), ReadHeaderTimeout: 5 * time.Second, WriteTimeout: 35 * time.Second}
 	log.Fatal(server.ListenAndServe())
 }

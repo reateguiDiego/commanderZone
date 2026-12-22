@@ -2285,7 +2285,7 @@ func TestDungeonMarkerAndFaceChangeRuntimePatches(t *testing.T) {
 
 func TestEdgeCommandsReplayReconstructsState(t *testing.T) {
 	gameActor := NewGameActor("game-1", testState(), nil, 8, DefaultAppliers())
-	token := gameActor.ApplyDirect(context.Background(), command("game-1", 1, "token-create", "card.token.created", map[string]any{"playerId": "p1", "quantity": 1}), "p1")
+	token := gameActor.ApplyDirect(context.Background(), command("game-1", 1, "token-create", "card.token.created", map[string]any{"playerId": "p1", "quantity": 2, "card": map[string]any{"name": "Test Token", "power": 3, "toughness": 4}}), "p1")
 	if token.Err != nil {
 		t.Fatalf("token create failed: %v", token.Err)
 	}

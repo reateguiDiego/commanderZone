@@ -333,6 +333,12 @@ func (s *Service) OwnershipMode() string {
 	return s.ownership.Mode()
 }
 
+// ReconstructState reads the durable gameplay stream without starting an actor,
+// acquiring ownership, or changing the gameplay version. The caller must
+// independently authorize access before projecting this private state.
+func (s *Service) ReconstructState(ctx context.Context, gameID string) (state.GameState, error) {
+	return s.recoverState(ctx, gameID, nil)
+}
 func (s *Service) recoverState(ctx context.Context, gameID string, initial *state.GameState) (state.GameState, error) {
 	if s.store == nil {
 		if initial == nil {
@@ -346,45 +352,96 @@ func (s *Service) recoverState(ctx context.Context, gameID string, initial *stat
 		}
 		return base, nil
 	}
-	var base state.GameState
-	hasBase := false
 	snapshot, ok, err := s.store.LatestSnapshot(ctx, gameID)
-	if err != nil {
-		if !errors.Is(err, persistence.ErrSnapshotChecksumMismatch) || s.authoritativeSnapshotSource == nil {
-			return state.GameState{}, err
-		}
-		snapshot, err = s.recoverAuthoritativeSnapshot(ctx, gameID)
-		if err != nil {
-			return state.GameState{}, fmt.Errorf("recover authoritative compact snapshot after local checksum failure: %w", err)
-		}
-		ok = true
-	}
-	if ok {
-		base = snapshot.State
-		hasBase = true
+	if err == nil && ok {
 		s.recordActorLoadFromSnapshot()
-	} else if initial != nil {
-		base = initial.Clone()
-		hasBase = true
+		recovered, replayErr := s.replayRecoveryBase(ctx, gameID, snapshot.State, snapshot.Version)
+		if replayErr == nil {
+			return recovered, nil
+		}
+		err = replayErr
 	}
-	if !hasBase {
-		return state.GameState{}, ErrActorStateNotFound
+	if err == nil && initial != nil {
+		return s.replayRecoveryBase(ctx, gameID, initial.Clone(), initial.Version)
+	}
+	if err != nil && !errors.Is(err, persistence.ErrSnapshotChecksumMismatch) && !errors.Is(err, persistence.ErrSnapshotInvalid) && !errors.Is(err, persistence.ErrSnapshotContainsStatic) && !errors.Is(err, state.ErrInvariantViolation) && !errors.Is(err, actor.ErrVersionConflict) {
+		return state.GameState{}, err
+	}
+	originalErr := err
+	if history, hasHistory := s.store.(persistence.RecoverySnapshotStore); hasHistory {
+		for version := snapshot.Version; version > 1; {
+			previous, found, loadErr := history.SnapshotBefore(ctx, gameID, version)
+			if !found {
+				if loadErr != nil {
+					return state.GameState{}, loadErr
+				}
+				break
+			}
+			if previous.Version >= version || previous.Version < 1 {
+				return state.GameState{}, persistence.ErrSnapshotInvalid
+			}
+			version = previous.Version
+			if loadErr != nil {
+				continue
+			}
+			recovered, replayErr := s.replayRecoveryBase(ctx, gameID, previous.State, previous.Version)
+			if replayErr == nil && recovered.Version >= snapshot.Version {
+
+				return recovered, nil
+			}
+		}
+		initialSnapshot, found, loadErr := history.InitialSnapshot(ctx, gameID)
+		if loadErr != nil {
+			return state.GameState{}, loadErr
+		}
+		if found {
+			recovered, replayErr := s.replayRecoveryBase(ctx, gameID, initialSnapshot.State, initialSnapshot.Version)
+			if replayErr == nil && recovered.Version >= snapshot.Version {
+
+				return recovered, nil
+			}
+			if replayErr != nil {
+				return state.GameState{}, replayErr
+			}
+			return state.GameState{}, actor.ErrVersionConflict
+		}
+	}
+	if originalErr != nil && s.authoritativeSnapshotSource != nil {
+		recoveredSnapshot, loadErr := s.recoverAuthoritativeSnapshot(ctx, gameID)
+		if loadErr != nil {
+			return state.GameState{}, fmt.Errorf("recover authoritative compact snapshot: %w", loadErr)
+		}
+		recovered, replayErr := s.replayRecoveryBase(ctx, gameID, recoveredSnapshot.State, recoveredSnapshot.Version)
+		if replayErr != nil {
+			return state.GameState{}, replayErr
+		}
+		if recovered.Version < snapshot.Version {
+			return state.GameState{}, actor.ErrVersionConflict
+		}
+		return recovered, nil
+	}
+	if originalErr != nil {
+		return state.GameState{}, originalErr
+	}
+	return state.GameState{}, ErrActorStateNotFound
+}
+
+func (s *Service) replayRecoveryBase(ctx context.Context, gameID string, base state.GameState, version int64) (state.GameState, error) {
+	if base.GameID != gameID || version < 1 || base.Version != version {
+		return state.GameState{}, persistence.ErrSnapshotInvalid
 	}
 	state.NormalizeForRecovery(gameID, &base)
-	events, err := s.store.EventsAfter(ctx, gameID, base.Version)
+	state.RebuildLocIndexForRecoveryOnly(&base)
+	if err := state.ValidateInvariants(base); err != nil {
+		return state.GameState{}, err
+	}
+	events, err := s.store.EventsAfter(ctx, gameID, version)
 	if err != nil {
 		return state.GameState{}, err
 	}
 	if len(events) > 0 {
 		s.recordActorLoadFromEvents()
 		s.recordRecoveredEvents(len(events))
-	}
-	if len(events) == 0 {
-		state.RebuildLocIndexForRecoveryOnly(&base)
-		if err := state.ValidateInvariants(base); err != nil {
-			return state.GameState{}, err
-		}
-		return base, nil
 	}
 	return actor.ReplayEvents(base, events, s.appliers)
 }
@@ -394,13 +451,18 @@ func (s *Service) recoverAuthoritativeSnapshot(ctx context.Context, gameID strin
 	if err != nil {
 		return persistence.CompactSnapshot{}, err
 	}
-	if recovered.GameID != gameID || recovered.Version < 1 {
+	if recovered.GameID != gameID || recovered.Version < 1 || recovered.State.GameID != gameID || recovered.State.Version != recovered.Version {
 		return persistence.CompactSnapshot{}, fmt.Errorf("invalid authoritative snapshot identity for %s", gameID)
 	}
 
 	// Re-sign in the runtime's canonical representation. This is a one-time,
 	// best-effort cache repair: a transient write failure must not reject a
 	// valid authoritative game state and kill the active table.
+	state.NormalizeForRecovery(gameID, &recovered.State)
+	state.RebuildLocIndexForRecoveryOnly(&recovered.State)
+	if err := state.ValidateInvariants(recovered.State); err != nil {
+		return persistence.CompactSnapshot{}, err
+	}
 	runtimeSnapshot, err := persistence.NewCompactSnapshot(recovered.State)
 	if err != nil {
 		return persistence.CompactSnapshot{}, err
@@ -480,6 +542,9 @@ func (s *Service) MetricsSnapshot() MetricsSnapshot {
 		snapshot.Totals.CommandEnqueuedCount += metrics.CommandEnqueuedCount
 		snapshot.Totals.CommandRejectedCount += metrics.CommandRejectedCount
 		snapshot.Totals.CommandAppliedCount += metrics.CommandAppliedCount
+		snapshot.Totals.CommandLatencySamples += metrics.CommandLatencySamples
+		snapshot.Totals.CommandLatencyTotalMs += metrics.CommandLatencyTotalMs
+		snapshot.Totals.CommandLatencyMaxMs = max(snapshot.Totals.CommandLatencyMaxMs, metrics.CommandLatencyMaxMs)
 		if metrics.CommandLatencyMs > snapshot.Totals.CommandLatencyMs {
 			snapshot.Totals.CommandLatencyMs = metrics.CommandLatencyMs
 		}

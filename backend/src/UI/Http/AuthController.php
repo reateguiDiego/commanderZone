@@ -6,6 +6,7 @@ use App\Application\Auth\AuthThrottleService;
 use App\Application\Auth\AuthMailer;
 use App\Application\Auth\AuthSessionResponseFactory;
 use App\Application\Auth\EmailVerificationService;
+use App\Application\Auth\ImpersonationContext;
 use App\Application\Auth\LoginProtectionService;
 use App\Application\Auth\PasswordPolicy;
 use App\Application\Auth\PasswordResetService;
@@ -506,8 +507,12 @@ class AuthController extends ApiController
     }
 
     #[Route('/me', methods: ['PATCH'])]
-    public function updateMe(Request $request, #[CurrentUser] User $user, EntityManagerInterface $entityManager): JsonResponse
+    public function updateMe(Request $request, #[CurrentUser] User $user, EntityManagerInterface $entityManager, ImpersonationContext $impersonation): JsonResponse
     {
+        if ($impersonation->isImpersonated()) {
+            return $this->fail('Impersonated sessions cannot modify accounts.', 403);
+        }
+
         $payload = $this->payload($request);
 
         $hasDisplayNameUpdate = array_key_exists('displayName', $payload);
@@ -656,8 +661,12 @@ class AuthController extends ApiController
     }
 
     #[Route('/me/avatar', methods: ['PATCH'])]
-    public function updateAvatar(Request $request, #[CurrentUser] User $user, EntityManagerInterface $entityManager): JsonResponse
+    public function updateAvatar(Request $request, #[CurrentUser] User $user, EntityManagerInterface $entityManager, ImpersonationContext $impersonation): JsonResponse
     {
+        if ($impersonation->isImpersonated()) {
+            return $this->fail('Impersonated sessions cannot modify accounts.', 403);
+        }
+
         $payload = $this->payload($request);
         $type = (string) ($payload['type'] ?? '');
 
@@ -691,8 +700,12 @@ class AuthController extends ApiController
     }
 
     #[Route('/me/display-name-style', methods: ['PATCH'])]
-    public function updateDisplayNameStyle(Request $request, #[CurrentUser] User $user, EntityManagerInterface $entityManager): JsonResponse
+    public function updateDisplayNameStyle(Request $request, #[CurrentUser] User $user, EntityManagerInterface $entityManager, ImpersonationContext $impersonation): JsonResponse
     {
+        if ($impersonation->isImpersonated()) {
+            return $this->fail('Impersonated sessions cannot modify accounts.', 403);
+        }
+
         $payload = $this->payload($request);
         $presetId = trim((string) ($payload['presetId'] ?? ''));
 
@@ -741,7 +754,11 @@ class AuthController extends ApiController
         UserAccountDeletionService $accountDeletion,
         RoomEventPublisher $roomEventPublisher,
         GameEventPublisher $gameEventPublisher,
+        ImpersonationContext $impersonation,
     ): JsonResponse {
+        if ($impersonation->isImpersonated()) {
+            return $this->fail('Impersonated sessions cannot modify accounts.', 403);
+        }
         $this->refreshSessionService->revokeAllActiveSessionsForUser($user);
         $result = $accountDeletion->delete($user, $entityManager);
 
@@ -932,8 +949,12 @@ class AuthController extends ApiController
     }
 
     #[Route('/me/password', methods: ['PATCH'])]
-    public function updatePassword(Request $request, #[CurrentUser] User $user, EntityManagerInterface $entityManager, UserPasswordHasherInterface $passwordHasher): JsonResponse
+    public function updatePassword(Request $request, #[CurrentUser] User $user, EntityManagerInterface $entityManager, UserPasswordHasherInterface $passwordHasher, ImpersonationContext $impersonation): JsonResponse
     {
+        if ($impersonation->isImpersonated()) {
+            return $this->fail('Impersonated sessions cannot modify accounts.', 403);
+        }
+
         if (!$user->isEmailVerified()) {
             return $this->fail('Email verification is required before changing password.', 403);
         }

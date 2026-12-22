@@ -98,6 +98,9 @@ func main() {
 	webSocketServer := gateway.NewWebSocketServer(validator, runtimeService, webSocketOptions...)
 	runtimeService.SetActorStoppedHook(webSocketServer.CloseGame)
 	mux.Handle("/ws", webSocketServer)
+	mux.HandleFunc("/games/", webSocketServer.ServeDebug)
+	mux.HandleFunc("/ws-game/", webSocketServer.ServeDebug)
+	mux.Handle("/internal/debug/", webSocketServer.DebugHTTP(os.Getenv("GAME_RUNTIME_TICKET_SECRET")))
 	commandServer := gateway.NewCommandHTTPServer(runtimeService)
 	if envBool(os.Getenv("GAME_RUNTIME_ALLOW_INITIAL_STATE_COMMANDS")) {
 		logger.Warn("GAME_RUNTIME_ALLOW_INITIAL_STATE_COMMANDS is enabled; /commands accepts legacy initialState migration payloads")
@@ -105,7 +108,10 @@ func main() {
 	}
 	commandServer.SetCommandTimeout(commandTimeout)
 	commandServer.SetResultPublisher(webSocketServer.PublishRuntimeResult)
+	commandServer.SetConnectedPlayers(webSocketServer.ConnectedPlayerIDsForGame)
 	mux.Handle("/commands", commandServer)
+	mux.Handle("/internal/state/", gateway.NewInternalStateHTTPServer(runtimeService, os.Getenv("GAME_RUNTIME_TICKET_SECRET")))
+	mux.Handle("/internal/projection/", gateway.NewInternalStateHTTPServer(runtimeService, os.Getenv("GAME_RUNTIME_TICKET_SECRET")))
 	mux.Handle("/lifecycle/stop", gateway.NewLifecycleHTTPServer(runtimeService))
 	mux.Handle("/metrics", gateway.NewMetricsHTTPServer(runtimeService, webSocketServer))
 

@@ -31,11 +31,11 @@ final readonly class GameRematchLifecycleSweeper
     }
 
     /** @return list<array{type:string, game:Game, roomId:string}> */
-    public function sweep(\DateTimeImmutable $now, int $limit = 100): array
+    public function sweep(\DateTimeImmutable $now, int $limit = 100, bool $skipFinished = false): array
     {
         $results = [];
         for ($index = 0; $index < max(1, $limit); ++$index) {
-            $result = $this->sweepNextDueGame($now);
+            $result = $this->sweepNextDueGame($now, $skipFinished);
             if ($result === null) {
                 break;
             }
@@ -46,7 +46,7 @@ final readonly class GameRematchLifecycleSweeper
     }
 
     /** @return array{type:string, game:Game, roomId:string}|null */
-    private function sweepNextDueGame(\DateTimeImmutable $now): ?array
+    private function sweepNextDueGame(\DateTimeImmutable $now, bool $skipFinished): ?array
     {
         $this->entityManager->beginTransaction();
         try {
@@ -57,10 +57,11 @@ SELECT id
 FROM game
 WHERE next_lifecycle_at IS NOT NULL
   AND next_lifecycle_at <= :now
+  AND (:skipFinished = 0 OR status <> 'finished')
 ORDER BY next_lifecycle_at ASC
 LIMIT 1
 FOR UPDATE SKIP LOCKED
-SQL, ['now' => $now->format('Y-m-d H:i:s')]);
+SQL, ['now' => $now->format('Y-m-d H:i:s'), 'skipFinished' => (int) $skipFinished]);
             if (!is_string($gameId)) {
                 $this->entityManager->commit();
                 return null;

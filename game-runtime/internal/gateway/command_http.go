@@ -21,6 +21,7 @@ type CommandHTTPServer struct {
 	commandTimeout    time.Duration
 	allowInitialState bool
 	resultPublisher   func(context.Context, actor.CommandResult)
+	connectedPlayers  func(string) []string
 }
 
 type CommandHTTPRequest struct {
@@ -58,6 +59,10 @@ func (s *CommandHTTPServer) SetResultPublisher(publisher func(context.Context, a
 	s.resultPublisher = publisher
 }
 
+func (s *CommandHTTPServer) SetConnectedPlayers(provider func(string) []string) {
+	s.connectedPlayers = provider
+}
+
 func (s *CommandHTTPServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
@@ -86,6 +91,13 @@ func (s *CommandHTTPServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			writeCommandHTTPError(w, http.StatusBadRequest, "initial_state_rejected", "initialState is not accepted by /commands in final runtime mode")
 			return
 		}
+	}
+
+	if request.Command.Type == "disconnect.vote" && request.Command.Client["source"] == "web_api_disconnect_vote" && s.connectedPlayers != nil {
+		players := s.connectedPlayers(request.Command.GameID)
+		players = append(players, request.ActorID)
+		request.Command.Payload["connectedUserIds"] = players
+		request.Command.Payload["playerId"] = request.ActorID
 	}
 
 	var initial *state.GameState

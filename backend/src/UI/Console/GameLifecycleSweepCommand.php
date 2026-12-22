@@ -32,7 +32,9 @@ final class GameLifecycleSweepCommand extends Command implements SignalableComma
         $this
             ->addOption('watch', null, InputOption::VALUE_NONE, 'Keep processing lifecycle deadlines.')
             ->addOption('interval', null, InputOption::VALUE_REQUIRED, 'Polling interval in seconds when --watch is set.', '5')
-            ->addOption('batch-size', null, InputOption::VALUE_REQUIRED, 'Maximum due lifecycle rows claimed per pass.', '100');
+            ->addOption('batch-size', null, InputOption::VALUE_REQUIRED, 'Maximum due lifecycle rows claimed per pass.', '100')
+            ->addOption('skip-waiting-rooms', null, InputOption::VALUE_NONE, 'Delegate waiting-room expiration to a separate worker.')
+            ->addOption('skip-finished-rematches', null, InputOption::VALUE_NONE, 'Delegate finished rematches to Go.');
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
@@ -43,7 +45,7 @@ final class GameLifecycleSweepCommand extends Command implements SignalableComma
         $batchSize = max(1, (int) $input->getOption('batch-size'));
 
         do {
-            $processed = $this->sweepDueLifecycles($batchSize);
+            $processed = $this->sweepDueLifecycles($batchSize, (bool) $input->getOption('skip-waiting-rooms'), (bool) $input->getOption('skip-finished-rematches'));
             if (!$watch || !$this->running) {
                 break;
             }
@@ -76,9 +78,9 @@ final class GameLifecycleSweepCommand extends Command implements SignalableComma
         return false;
     }
 
-    private function sweepDueLifecycles(int $batchSize): int
+    private function sweepDueLifecycles(int $batchSize, bool $skipWaitingRooms, bool $skipFinished): int
     {
-        $results = $this->sweeper->sweep(new \DateTimeImmutable(), $batchSize);
+        $results = $this->sweeper->sweep(new \DateTimeImmutable(), $batchSize, $skipFinished);
         foreach ($results as $result) {
             if (in_array($result['type'], ['runtime_hibernation_scheduled', 'lifecycle_noop'], true)) {
                 continue;
@@ -102,7 +104,7 @@ final class GameLifecycleSweepCommand extends Command implements SignalableComma
             $this->roomPublisher->publishDeleted($result['roomId']);
         }
 
-        $deletedWaitingRoomIds = $this->waitingRoomSweeper->sweep(new \DateTimeImmutable(), $batchSize);
+        $deletedWaitingRoomIds = $skipWaitingRooms ? [] : $this->waitingRoomSweeper->sweep(new \DateTimeImmutable(), $batchSize);
         foreach ($deletedWaitingRoomIds as $roomId) {
             $this->roomPublisher->publishDeleted($roomId);
         }
