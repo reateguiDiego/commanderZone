@@ -1062,9 +1062,10 @@ paths:
     post:
       tags: [Auth]
       summary: Mark the authenticated user as offline.
+      description: An impersonated session receives a successful response without changing presence or publishing a presence event.
       responses:
         '204':
-          description: User marked offline.
+          description: Offline request acknowledged.
         '401':
           $ref: '#/components/responses/Error'
   /friends:

@@ -18,6 +18,10 @@ func sortDeckLines(lines []any) {
 	})
 }
 func (s service) deckTokens(ctx context.Context, id, lang string) ([]any, []any, error) {
+	return s.resolveDeckTokens(ctx, id, lang, false)
+}
+
+func (s service) resolveDeckTokens(ctx context.Context, id, lang string, editor bool) ([]any, []any, error) {
 	data, unresolved := []any{}, []any{}
 	rows, err := readObjects(ctx, s.db, `SELECT jsonb_build_object('source',source.scryfall_id,'name',source.name,'section',dc.section,'relation',r.token_scryfall_id,'tokenName',r.token_name,'uri',r.token_uri) FROM deck_card dc JOIN card source ON source.id=dc.card_id JOIN card_token_relation r ON r.source_scryfall_id=source.scryfall_id OR r.source_oracle_id=source.oracle_id WHERE dc.deck_id=$1 ORDER BY dc.id,r.token_name,r.token_scryfall_id`, id)
 	if err != nil {
@@ -85,8 +89,27 @@ func (s service) deckTokens(ctx context.Context, id, lang string) ([]any, []any,
 			g.missing = append(g.missing, entry)
 		}
 	}
+	sourceNames := map[string]string{}
+	if lang != "" && lang != "en" {
+		sourceNames, err = localizedDisplayNames(ctx, s.db, order, lang)
+		if err != nil {
+			return nil, nil, err
+		}
+	}
 	for _, source := range order {
 		g := groups[source]
+		if name := sourceNames[source]; name != "" && lang != "en" {
+			for _, list := range [][]any{g.resolved, g.missing} {
+				for _, item := range list {
+					analysisMap(analysisMap(item)["sourceCard"])["name"] = name
+				}
+			}
+		}
+		if editor {
+			data = append(data, g.resolved...)
+			unresolved = append(unresolved, g.missing...)
+			continue
+		}
 		if len(g.resolved) > 0 {
 			data = append(data, g.resolved[rand.Intn(len(g.resolved))])
 		} else if len(g.missing) > 0 {
@@ -106,57 +129,15 @@ func hashJSON(v any) string {
 	return hex.EncodeToString(h[:])
 }
 func (s service) deckEditorTokens(ctx context.Context, w http.ResponseWriter, id, lang string) bool {
-	type deckItem struct {
-		CardID   string  `json:"cardId"`
-		OracleID *string `json:"oracleId"`
-		Quantity int     `json:"quantity"`
-		Section  string  `json:"section"`
-		Status   string  `json:"status"`
-	}
-	rows, err := s.db.Query(ctx, `SELECT coalesce(c.id,'missing'),nullif(c.oracle_id,''),greatest(1,dc.quantity),dc.section,CASE WHEN nullif(c.oracle_id,'') IS NULL THEN 'unmatched' ELSE 'matched' END FROM deck_card dc LEFT JOIN card c ON c.id=dc.card_id WHERE dc.deck_id=$1 AND dc.section IN ('commander','main') ORDER BY 4,5,2 NULLS FIRST,1,3`, id)
+	dh, err := analysisDeckHash(ctx, s.db, id, map[string]any{})
 	if err != nil {
 		return false
 	}
-	items := []deckItem{}
-	for rows.Next() {
-		var v deckItem
-		if rows.Scan(&v.CardID, &v.OracleID, &v.Quantity, &v.Section, &v.Status) != nil {
-			rows.Close()
-			return false
-		}
-		items = append(items, v)
-	}
-	rows.Close()
-	if rows.Err() != nil {
-		return false
-	}
-	dh := hashJSON(items)
-	type versionItem struct {
-		Source          string  `json:"source_scryfall_id"`
-		SourceUpdated   *string `json:"source_updated_at"`
-		Token           *string `json:"token_scryfall_id"`
-		RelationUpdated *string `json:"relation_updated_at"`
-		TokenUpdated    *string `json:"token_updated_at"`
-	}
-	rows, err = s.db.Query(ctx, `SELECT source.scryfall_id,source.updated_at::text,r.token_scryfall_id,r.updated_at::text,t.updated_at::text FROM deck_card dc JOIN card source ON source.id=dc.card_id LEFT JOIN card_token_relation r ON r.source_scryfall_id=source.scryfall_id OR r.source_oracle_id=source.oracle_id LEFT JOIN card t ON t.scryfall_id=r.token_scryfall_id WHERE dc.deck_id=$1 ORDER BY source.scryfall_id,r.token_scryfall_id`, id)
+	tv, err := deckTokenDataVersion(ctx, s.db, id)
 	if err != nil {
 		return false
 	}
-	versions := []versionItem{}
-	for rows.Next() {
-		var v versionItem
-		if rows.Scan(&v.Source, &v.SourceUpdated, &v.Token, &v.RelationUpdated, &v.TokenUpdated) != nil {
-			rows.Close()
-			return false
-		}
-		versions = append(versions, v)
-	}
-	rows.Close()
-	if rows.Err() != nil {
-		return false
-	}
-	tv := hashJSON(versions)
-	const pv = "deck_editor_tokens_v2"
+	const pv = "deck_editor_tokens_v5"
 	if lang == "" {
 		lang = "en"
 	}
@@ -180,7 +161,7 @@ func (s service) deckEditorTokens(ctx context.Context, w http.ResponseWriter, id
 		}
 	}
 	if reason != "fresh" || result == nil {
-		data, missing, err := s.deckTokens(ctx, id, lang)
+		data, missing, err := s.resolveDeckTokens(ctx, id, lang, true)
 		if err != nil {
 			return false
 		}
@@ -204,7 +185,9 @@ func (s service) deckEditorTokens(ctx context.Context, w http.ResponseWriter, id
 				faces = append(faces, face)
 			}
 			compact["cardFaces"] = faces
-			refs[ref] = compact
+			if _, exists := refs[ref]; !exists {
+				refs[ref] = compact
+			}
 			entries = append(entries, map[string]any{"sourceCard": e["sourceCard"], "tokenRef": ref, "resolved": true})
 		}
 		var tokens any = refs
@@ -218,7 +201,44 @@ func (s service) deckEditorTokens(ctx context.Context, w http.ResponseWriter, id
 			return false
 		}
 	}
+	result["deckId"] = id
 	result["snapshot"] = map[string]any{"hit": reason == "fresh", "reason": reason, "calculatedAt": date(snap["calculated_at"]), "deckHash": dh, "cardLanguage": lang, "payloadVersion": pv, "tokenDataVersion": tv}
 	writeJSON(w, 200, result)
 	return true
+}
+
+func deckTokenDataVersion(ctx context.Context, q queryer, id string) (string, error) {
+	var hasLocaleRevision bool
+	if err := q.QueryRow(ctx, `SELECT to_regclass('public.card_locale_revision') IS NOT NULL`).Scan(&hasLocaleRevision); err != nil {
+		return "", err
+	}
+	revision := "NULL::text"
+	if hasLocaleRevision {
+		revision = "(SELECT revision::text FROM card_locale_revision WHERE id=1)"
+	}
+	rows, err := q.Query(ctx, `SELECT source.scryfall_id,source.updated_at::text,`+revision+`,r.token_scryfall_id,r.updated_at::text,t.updated_at::text FROM deck_card dc JOIN card source ON source.id=dc.card_id LEFT JOIN card_token_relation r ON r.source_scryfall_id=source.scryfall_id OR r.source_oracle_id=source.oracle_id LEFT JOIN card t ON t.scryfall_id=r.token_scryfall_id WHERE dc.deck_id=$1 ORDER BY source.scryfall_id,r.token_scryfall_id`, id)
+	if err != nil {
+		return "", err
+	}
+	defer rows.Close()
+	type versionItem struct {
+		Source          string  `json:"source_scryfall_id"`
+		SourceUpdated   *string `json:"source_updated_at"`
+		LocaleRevision  *string `json:"locale_revision"`
+		Token           *string `json:"token_scryfall_id"`
+		RelationUpdated *string `json:"relation_updated_at"`
+		TokenUpdated    *string `json:"token_updated_at"`
+	}
+	versions := []versionItem{}
+	for rows.Next() {
+		var v versionItem
+		if err = rows.Scan(&v.Source, &v.SourceUpdated, &v.LocaleRevision, &v.Token, &v.RelationUpdated, &v.TokenUpdated); err != nil {
+			return "", err
+		}
+		versions = append(versions, v)
+	}
+	if err = rows.Err(); err != nil {
+		return "", err
+	}
+	return hashJSON(versions), nil
 }

@@ -281,7 +281,7 @@ func (s service) localizeAnalysisImages(ctx context.Context, q queryer, result m
 	}
 	lookup := map[string]map[string]any{}
 	for _, r := range rows {
-		lookup[deckString(r["id"])] = localizationView(r["payload"].(map[string]any))
+		lookup[deckString(r["id"])] = localizationPayload(r["payload"].(map[string]any), false)
 	}
 	walkAnalysis(result, func(node map[string]any) {
 		card := lookup[deckString(node["scryfallId"])]
@@ -463,6 +463,22 @@ func calculateAndSaveBracket(ctx context.Context, tx pgx.Tx, id string) (map[str
 		return nil, err
 	}
 	fields := map[string]any{"deck_hash": hash, "options_hash": hashJSON(options), "analyzer_version": "basic_deck_analysis_v2", "semantic_data_version": versions["semantic"], "mana_data_version": versions["mana"], "combo_data_version": versions["combo"], "rules_version": versions["rules"]}
+	snapshot, err := readObject(ctx, tx, `SELECT to_jsonb(s) FROM deck_analysis_snapshot s WHERE deck_id=$1 AND options_hash=$2`, id, fields["options_hash"])
+	if err != nil && err != pgx.ErrNoRows {
+		return nil, err
+	}
+	if snapshot != nil {
+		fresh := true
+		for field, expected := range fields {
+			if snapshot[field] != expected {
+				fresh = false
+				break
+			}
+		}
+		if result := analysisMap(analysisPath(snapshot, "result_json", "bracket")); fresh && bracketInt(result["bracket"]) >= 1 && bracketInt(result["bracket"]) <= 5 {
+			return result, nil
+		}
+	}
 	signals, err := calculateBracketAnalysis(ctx, tx, id)
 	if err != nil {
 		return nil, err

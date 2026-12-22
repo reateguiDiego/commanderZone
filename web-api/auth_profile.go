@@ -174,11 +174,15 @@ func (s service) profile(w http.ResponseWriter, r *http.Request) {
 		bad(403, "Impersonated sessions cannot modify accounts.")
 		return
 	}
-	if !ok || c.Impersonated {
+	if !ok {
 		s.fallback.ServeHTTP(w, r)
 		return
 	}
-	eligible, err := s.recordActivity(ctx, r, c.ID)
+	eligible := true
+	var err error
+	if !c.Impersonated {
+		eligible, err = s.recordActivity(ctx, r, c.ID)
+	}
 	if err != nil {
 		fail()
 		return

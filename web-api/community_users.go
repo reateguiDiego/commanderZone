@@ -38,7 +38,7 @@ func (s service) communityUser(ctx context.Context, w http.ResponseWriter, r *ht
 		decoded = raw
 	}
 	handle := strings.ToLower(decoded)
-	tx, err := s.db.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
+	tx, err := s.db.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadWrite})
 	if err != nil {
 		fail(500, "Internal server error.")
 		return

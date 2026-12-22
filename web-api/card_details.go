@@ -43,7 +43,9 @@ func trimmedScalar(v any) any {
 	}
 	return nil
 }
-func localizationView(row map[string]any) map[string]any {
+func localizationView(row map[string]any) map[string]any { return localizationPayload(row, true) }
+
+func localizationPayload(row map[string]any, preferPrintedName bool) map[string]any {
 	v := project(row, "scryfall_id:scryfallId name printed_name:printedName lang image_uris:imageUris type_line:typeLine mana_cost:manaCost oracle_text:oracleText")
 	for _, k := range strings.Fields("scryfallId name printedName lang typeLine manaCost oracleText") {
 		v[k] = trimmedScalar(v[k])
@@ -57,7 +59,7 @@ func localizationView(row map[string]any) map[string]any {
 				continue
 			}
 			f := map[string]any{}
-			for _, p := range strings.Fields("name mana_cost:manaCost type_line:typeLine oracle_text:oracleText power toughness loyalty") {
+			for _, p := range strings.Fields("name mana_cost:manaCost type_line:typeLine oracle_text:oracleText power toughness loyalty defense hand_modifier:handModifier life_modifier:lifeModifier") {
 				k := strings.SplitN(p, ":", 2)
 				dst := k[0]
 				if len(k) == 2 {
@@ -69,6 +71,11 @@ func localizationView(row map[string]any) map[string]any {
 				}
 				f[dst] = trimmedScalar(x)
 			}
+			if preferPrintedName {
+				if name := localizedFaceName(m); name != "" {
+					f["name"] = name
+				}
+			}
 			f["colors"] = phpArray(m["colors"])
 			images := m["imageUris"]
 			if images == nil {
@@ -79,6 +86,11 @@ func localizationView(row map[string]any) map[string]any {
 		}
 	}
 	v["cardFaces"] = faces
+	if preferPrintedName {
+		if name := localizedPrintedName(row); name != "" {
+			v["printedName"], v["name"] = name, name
+		}
+	}
 	return v
 }
 func (s service) cardDetails(ctx context.Context, w http.ResponseWriter, r *http.Request) bool {
@@ -173,16 +185,13 @@ func loadCardViewsFrom(ctx context.Context, q queryer, ids []string, lang string
 			view := localizationView(localized)
 			if !preserveIdentity {
 				if target, ok := view["scryfallId"].(string); ok {
-					if target == id {
-						out[id] = card
-						continue
+					if target != id {
+						targetRow, err := readObject(ctx, q, `SELECT to_jsonb(c) FROM card c WHERE scryfall_id=$1`, target)
+						if err == nil {
+							card = cardView(targetRow)
+						}
+						card["scryfallId"] = target
 					}
-					targetRow, err := readObject(ctx, q, `SELECT to_jsonb(c) FROM card c WHERE scryfall_id=$1`, target)
-					if err == nil {
-						out[id] = cardView(targetRow)
-						continue
-					}
-					card["scryfallId"] = target
 				}
 			}
 			if name, ok := view["printedName"].(string); ok {
@@ -193,7 +202,8 @@ func loadCardViewsFrom(ctx context.Context, q queryer, ids []string, lang string
 			for _, k := range strings.Fields("imageUris cardFaces typeLine manaCost oracleText") {
 				card[k] = view[k]
 			}
-			for _, k := range []string{"lang", "printedName"} {
+			card["printedName"] = view["printedName"]
+			for _, k := range []string{"lang"} {
 				if view[k] != nil {
 					card[k] = view[k]
 				}

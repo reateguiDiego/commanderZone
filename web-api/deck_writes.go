@@ -19,7 +19,7 @@ import (
 
 func deckMutation(method, path string) bool {
 	if method == http.MethodPost {
-		return path == "/decks" || path == "/deck-folders" || path == "/decks/quick-build"
+		return path == "/decks" || path == "/deck-folders" || path == "/decks/quick-build" || ownedDeckDuplicatePath(method, path)
 	}
 	if method != http.MethodPatch && method != http.MethodDelete {
 		return false
@@ -88,6 +88,10 @@ var deckCombination = regexp.MustCompile(`^((abzan|azorius|bant|boros|dimir|dune
 var deckHandleSpace = regexp.MustCompile(`[\t\n\r\f\v ]+`)
 
 func (s service) mutateDeck(ctx context.Context, w http.ResponseWriter, r *http.Request, owner string) {
+	if ownedDeckDuplicatePath(r.Method, r.URL.Path) {
+		s.duplicateOwnedDeck(ctx, w, r, owner)
+		return
+	}
 	fail := func(status int, reason string) { writeJSON(w, status, map[string]string{"error": reason}) }
 	internal := func(err error) {
 		if err != nil {

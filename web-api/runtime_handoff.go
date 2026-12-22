@@ -29,10 +29,14 @@ type runtimeHandoff struct {
 	WinnerID       string    `json:"winnerPlayerId"`
 	FinishReason   string    `json:"finishReason"`
 	ClientActionID string    `json:"clientActionId"`
+	OwnershipMode  string    `json:"ownershipMode,omitempty"`
 }
 
 func (h runtimeHandoff) valid() bool {
 	if h.EventID == "" || h.GameID == "" || h.Version < 1 || h.Generation < 1 || h.Fencing == nil || *h.Fencing < 0 || h.OccurredAt.IsZero() {
+		return false
+	}
+	if h.OwnershipMode != "" && h.OwnershipMode != "single-node" && h.OwnershipMode != "postgres-lease" {
 		return false
 	}
 	switch h.Type {
@@ -88,16 +92,19 @@ func (s service) applyRuntimeHandoff(ctx context.Context, h runtimeHandoff) (map
 	if err != nil {
 		return nil, err
 	}
-	result := "applied"
-	if priorID != nil && *priorID == h.EventID {
-		result = "duplicate"
-	} else if h.Generation < generation || h.Generation == generation && (h.Version < version || h.Version == version && (*h.Fencing < fencing || *h.Fencing == fencing && priorTime != nil && !h.OccurredAt.After(*priorTime))) {
-		result = "stale"
-	}
 	game, err := readObject(ctx, tx, `SELECT to_jsonb(g) FROM game g WHERE id=$1`, h.GameID)
 	if err != nil {
 		return nil, err
 	}
+	var reconciledAt *time.Time
+	if raw := deckString(analysisPath(analysisMap(game["lifecycle_state"]), "reconciledAllDisconnectedAt")); raw != "" {
+		parsed, parseErr := time.Parse(time.RFC3339Nano, raw)
+		if parseErr != nil {
+			return nil, parseErr
+		}
+		reconciledAt = &parsed
+	}
+	result := lifecycleProjectionResult(h, generation, version, fencing, priorID, priorTime, reconciledAt)
 	if result == "applied" {
 		presence := h.Type == "game.all_players_disconnected" || h.Type == "game.all_disconnected_cancelled"
 		roomSQL := `SELECT to_jsonb(r) FROM room r WHERE id=$1`
@@ -125,7 +132,11 @@ func (s service) applyRuntimeHandoff(ctx context.Context, h runtimeHandoff) (map
 				players = map[string]any{}
 			}
 			players[h.PlayerID] = map[string]any{"status": "conceded", "reason": reason, "occurredAt": atom(h.OccurredAt)}
-			raw, _ := json.Marshal(map[string]any{"players": players})
+			if state == nil {
+				state = map[string]any{}
+			}
+			state["players"] = players
+			raw, _ := json.Marshal(state)
 			if _, err = tx.Exec(ctx, `UPDATE game SET lifecycle_state=$2::json WHERE id=$1`, h.GameID, string(raw)); err != nil {
 				return nil, err
 			}
@@ -143,9 +154,9 @@ func (s service) applyRuntimeHandoff(ctx context.Context, h runtimeHandoff) (map
 				if e != nil {
 					return nil, e
 				}
-				_, err = tx.Exec(ctx, `UPDATE game SET all_disconnected_since=$2,all_disconnected_hibernate_requested_at=NULL,next_lifecycle_at=$3 WHERE id=$1`, h.GameID, h.OccurredAt, h.OccurredAt.Add(time.Duration(hot)*time.Second))
+				_, err = tx.Exec(ctx, `UPDATE game SET all_disconnected_since=$2,all_disconnected_hibernate_requested_at=NULL,next_lifecycle_at=$3,lifecycle_state=(coalesce(lifecycle_state::jsonb,'{}'::jsonb)-'reconciledAllDisconnectedAt')::json WHERE id=$1 AND all_disconnected_since IS NULL`, h.GameID, h.OccurredAt, h.OccurredAt.Add(time.Duration(hot)*time.Second))
 			} else {
-				_, err = tx.Exec(ctx, `UPDATE game SET all_disconnected_since=NULL,all_disconnected_hibernate_requested_at=NULL,next_lifecycle_at=NULL WHERE id=$1`, h.GameID)
+				_, err = tx.Exec(ctx, `UPDATE game SET all_disconnected_since=NULL,all_disconnected_hibernate_requested_at=NULL,next_lifecycle_at=NULL,lifecycle_state=(coalesce(lifecycle_state::jsonb,'{}'::jsonb)-'reconciledAllDisconnectedAt')::json WHERE id=$1`, h.GameID)
 			}
 			if err != nil {
 				return nil, err
@@ -261,4 +272,44 @@ func (s service) applyRuntimeHandoff(ctx context.Context, h runtimeHandoff) (map
 		return nil, err
 	}
 	return map[string]any{"result": result, "game": response}, nil
+}
+
+func lifecycleProjectionResult(h runtimeHandoff, generation, version, fencing int64, priorID *string, priorTime, reconciledAt *time.Time) string {
+	if priorID != nil && *priorID == h.EventID {
+		return "duplicate"
+	}
+	presence := h.Type == "game.all_players_disconnected" || h.Type == "game.all_disconnected_cancelled"
+	if presence && reconciledAt != nil && !h.OccurredAt.After(*reconciledAt) {
+		return "stale"
+	}
+	if h.Generation != generation {
+		if h.Generation < generation {
+			return "stale"
+		}
+		return "applied"
+	}
+	if h.Version != version {
+		if h.Version < version {
+			return "stale"
+		}
+		return "applied"
+	}
+	if presence {
+		if priorTime != nil && !h.OccurredAt.After(*priorTime) {
+			return "stale"
+		}
+		if h.Type == "game.all_disconnected_cancelled" && h.OwnershipMode == "single-node" {
+			return "applied"
+		}
+	}
+	if *h.Fencing != fencing {
+		if *h.Fencing < fencing {
+			return "stale"
+		}
+		return "applied"
+	}
+	if priorTime != nil && !h.OccurredAt.After(*priorTime) {
+		return "stale"
+	}
+	return "applied"
 }

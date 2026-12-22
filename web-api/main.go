@@ -302,6 +302,11 @@ func (s service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	c, ok := authenticate(r.Header.Get("Authorization"), s.secret, time.Now().Unix())
+	if ok && c.Impersonated && offlineWrite {
+		w.Header().Set("X-CZ-Backend", "go")
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
 	if !ok || c.Impersonated {
 		s.fallback.ServeHTTP(w, r)
 		return

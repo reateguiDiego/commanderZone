@@ -171,16 +171,9 @@ func (s service) communityDeckSummaries(ctx context.Context, q queryer, ids []st
 			grouped[id] = append(grouped[id], card)
 		}
 	}
-	labels, err := readObjects(ctx, q, `SELECT DISTINCT ON (b.deck_id) jsonb_build_object('id',b.deck_id,'bracket',b.result_json->'bracket'->'bracket') FROM deck_analysis_snapshot b JOIN deck d ON d.id=b.deck_id WHERE b.deck_id=ANY($1::varchar[]) AND b.updated_at>=d.updated_at AND jsonb_exists(b.result_json,'bracket') ORDER BY b.deck_id,b.updated_at DESC`, ids)
+	brackets, err := s.communityBracketLabels(ctx, q, ids)
 	if err != nil {
 		return nil, err
-	}
-	brackets := map[string]any{}
-	for _, label := range labels {
-		n := bracketInt(label["bracket"])
-		if n >= 1 && n <= 5 {
-			brackets[deckString(label["id"])] = map[string]any{"bracket": n, "label": bracketLabels[n]}
-		}
 	}
 	byID := map[string]map[string]any{}
 	for _, row := range rows {
@@ -229,7 +222,7 @@ func (s service) communityDeckList(ctx context.Context, w http.ResponseWriter, r
 			return
 		}
 	}
-	tx, err := s.db.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
+	tx, err := s.db.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadWrite})
 	if err != nil {
 		writeJSON(w, 500, map[string]string{"error": "Internal server error."})
 		return

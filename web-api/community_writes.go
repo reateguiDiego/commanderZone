@@ -115,18 +115,11 @@ func copyCommunityDeck(ctx context.Context, tx pgx.Tx, source map[string]any, vi
 	if deck == nil {
 		return nil, pgx.ErrNoRows
 	}
-	lines, err := readObjects(ctx, tx, `SELECT to_jsonb(p) FROM (SELECT dc.card_id,dc.section,sum(dc.quantity)::int AS quantity FROM deck_card dc WHERE dc.deck_id=$1 GROUP BY dc.card_id,dc.section ORDER BY min(dc.id)) p`, sourceID)
-	if err != nil {
+	if err = copyDeckCards(ctx, tx, sourceID, id); err != nil {
 		return nil, err
 	}
-	for _, line := range lines {
-		lineID, e := deckUUID()
-		if e != nil {
-			return nil, e
-		}
-		if _, err = tx.Exec(ctx, "INSERT INTO deck_card(id,deck_id,card_id,quantity,section,updated_at) VALUES($1,$2,$3,$4,$5,now())", lineID, id, line["card_id"], bracketInt(line["quantity"]), line["section"]); err != nil {
-			return nil, err
-		}
+	if err = copyDeckSnapshots(ctx, tx, sourceID, id); err != nil {
+		return nil, err
 	}
 	var copies int
 	if err = tx.QueryRow(ctx, "UPDATE deck SET copies=copies+1 WHERE id=$1 RETURNING copies", sourceID).Scan(&copies); err != nil {

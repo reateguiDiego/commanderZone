@@ -169,7 +169,7 @@ func (s service) communityRevision(ctx context.Context, tags []string) (string, 
 	err := s.db.QueryRow(ctx, `SELECT jsonb_build_array(
   (SELECT revision FROM card_search_options_revision WHERE id=1),
   (SELECT revision FROM card_locale_revision WHERE id=1),
-  (SELECT coalesce(jsonb_object_agg(tag,revision),'{}'::jsonb) FROM community_analysis_cache_revision WHERE tag=ANY($1::text[]))
+  (SELECT coalesce(jsonb_object_agg(tag,revision),'{}'::jsonb) FROM community_analysis_cache_revision WHERE tag=ANY($1::text[])), (SELECT coalesce(jsonb_object_agg(key,version),'{}'::jsonb) FROM deck_analysis_data_version)
  )::text`, tags).Scan(&revision)
 	return revision, err
 }

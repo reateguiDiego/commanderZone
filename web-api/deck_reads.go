@@ -85,8 +85,12 @@ func (s service) deckSummary(ctx context.Context, w http.ResponseWriter, id stri
 var cursorID = regexp.MustCompile(`(?i)^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$`)
 var cursorDate = regexp.MustCompile(`^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(\.\d{1,6})?$`)
 
-func deckScope(q, color, sort string) string {
-	raw, _ := json.Marshal([]string{q, color, sort})
+func deckScope(q, color, sort string, bracket ...string) string {
+	values := []string{q, color, sort}
+	if len(bracket) > 0 && bracket[0] != "all" {
+		values = append(values, bracket[0])
+	}
+	raw, _ := json.Marshal(values)
 	v := strings.ReplaceAll(string(raw), "/", `\/`)
 	hash := sha256.Sum256([]byte(v))
 	return hex.EncodeToString(hash[:])
@@ -124,17 +128,20 @@ func (s service) deckList(ctx context.Context, w http.ResponseWriter, r *http.Re
 		return fail(400, "Limit must be between 1 and 100.")
 	}
 	term := strings.TrimSpace(q.Get("q"))
-	color, sort := "all", "updated-desc"
+	color, sort, bracket := "all", "updated-desc", "all"
+	if q.Has("bracket") {
+		bracket = q.Get("bracket")
+	}
 	if q.Has("color") {
 		color = q.Get("color")
 	}
 	if q.Has("sort") {
 		sort = q.Get("sort")
 	}
-	if utf8.RuneCountInString(term) > 100 || !member(color, "all|W|U|B|R|G|C") || !member(sort, "updated-desc|name-asc|name-desc") {
+	if utf8.RuneCountInString(term) > 100 || !member(color, "all|W|U|B|R|G|C") || !member(sort, "updated-desc|name-asc|name-desc") || !member(bracket, "all|1|2|3|4|5") {
 		return fail(400, "Invalid deck list filters.")
 	}
-	scope := deckScope(term, color, sort)
+	scope := deckScope(term, color, sort, bracket)
 	if term != "" {
 		f.add("position(lower(" + f.bind(term) + ") in lower(d.name))>0")
 	}
@@ -187,6 +194,41 @@ func (s service) deckList(ctx context.Context, w http.ResponseWriter, r *http.Re
 			cast = "::text"
 		}
 		f.add("(" + column + ",d.id) " + comparison + " (" + f.bind(position) + cast + "," + f.bind(cid) + ")")
+	}
+	var brackets map[string]any
+	if bracket != "all" {
+		candidates, err := s.db.Query(ctx, "SELECT d.id FROM deck d WHERE "+strings.Join(f.conditions, " AND ")+" AND d.is_valid", f.args...)
+		if err != nil {
+			return false
+		}
+		ids := []string{}
+		for candidates.Next() {
+			var candidate string
+			if err = candidates.Scan(&candidate); err != nil {
+				candidates.Close()
+				return false
+			}
+			ids = append(ids, candidate)
+		}
+		candidates.Close()
+		if candidates.Err() != nil {
+			return false
+		}
+		brackets, err = s.ownedBracketLabels(ctx, ids)
+		if err != nil {
+			return false
+		}
+		matches := []string{}
+		for candidate, label := range brackets {
+			if strconv.Itoa(bracketInt(analysisMap(label)["bracket"])) == bracket {
+				matches = append(matches, candidate)
+			}
+		}
+		if len(matches) == 0 {
+			writeJSON(w, 200, map[string]any{"data": []any{}, "nextCursor": nil})
+			return true
+		}
+		f.add("d.id=ANY(" + f.bind(matches) + "::varchar[]) AND d.is_valid")
 	}
 	rows, err := readObjects(ctx, s.db, `SELECT to_jsonb(dq) FROM (SELECT d.*,lower(d.name) cursor_name, d.updated_at::text cursor_updated FROM deck d WHERE `+strings.Join(f.conditions, " AND ")+" ORDER BY "+column+" "+direction+",d.id "+direction+" LIMIT "+f.bind(limit+1)+") dq", f.args...)
 	if err != nil {
@@ -244,16 +286,16 @@ func (s service) deckList(ctx context.Context, w http.ResponseWriter, r *http.Re
 		did := v["deck"].(string)
 		byDeck[did] = append(byDeck[did], card)
 	}
-	labels, err := readObjects(ctx, s.db, `SELECT DISTINCT ON (snap.deck_id) jsonb_build_object('id',snap.deck_id,'bracket',snap.result_json->'bracket'->'bracket') FROM deck_analysis_snapshot snap JOIN deck d ON d.id=snap.deck_id WHERE snap.deck_id=ANY($1::varchar[]) AND jsonb_exists(snap.result_json,'bracket') AND snap.updated_at>=d.updated_at ORDER BY snap.deck_id,snap.updated_at DESC`, ids)
-	if err != nil {
-		return false
-	}
-	brackets := map[string]any{}
-	names := []string{"", "Exhibition", "Core", "Upgraded", "Optimized", "cEDH"}
-	for _, v := range labels {
-		n, _ := v["bracket"].(float64)
-		if n >= 1 && n <= 5 {
-			brackets[v["id"].(string)] = map[string]any{"bracket": int(n), "label": names[int(n)]}
+	if brackets == nil {
+		validIDs := []string{}
+		for _, row := range rows {
+			if row["is_valid"] == true {
+				validIDs = append(validIDs, deckString(row["id"]))
+			}
+		}
+		brackets, err = s.ownedBracketLabels(ctx, validIDs)
+		if err != nil {
+			return false
 		}
 	}
 	data := []any{}
@@ -268,7 +310,10 @@ func (s service) deckList(ctx context.Context, w http.ResponseWriter, r *http.Re
 		if list, ok := byDeck[did]; ok {
 			v["commanders"] = list
 		}
-		v["bracket"] = brackets[did]
+		v["bracket"] = nil
+		if row["is_valid"] == true {
+			v["bracket"] = brackets[did]
+		}
 		data = append(data, v)
 	}
 	var next any

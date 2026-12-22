@@ -245,6 +245,7 @@ func runActiveLifecycleWorker(args []string) error {
 	watch := flags.Bool("watch", false, "continue processing deadlines")
 	interval := flags.Int("interval", 5, "idle interval in seconds")
 	batch := flags.Int("batch-size", 100, "maximum jobs per pass")
+	reconcileInterval := flags.Int("reconcile-interval", 60, "seconds between runtime presence checks")
 	if err := flags.Parse(args); err != nil {
 		return err
 	}
@@ -256,7 +257,7 @@ func runActiveLifecycleWorker(args []string) error {
 	if err != nil {
 		return err
 	}
-	if *interval < 1 || *batch < 1 {
+	if *interval < 1 || *batch < 1 || *reconcileInterval < 1 {
 		return fmt.Errorf("invalid worker interval or batch size")
 	}
 	if grace <= hot {
@@ -270,7 +271,19 @@ func runActiveLifecycleWorker(args []string) error {
 	}
 	defer db.Close()
 	s := service{db: db, events: publisher{endpoint: os.Getenv("MERCURE_URL"), secret: []byte(os.Getenv("MERCURE_JWT_SECRET")), client: &http.Client{Timeout: 3 * time.Second}}}
+	afterID := ""
+	var nextReconciliation time.Time
 	for {
+		now := time.Now().UTC()
+		if !now.Before(nextReconciliation) && os.Getenv("GAME_RUNTIME_ENABLED") != "0" {
+			scheduled, reconcileErr := s.reconcileOrphanedGames(ctx, now, *batch, hot, &afterID, probeRuntimePresence)
+			if reconcileErr != nil {
+				log.Printf("orphaned game reconciliation deferred: %v", reconcileErr)
+			} else if scheduled > 0 {
+				log.Printf("scheduled missing lifecycle deadlines: %d", scheduled)
+			}
+			nextReconciliation = now.Add(time.Duration(*reconcileInterval) * time.Second)
+		}
 		count, err := s.sweepDisconnectedGames(ctx, time.Now().UTC(), max(1, *batch), grace)
 		if ctx.Err() != nil {
 			return nil

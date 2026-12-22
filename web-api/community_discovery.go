@@ -216,7 +216,7 @@ func (s service) communityCardDiscovery(ctx context.Context, w http.ResponseWrit
 		writeJSON(w, 404, map[string]string{"error": missing})
 		return
 	}
-	tx, err := s.db.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
+	tx, err := s.db.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadWrite})
 	if err != nil {
 		writeJSON(w, 500, map[string]string{"error": "Internal server error."})
 		return
