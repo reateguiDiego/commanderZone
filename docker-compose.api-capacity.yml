@@ -10,10 +10,12 @@ services:
       - "127.0.0.1:8093:8093"
     volumes:
       - /var/lib/commanderzone-capacity-public:/var/lib/commanderzone-capacity-public:ro
-    cpus: 1.5
+    cpus: 0.75
     mem_limit: 1200m
     deploy:
       resources:
         limits:
-          cpus: "1.5"
+          cpus: "0.75"
           memory: 1200m
+  database:
+    cpus: 1.5
