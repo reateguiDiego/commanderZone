@@ -4,7 +4,7 @@ param(
     [switch]$SkipDocker,
     [switch]$SkipMigrations,
     [switch]$SkipChecks,
-    [switch]$BuildApi,
+    [switch]$BuildApi = $true,
     [switch]$AllowNpmLifecycleScripts,
     [switch]$SkipNpmSignatureAudit,
     [switch]$AllowRiskyTanStackPackages
@@ -215,7 +215,7 @@ if (-not $SkipDocker) {
     Assert-Command docker
     Invoke-Step 'Starting local Go stack' {
         Set-Location $Root
-        $composeArgs = @('compose','-f','docker-compose.web-api-local.yml')
+        $composeArgs = @('compose')
         if ($SkipBackend -or $SkipMigrations) {
             Invoke-CommandOrThrow -ErrorMessage 'Starting local dependencies failed' -Command {
                 docker @composeArgs up -d database mercure mailpit
@@ -234,10 +234,10 @@ if (-not $SkipBackend -and -not $SkipMigrations) {
     Invoke-Step 'Checking Go database migrations' {
         Set-Location $Root
         Invoke-CommandOrThrow -ErrorMessage 'Database migration failed' -Command {
-            docker compose -f docker-compose.web-api-local.yml run --rm database-migrate
+            docker compose run --rm database-migrate
         }
         Invoke-CommandOrThrow -ErrorMessage 'Database migration check failed' -Command {
-            docker compose -f docker-compose.web-api-local.yml run --rm database-migrate database-migrate --check
+            docker compose run --rm database-migrate database-migrate --check
         }
     }
 }

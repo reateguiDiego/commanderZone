@@ -76,7 +76,7 @@ Set-Location $root
 
 Write-Host ""
 Write-Host "==> Checking backend migrations are up-to-date" -ForegroundColor Cyan
-docker compose -f docker-compose.web-api-local.yml exec -T web-api /web-api database-migrate --check
+docker compose exec -T api /web-api database-migrate --check
 if ($LASTEXITCODE -ne 0) {
     throw "Go database migrations are not up-to-date."
 }
@@ -85,7 +85,7 @@ $primaryOrigin = $Origins[0]
 $nonce = [Guid]::NewGuid().ToString('N').Substring(0, 12)
 $email = "preflight$nonce@example.com"
 $displayName = "Preflight$($nonce.Substring(0, 6))"
-$password = "Password123"
+$password = "Password123!"
 
 Write-Host ""
 Write-Host "==> Registering preflight user" -ForegroundColor Cyan
@@ -104,7 +104,7 @@ $null = Invoke-RestMethod `
 
 Write-Host "==> Marking preflight user as verified in local DB" -ForegroundColor Cyan
 $escapedEmail = $email.Replace("'", "''")
-docker compose -f docker-compose.web-api-local.yml exec -T database psql -U commanderzone -d commanderzone -c "UPDATE app_user SET email_verified_at = NOW() WHERE LOWER(email) = LOWER('$escapedEmail');" | Out-Null
+docker compose exec -T database psql -U commanderzone -d commanderzone -c "UPDATE app_user SET email_verified_at = NOW() WHERE LOWER(email) = LOWER('$escapedEmail');" | Out-Null
 if ($LASTEXITCODE -ne 0) {
     throw "Could not mark preflight user as verified."
 }
@@ -146,7 +146,7 @@ foreach ($origin in $Origins) {
         Remove-Item $optionsHeaderFile.FullName -ErrorAction SilentlyContinue
     }
 
-    Assert-HttpStatus -ResponseHeaders $optionsHeaders -ExpectedStatus 200
+    Assert-HttpStatus -ResponseHeaders $optionsHeaders -ExpectedStatus 204
     $optionsHeaderMap = HeaderMapFromRaw -ResponseHeaders $optionsHeaders
     Assert-HeaderEquals -Name 'Access-Control-Allow-Origin' -Expected $origin -Headers $optionsHeaderMap
 
