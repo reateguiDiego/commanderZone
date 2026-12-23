@@ -719,12 +719,12 @@ func (s *WebSocketServer) replayOrRequestResyncLocked(ctx context.Context, clien
 	}
 
 	if patches, err := s.history(gameID).Since(lastAppliedVersion); err == nil {
-		s.sendReplayPatchesLocked(client, patches)
 		s.debug.replayResult(gameID, "hits")
 		s.incMetric(func(metrics *GatewayMetrics) {
 			metrics.ReconnectsWithoutGap++
 			metrics.PatchReplayMemoryCount++
 		})
+		s.sendReplayPatchesLocked(client, patches)
 		slog.Debug("runtime websocket reconnect replayed patches", "gameId", gameID, "source", "memory", "lastAppliedVersion", lastAppliedVersion, "patches", len(patches))
 		return
 	}
@@ -735,23 +735,23 @@ func (s *WebSocketServer) replayOrRequestResyncLocked(ctx context.Context, clien
 	}
 	if err != nil {
 		reason := replayResyncReason(err)
-		s.sendJSONLocked(client, resyncRequiredMessage(gameID, currentVersion, reason))
 		s.debug.replayResult(gameID, "misses")
 		s.incMetric(func(metrics *GatewayMetrics) {
 			metrics.ReconnectsRequiringSync++
 			metrics.PatchReplayResyncCount++
 		})
+		s.sendJSONLocked(client, resyncRequiredMessage(gameID, currentVersion, reason))
 		slog.Warn("runtime websocket reconnect requires resync", "gameId", gameID, "lastAppliedVersion", lastAppliedVersion, "currentVersion", currentVersion, "reason", reason, "error", err)
 		return
 	}
 	if len(patches) == 0 {
 		if currentVersion > 0 && lastAppliedVersion < currentVersion {
-			s.sendJSONLocked(client, resyncRequiredMessage(gameID, currentVersion, "version_gap"))
 			s.debug.replayResult(gameID, "gaps")
 			s.incMetric(func(metrics *GatewayMetrics) {
 				metrics.ReconnectsRequiringSync++
 				metrics.PatchReplayResyncCount++
 			})
+			s.sendJSONLocked(client, resyncRequiredMessage(gameID, currentVersion, "version_gap"))
 			slog.Warn("runtime websocket reconnect requires resync", "gameId", gameID, "lastAppliedVersion", lastAppliedVersion, "currentVersion", currentVersion, "reason", "version_gap")
 			return
 		}
@@ -759,12 +759,12 @@ func (s *WebSocketServer) replayOrRequestResyncLocked(ctx context.Context, clien
 		slog.Debug("runtime websocket reconnect found no missing patches", "gameId", gameID, "lastAppliedVersion", lastAppliedVersion)
 		return
 	}
-	s.sendReplayPatchesLocked(client, patches)
 	s.debug.replayResult(gameID, "hits")
 	s.incMetric(func(metrics *GatewayMetrics) {
 		metrics.ReconnectsWithoutGap++
 		metrics.PatchReplayDurableCount++
 	})
+	s.sendReplayPatchesLocked(client, patches)
 	slog.Debug("runtime websocket reconnect replayed patches", "gameId", gameID, "source", "durable", "lastAppliedVersion", lastAppliedVersion, "currentVersion", currentVersion, "patches", len(patches))
 }
 
