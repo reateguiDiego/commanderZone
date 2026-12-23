@@ -26,7 +26,7 @@ func capacityProbeHealthy(raw []byte, now time.Time, threshold int) bool {
 }
 
 func (s service) healthProbe(w http.ResponseWriter, r *http.Request) bool {
-	if r.Method != http.MethodGet {
+	if r.Method != http.MethodGet && r.Method != http.MethodHead {
 		return false
 	}
 	switch r.URL.Path {
