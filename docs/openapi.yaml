@@ -64,7 +64,52 @@ paths:
           description: Invalid or oversized request.
         '503':
           description: Presence cannot be established authoritatively; retry later without scheduling a deadline.
+  /healthz:
+    get:
+      security: []
+      summary: API liveness probe.
+      responses:
+        '200':
+          description: API is running.
+    head:
+      security: []
+      summary: API liveness probe without a response body.
+      responses:
+        '200':
+          description: API is running.
+  /readyz:
+    get:
+      security: []
+      summary: API readiness probe.
+      responses:
+        '200':
+          description: Database is reachable.
+        '503':
+          description: Database is unavailable.
+    head:
+      security: []
+      summary: API readiness probe without a response body.
+      responses:
+        '200':
+          description: Database is reachable.
+        '503':
+          description: Database is unavailable.
   /capacity/{level}:
+    head:
+      security: []
+      summary: External capacity health probe without a response body.
+      parameters:
+        - name: level
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [preventive, warning, critical]
+      responses:
+        '200':
+          description: Recent sample below the requested threshold.
+        '503':
+          description: Threshold reached or collector sample unavailable or stale.
     get:
       security: []
       summary: External capacity health probe.

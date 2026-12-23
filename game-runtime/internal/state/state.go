@@ -427,6 +427,29 @@ func NormalizeForRecovery(gameID string, game *GameState) {
 	if game.Mulligan.ReadyPlayers == nil {
 		game.Mulligan.ReadyPlayers = map[string]bool{}
 	}
+	if game.Phase == PhaseMulligan && !game.Mulligan.Completed {
+		for playerID := range game.Players {
+			if game.Mulligan.PlayerStatus[playerID].Status != "" || game.Mulligan.ReadyPlayers[playerID] {
+				continue
+			}
+			handSize := len(game.Zones[playerID].Hand)
+			player := MulliganPlayerState{
+				Status: MulliganStatusDeciding, CurrentHandSize: handSize,
+				BottomOrderMode: "NONE", ScryMode: "NONE",
+			}
+			switch game.Mulligan.Rule {
+			case "GENEROUS":
+				player.CardsToBottom = max(0, handSize-7)
+				player.BottomPending = player.CardsToBottom > 0
+				if player.BottomPending {
+					player.BottomOrderMode = "RANDOM_SERVER_SIDE"
+				}
+			case "LONDON":
+				player.BottomOrderMode = "PLAYER_CHOSEN_ORDER"
+			}
+			game.Mulligan.PlayerStatus[playerID] = player
+		}
+	}
 }
 
 // normalizeLibraryOrientation migrates durable runtime snapshots to the one

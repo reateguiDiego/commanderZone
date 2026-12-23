@@ -164,3 +164,31 @@ func TestNormalizeForRecoveryMigratesTailTopLibrariesToTopFirst(t *testing.T) {
 		t.Fatalf("orientation got %#v want top_first", got)
 	}
 }
+
+func TestInitialGenerousMulliganProjectionBeforeFirstCommand(t *testing.T) {
+	game := GameState{
+		GameID: "game-1", Version: 1, Phase: PhaseMulligan,
+		Players: map[string]map[string]any{"p1": {}, "p2": {}},
+		Zones: map[string]PlayerZones{
+			"p1": {Hand: []string{"1", "2", "3", "4", "5", "6", "7", "8", "9", "10"}},
+			"p2": {Hand: []string{"11", "12", "13", "14", "15", "16", "17"}},
+		},
+		Mulligan: MulliganState{Rule: "GENEROUS", PlayerStatus: map[string]MulliganPlayerState{
+			"p2": {Status: MulliganStatusReady, MulliganCount: 2},
+		}},
+	}
+	NormalizeForRecovery(game.GameID, &game)
+	projection := ProjectCardZones(game, "p1", true)
+	players := projection["players"].(map[string]any)
+	own := players["p1"].(map[string]any)["mulligan"].(map[string]any)
+	if own["status"] != MulliganStatusDeciding || own["bottomSelectionCount"] != 3 || own["needsBottomSelection"] != true || own["bottomOrderMode"] != "RANDOM_SERVER_SIDE" {
+		t.Fatalf("initial mulligan projection = %#v", own)
+	}
+	opponent := players["p2"].(map[string]any)["mulligan"].(map[string]any)
+	if _, exists := opponent["bottomSelectionCount"]; exists {
+		t.Fatal("opponent bottom selection leaked")
+	}
+	if game.Mulligan.PlayerStatus["p2"].MulliganCount != 2 || game.Mulligan.PlayerStatus["p2"].Status != MulliganStatusReady {
+		t.Fatal("existing mulligan state changed")
+	}
+}
