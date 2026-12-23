@@ -15,7 +15,7 @@ $image = 'grafana/k6:2.1.0'
 $commonArgs = @('run', '--rm', '--network', $network,
     '-e', 'K6_NO_USAGE_REPORT=true', '-e', 'PROFILE=ci',
     '-e', "USERS=$Users", '-e', "NAVIGATION_MIX=$Mix",
-    '-e', 'API_BASE_URL=http://api', '-v', "${scenario}:/scripts:ro")
+    '-e', 'API_BASE_URL=http://web-api:8092', '-v', "${scenario}:/scripts:ro")
 
 Push-Location $repo
 try {
@@ -32,7 +32,7 @@ try {
     if ([string]::IsNullOrWhiteSpace($env:USER_PASSWORD)) {
         throw 'Set USER_PASSWORD to the local seeded test account password before running.'
     }
-    $health = Invoke-WebRequest -Uri 'http://127.0.0.1:8000/readyz' -TimeoutSec 10
+    $health = Invoke-WebRequest -Uri 'http://127.0.0.1:8092/readyz' -TimeoutSec 10
     if ($health.StatusCode -ne 200) { throw 'Local API is not ready.' }
 
     $stamp = Get-Date -Format 'yyyyMMdd-HHmmss-fff'
@@ -40,7 +40,7 @@ try {
     New-Item -ItemType Directory -Path $report | Out-Null
     $commit = & git rev-parse HEAD
     if ($LASTEXITCODE -ne 0) { throw 'Could not identify the checkout.' }
-    $catalog = & docker compose exec -T api php bin/console app:card-catalog:maintain --mode=check --no-debug
+    $catalog = & docker compose -f docker-compose.web-api-local.yml exec -T web-api /web-api catalog-maintain --mode=check
     if ($LASTEXITCODE -ne 0) { throw 'Catalog check failed.' }
     $catalog | Set-Content -LiteralPath (Join-Path $report 'catalog.txt') -Encoding utf8
     [ordered]@{

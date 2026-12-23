@@ -1,0 +1,8 @@
+{
+  "version": "20261222030000",
+  "description": "Preserve microsecond ordering for runtime lifecycle handoffs.",
+  "transactional": true,
+  "statements": [
+    "ALTER TABLE game ALTER COLUMN last_lifecycle_occurred_at TYPE TIMESTAMP(6) WITHOUT TIME ZONE"
+  ]
+}

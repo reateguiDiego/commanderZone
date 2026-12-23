@@ -1,0 +1,8 @@
+{
+  "version": "20261014120000",
+  "description": "Cover language name counts without reading full locale payloads.",
+  "transactional": false,
+  "statements": [
+    "CREATE INDEX CONCURRENTLY idx_card_print_locale_coverage\nON card_print_locale (lang, (COALESCE(NULLIF(BTRIM(printed_name), ''), BTRIM(name))))\nINCLUDE (name, printed_name)\nWHERE lang IS NOT NULL"
+  ]
+}

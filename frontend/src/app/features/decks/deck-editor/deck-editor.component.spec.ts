@@ -4,40 +4,11 @@ import { convertToParamMap } from '@angular/router';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { ActivatedRoute, Router, provideRouter } from '@angular/router';
-import {
-  BarChart3,
-  BookmarkPlus,
-  Camera,
-  CheckCircle2,
-  ChevronDown,
-  ChevronRight,
-  Copy,
-  EyeOff,
-  FileDown,
-  FileUp,
-  Heart,
-  History,
-  Image,
-  Layers3,
-  List,
-  LucideAngularModule,
-  Minus,
-  Plus,
-  RotateCcw,
-  RotateCw,
-  Save,
-  Search,
-  SearchX,
-  ShieldCheck,
-  Shuffle,
-  Trash,
-  TriangleAlert,
-  Upload,
-  X,
-} from 'lucide-angular';
+import { ArrowLeft, Ban, BarChart3, Bell, Biohazard, BookmarkPlus, Bug, Building2, Camera, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Circle, CircleHelp, CircleQuestionMark, CircleUserRound, Copy, Crown, Dices, DoorOpen, EllipsisVertical, Eye, EyeOff, FileDown, FileUp, Flag, FlaskConical, Folder, FolderPlus, Ghost, Gift, Globe, Hammer, Heart, HeartHandshake, History, Image, Info, KeyRound, Layers3, LayoutGrid, Library, Link, Link2Off, List, LoaderCircle, Lock, LogIn, LogOut, LucideAngularModule, MapPin, Maximize2, Menu, MessageCircle, MessageSquare, Minus, MoonStar, MoreVertical, MoveDown, MoveUp, Palette, Pencil, Play, Plus, Radiation, RefreshCcw, Repeat, RotateCcw, RotateCw, Save, ScrollText, Search, SearchX, Send, Settings, ShieldAlert, ShieldCheck, Shuffle, Skull, SlidersHorizontal, Sparkles, Square, Sun, Swords, TabletSmartphone, Tickets, Trash, Trash2, TriangleAlert, Trophy, Unlink2, Upload, UserPlus, UserRoundX, Users, Vote, X, Zap } from 'lucide-angular';
 import { Subject, of, throwError } from 'rxjs';
 import { CardsApi } from '../../../core/api/cards.api';
 import { DecksApi } from '../../../core/api/decks.api';
+import { LoadingStore } from '../../../core/loading/loading.store';
 import { AppShellI18nService } from '../../../core/localization/app-shell-i18n.service';
 import { SupportedLanguageCode } from '../../../core/localization/language-preferences';
 import { LanguagePreferencesService } from '../../../core/localization/language-preferences.service';
@@ -97,36 +68,7 @@ describe('DeckEditorComponent', () => {
       imports: [DeckEditorComponent],
       providers: [
         provideRouter([]),
-        importProvidersFrom(LucideAngularModule.pick({
-          BarChart3,
-          BookmarkPlus,
-          Camera,
-          CheckCircle2,
-          ChevronDown,
-          ChevronRight,
-          Copy,
-          EyeOff,
-          FileDown,
-          FileUp,
-          Heart,
-          History,
-          Image,
-          Layers3,
-          List,
-          Minus,
-          Plus,
-          RotateCcw,
-          RotateCw,
-          Save,
-          Search,
-          SearchX,
-          ShieldCheck,
-          Shuffle,
-          Trash,
-          TriangleAlert,
-          Upload,
-          X,
-        })),
+        importProvidersFrom(LucideAngularModule.pick({ ArrowLeft, Ban, BarChart3, Bell, Biohazard, BookmarkPlus, Bug, Building2, Camera, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Circle, CircleHelp, CircleQuestionMark, CircleUserRound, Copy, Crown, Dices, DoorOpen, EllipsisVertical, Eye, EyeOff, FileDown, FileUp, Flag, FlaskConical, Folder, FolderPlus, Ghost, Gift, Globe, Hammer, Heart, HeartHandshake, History, Image, Info, KeyRound, Layers3, LayoutGrid, Library, Link, Link2Off, List, LoaderCircle, Lock, LogIn, LogOut, MapPin, Maximize2, Menu, MessageCircle, MessageSquare, Minus, MoonStar, MoreVertical, MoveDown, MoveUp, Palette, Pencil, Play, Plus, Radiation, RefreshCcw, Repeat, RotateCcw, RotateCw, Save, ScrollText, Search, SearchX, Send, Settings, ShieldAlert, ShieldCheck, Shuffle, Skull, SlidersHorizontal, Sparkles, Square, Sun, Swords, TabletSmartphone, Tickets, Trash, Trash2, TriangleAlert, Trophy, Unlink2, Upload, UserPlus, UserRoundX, Users, Vote, X, Zap })),
         { provide: CardsApi, useValue: { search: vi.fn().mockReturnValue(of({ data: [] })), image: vi.fn() } },
         { provide: DecksApi, useValue: decksApi },
         { provide: LanguagePreferencesService, useValue: languagePreferencesMock },
@@ -262,10 +204,12 @@ describe('DeckEditorComponent', () => {
     });
     const fixture = TestBed.createComponent(DeckEditorComponent);
     fixture.detectChanges();
+    const loading = TestBed.inject(LoadingStore);
 
     await vi.waitFor(() => expect(fixture.componentInstance.store.deck()?.id).toBe('deck-1'));
     expect(fixture.componentInstance.store.loading()).toBe(true);
-    expect(fixture.nativeElement.querySelector('app-global-loader')).not.toBeNull();
+    expect(loading.blocking()).toBe(true);
+    expect(fixture.nativeElement.querySelector('app-global-loader')).toBeNull();
 
     bracketResponse.next({ bracket: buildBracketEstimate(3, 'Upgraded') });
     bracketResponse.complete();
@@ -274,7 +218,16 @@ describe('DeckEditorComponent', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('app-global-loader')).toBeNull();
-    expect(fixture.nativeElement.querySelector('app-bracket-pill')).not.toBeNull();
+    expect(loading.blocking()).toBe(false);
+    expect(TestBed.inject(PageHeaderStore).state()?.bracket?.bracket).toBe(3);
+
+    loading.setGlobalOverlayVisible(true);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.deck-editor-content--loading')).not.toBeNull();
+
+    loading.setGlobalOverlayVisible(false);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.deck-editor-content--loading')).toBeNull();
   });
 
   it('keeps the deck header stable when basic analysis has no bracket', async () => {
@@ -287,7 +240,7 @@ describe('DeckEditorComponent', () => {
     await vi.waitFor(() => expect(TestBed.inject(PageHeaderStore).state()?.title).toBe('Print deck'));
 
     expect(fixture.componentInstance.store.bracket()).toBeNull();
-    expect(TestBed.inject(PageHeaderStore).state()?.bracket).toBeUndefined();
+    expect(TestBed.inject(PageHeaderStore).state()?.bracket).toBeNull();
     expect(fixture.nativeElement.querySelector('app-bracket-pill')).toBeNull();
   });
 

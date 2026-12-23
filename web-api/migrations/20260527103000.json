@@ -1,0 +1,8 @@
+{
+  "version": "20260527103000",
+  "description": "Add card.image_status to support language fallback away from missing/placeholder prints.",
+  "transactional": true,
+  "statements": [
+    "ALTER TABLE card ADD COLUMN IF NOT EXISTS image_status VARCHAR(32) DEFAULT NULL"
+  ]
+}

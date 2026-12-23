@@ -4,6 +4,7 @@ import {
   AfterViewInit,
   ChangeDetectionStrategy,
   Component,
+  computed,
   DestroyRef,
   ElementRef,
   PLATFORM_ID,
@@ -18,6 +19,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { LucideAngularModule } from 'lucide-angular';
 import { Card } from '../../../../core/models/card.model';
+import { type DeckCosmeticsSectionState } from '../../models/deck-editor.models';
 import {
   FormatSelectComponent,
   type FormatSelectOption,
@@ -25,8 +27,13 @@ import {
 import { ManaSymbolsComponent } from '../../../../shared/mana/mana-symbols/mana-symbols.component';
 import { GameChangerIconComponent } from '../../../../shared/ui/game-changer-icon/game-changer-icon.component';
 import { DeckCardMenuComponent } from '../deck-card-menu/deck-card-menu.component';
+import { DeckCosmeticsSectionComponent } from '../deck-cosmetics-section.component';
+import { type DeckCosmeticSelectionKind } from '../../components/deck-cosmetic-selection/deck-cosmetic-selection.component';
+import { deckEditorDisplayGroups } from '../utils/deck-editor-display-groups';
 import { runDeckFaceToggleAnimation } from '../deck-face-toggle-animation';
 import { DECK_VIEW_STORE } from '../deck-view-store.token';
+import { deckSectionLucideIcon } from '../deck-section-icons';
+import { DeckTokenSourcesComponent } from '../deck-token-sources/deck-token-sources.component';
 import { DeviceProfileService } from '../../../../shared/services/device-profile.service';
 import { PreloadCardAlternateFaceDirective } from '../../../../shared/directives/preload-card-alternate-face.directive';
 import { ImagePreloadQueueService, type ImagePreloadRequest } from '../../../../shared/services/image-preload-queue.service';
@@ -43,7 +50,9 @@ const MOBILE_IMAGE_PRELOAD_MARGIN = '720px 0px';
     ManaSymbolsComponent,
     GameChangerIconComponent,
     DeckCardMenuComponent,
+    DeckCosmeticsSectionComponent,
     PreloadCardAlternateFaceDirective,
+    DeckTokenSourcesComponent,
   ],
   templateUrl: './deck-card-spoiler-view.component.html',
   styleUrl: './deck-card-spoiler-view.component.scss',
@@ -53,13 +62,20 @@ export class DeckCardSpoilerViewComponent implements AfterViewInit {
   readonly interactive = input(true);
   readonly cardClickEnabled = input(true);
   readonly full = input(false);
+  readonly cosmetics = input<DeckCosmeticsSectionState | null>(null);
   readonly headerFilterOptions = input<readonly FormatSelectOption[]>([]);
   readonly headerFilterValue = input('all');
   readonly headerFilterLabelKey = input<string | null>(null);
   readonly headerFilterName = input('spoiler-section-filter');
   readonly headerFilterValueChange = output<string>();
+  readonly cosmeticsSelectionRequested = output<DeckCosmeticSelectionKind>();
   readonly store = inject(DECK_VIEW_STORE);
   private readonly device = inject(DeviceProfileService);
+  readonly displayCardGroups = computed(() => deckEditorDisplayGroups(
+    this.store.cardGroups(),
+    this.cosmetics() !== null,
+    this.device.isMobileLayout() ? 'end' : 'start',
+  ));
   private readonly imagePreloadQueue = inject(ImagePreloadQueueService);
   private readonly documentRef = inject(DOCUMENT);
   private readonly destroyRef = inject(DestroyRef);
@@ -75,13 +91,22 @@ export class DeckCardSpoilerViewComponent implements AfterViewInit {
     this.store.hideCardPreview();
 
     effect(() => {
-      const cards = this.store.cardGroups().flatMap((group) => group.cards);
-      const cardsToLoad = this.usesProgressiveMobileLoading()
-        ? cards.filter((entry) => this.prioritizedCardIds().has(entry.id))
+      const groups = this.store.cardGroups();
+      const cards = groups.flatMap((group) => group.cards);
+      const progressiveLoading = this.usesProgressiveMobileLoading();
+      const prioritizedCardIds = this.prioritizedCardIds();
+      const cardsToLoad = progressiveLoading
+        ? cards.filter((entry) => prioritizedCardIds.has(entry.id))
         : cards;
 
       if (cardsToLoad.length > 0) {
         this.store.ensureCardImages(cardsToLoad);
+      }
+
+      for (const token of this.displayCardGroups().flatMap((group) => group.tokenGroups ?? [])) {
+        if (!progressiveLoading || prioritizedCardIds.has(token.id)) {
+          this.store.ensureCardImage(token.token);
+        }
       }
     });
 
@@ -96,6 +121,11 @@ export class DeckCardSpoilerViewComponent implements AfterViewInit {
           if (prioritizedCardIds.has(entry.id)) {
             this.preloadImage(this.store.displayCardImageUrl(entry.card));
           }
+        }
+      }
+      for (const token of this.displayCardGroups().flatMap((group) => group.tokenGroups ?? [])) {
+        if (prioritizedCardIds.has(token.id)) {
+          this.preloadImage(this.store.displayCardImageUrl(token.token));
         }
       }
     });
@@ -137,6 +167,10 @@ export class DeckCardSpoilerViewComponent implements AfterViewInit {
 
   isBattleVisibleFace(card: Card): boolean {
     return (this.store.displayCardTypeLine(card) ?? '').trim().toLowerCase().startsWith('battle');
+  }
+
+  sectionIcon(groupId: string): string | null {
+    return deckSectionLucideIcon(groupId);
   }
 
   isRowMenuOpen(entryId: string): boolean {

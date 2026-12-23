@@ -18,6 +18,10 @@ class CapacityTest(unittest.TestCase):
         self.assertEqual(monitor.evaluate([{'cpu_percent': 95}]*4, False)[0], 0)
         self.assertEqual(monitor.evaluate([{'cpu_percent': 95}]*4 + [{'cpu_percent': None}], False)[0], 0)
 
+    def test_runtime_queue_utilization(self):
+        for utilization, level in [(69, 0), (70, 1), (85, 2), (95, 3)]:
+            self.assertEqual(monitor.evaluate([{'runtime_queue_utilization_percent': utilization}]*5, False)[0], level)
+
     def test_queue_saturation_is_immediate(self):
         self.assertEqual(monitor.evaluate([], True)[0], 3)
 

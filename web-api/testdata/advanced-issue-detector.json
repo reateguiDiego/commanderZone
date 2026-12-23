@@ -1,0 +1,1179 @@
+[
+    {
+        "name": "balanced",
+        "metrics": {
+            "roles": {
+                "permanentRamp": 9,
+                "draw": 9,
+                "cardSelection": 2,
+                "boardWipes": 2,
+                "wincons": 2,
+                "trueTutors": 3
+            }
+        },
+        "archetypes": {
+            "primary": "mixed",
+            "secondary": []
+        },
+        "combos": {},
+        "power": {
+            "band": "casual",
+            "signals": []
+        },
+        "consistency": {},
+        "unmatched": [],
+        "typal": {},
+        "expected": []
+    },
+    {
+        "name": "ritual combo sacrifice",
+        "metrics": {
+            "roles": {
+                "permanentRamp": 1,
+                "rituals": 5,
+                "burstMana": 5,
+                "costReducers": 4,
+                "draw": 10,
+                "comboPieces": 8,
+                "rampSearch": 5,
+                "sacrificePayoffs": 4,
+                "oneShotSacrifice": 4,
+                "symmetricalStaxRisk": 2
+            }
+        },
+        "archetypes": {
+            "primary": "combo",
+            "secondary": [
+                "aristocrats"
+            ]
+        },
+        "combos": {
+            "partialOneMissingCount": 7,
+            "commanderRequiredCount": 2
+        },
+        "power": {
+            "band": "high_power",
+            "signals": {
+                "fastMana": 9,
+                "lowOpportunityCost": 6
+            }
+        },
+        "unmatched": [
+            {
+                "quantity": 3
+            }
+        ],
+        "typal": {
+            "detected": true,
+            "primaryType": "Elf",
+            "creatureCount": 15,
+            "supportCount": 1,
+            "commanderMatches": false,
+            "confidence": "high"
+        },
+        "consistency": {},
+        "expected": [
+            {
+                "code": "low_permanent_ramp",
+                "severity": "warning",
+                "title": "Low permanent ramp",
+                "message": "Permanent ramp is below the Commander baseline (1 detected, 8 recommended).",
+                "evidence": {
+                    "permanentRamp": 1,
+                    "minRecommended": 8
+                },
+                "suggestedActionType": "add_role"
+            },
+            {
+                "code": "ramp_is_mostly_one_shot",
+                "severity": "warning",
+                "title": "Ramp is mostly one-shot mana",
+                "message": "The ramp package leans on burst or ritual effects more than repeatable permanent ramp.",
+                "evidence": {
+                    "permanentRamp": 1,
+                    "oneShotManaSignals": 10
+                },
+                "suggestedActionType": "review_role_mix"
+            },
+            {
+                "code": "rituals_not_stable_ramp",
+                "severity": "warning",
+                "title": "Rituals are not stable ramp",
+                "message": "Ritual and burst mana can enable explosive turns, but they do not replace repeatable mana development.",
+                "evidence": {
+                    "rituals": 5,
+                    "burstMana": 5,
+                    "permanentRamp": 1
+                },
+                "suggestedActionType": "replace_rituals_with_permanent_ramp"
+            },
+            {
+                "code": "cost_reducers_not_mana_sources",
+                "severity": "info",
+                "title": "Cost reducers are not mana sources",
+                "message": "Cost reducers can improve spell efficiency, but they should not be counted as stable mana sources.",
+                "evidence": {
+                    "costReducers": 4,
+                    "permanentRamp": 1,
+                    "minRecommendedRamp": 8
+                },
+                "suggestedActionType": "add_permanent_ramp"
+            },
+            {
+                "code": "low_card_selection",
+                "severity": "info",
+                "title": "Low card selection",
+                "message": "The deck has little card selection to smooth early and midgame draws.",
+                "evidence": {
+                    "cardSelection": 0
+                },
+                "suggestedActionType": "add_role"
+            },
+            {
+                "code": "low_true_tutors_for_combo",
+                "severity": "warning",
+                "title": "Low true tutor density",
+                "message": "The plan has combo or high-power signals, but true tutors are low.",
+                "evidence": {
+                    "trueTutors": 0,
+                    "typedTutors": 0,
+                    "strategicTutors": 0,
+                    "primaryArchetype": "combo"
+                },
+                "suggestedActionType": "add_role"
+            },
+            {
+                "code": "tutor_count_inflated_by_ramp_search",
+                "severity": "info",
+                "title": "Tutor count is mostly ramp search",
+                "message": "Several search effects find lands or ramp, but they should not be treated like true tutors.",
+                "evidence": {
+                    "rampSearch": 5,
+                    "trueTutors": 0
+                },
+                "suggestedActionType": "review_role_mix"
+            },
+            {
+                "code": "low_hard_board_wipes",
+                "severity": "critical",
+                "title": "Few hard board wipes",
+                "message": "Hard board wipes are below the baseline (0 detected, 2 recommended).",
+                "evidence": {
+                    "boardWipes": 0,
+                    "hardCreatureWipes": 0,
+                    "minRecommended": 2,
+                    "primaryArchetype": "combo",
+                    "powerBand": "high_power"
+                },
+                "suggestedActionType": "add_hard_creature_wipe"
+            },
+            {
+                "code": "low_real_sacrifice_outlets",
+                "severity": "warning",
+                "title": "Low repeatable sacrifice outlets",
+                "message": "The deck has sacrifice signals but not enough real repeatable sacrifice outlets.",
+                "evidence": {
+                    "sacrificeOutlets": 0,
+                    "sacrificePayoffs": 4
+                },
+                "suggestedActionType": "add_role"
+            },
+            {
+                "code": "sacrifice_is_mostly_one_shot",
+                "severity": "warning",
+                "title": "Sacrifice is mostly one-shot",
+                "message": "One-shot and self-sacrifice cards do not replace repeatable sacrifice outlets.",
+                "evidence": {
+                    "oneShotOrSelfSacrifice": 4,
+                    "sacrificeOutlets": 0
+                },
+                "suggestedActionType": "review_role_mix"
+            },
+            {
+                "code": "combo_pieces_without_complete_combos",
+                "severity": "warning",
+                "title": "Combo pieces without complete combos",
+                "message": "Your deck contains many cards that appear in known combos, but no complete combo lines were detected.",
+                "evidence": {
+                    "comboPieces": 8,
+                    "completeCombos": 0
+                },
+                "suggestedActionType": "review_package"
+            },
+            {
+                "code": "many_partial_combos",
+                "severity": "info",
+                "title": "Many one-card-away combo lines",
+                "message": "The deck has several known combo lines missing exactly one required piece.",
+                "evidence": {
+                    "partialOneMissingCount": 7
+                },
+                "suggestedActionType": "review_package"
+            },
+            {
+                "code": "commander_required_combo_dependency",
+                "severity": "info",
+                "title": "Commander-dependent combo package",
+                "message": "Several complete combo lines require the commander, increasing dependency on commander access.",
+                "evidence": {
+                    "commanderRequiredCount": 2,
+                    "completeCount": 0
+                },
+                "suggestedActionType": "review_package"
+            },
+            {
+                "code": "low_wincons",
+                "severity": "warning",
+                "title": "Low win condition density",
+                "message": "The deck has few explicit win conditions, combat finishers, or complete combo lines.",
+                "evidence": {
+                    "wincons": 0,
+                    "combatFinishers": 0,
+                    "completeCombos": 0
+                },
+                "suggestedActionType": "add_role"
+            },
+            {
+                "code": "value_without_closure",
+                "severity": "warning",
+                "title": "Value without closure",
+                "message": "The deck has value engines but few clear ways to close the game.",
+                "evidence": {
+                    "drawPlusPayoffs": 10,
+                    "closureSignals": 0
+                },
+                "suggestedActionType": "add_role"
+            },
+            {
+                "code": "symmetrical_stax_risk",
+                "severity": "warning",
+                "title": "Symmetrical stax risk",
+                "message": "Some stax effects may constrain your own plan as well as opponents.",
+                "evidence": {
+                    "symmetricalStaxRisk": 2
+                },
+                "suggestedActionType": "review_package"
+            },
+            {
+                "code": "typal_density_without_support",
+                "severity": "warning",
+                "title": "Tribal density without enough support",
+                "message": "The deck has a clear Elf creature base, but few cards that actively reward or support that tribe.",
+                "evidence": {
+                    "primaryType": "Elf",
+                    "creatureCount": 15,
+                    "supportCount": 1
+                },
+                "suggestedActionType": "add_role"
+            },
+            {
+                "code": "typal_commander_mismatch",
+                "severity": "info",
+                "title": "Commander does not match the main tribe",
+                "message": "The deck looks like Elf tribal, but the commander does not share that creature type.",
+                "evidence": {
+                    "primaryType": "Elf",
+                    "commanderMatches": false
+                },
+                "suggestedActionType": "review_package"
+            },
+            {
+                "code": "high_power_signals_detected",
+                "severity": "info",
+                "title": "High-power signals detected",
+                "message": "Fast mana, efficient tutors, free interaction, or complete combos push the deck toward higher-power bands.",
+                "evidence": {
+                    "strongPowerSignals": 9
+                },
+                "suggestedActionType": "review_package"
+            },
+            {
+                "code": "low_opportunity_cost_only_flexibility",
+                "severity": "info",
+                "title": "Low opportunity cost is flexibility",
+                "message": "Low opportunity cost cards improve flexibility, but they are not counted as raw power by themselves.",
+                "evidence": {
+                    "lowOpportunityCost": 6
+                },
+                "suggestedActionType": "none"
+            },
+            {
+                "code": "unmatched_cards_skipped",
+                "severity": "warning",
+                "title": "Some cards were skipped",
+                "message": "Some deck cards were not included in advanced analysis because local analysis profiles could not be resolved.",
+                "evidence": {
+                    "unmatchedCards": 1,
+                    "unmatchedQuantity": 3
+                },
+                "suggestedActionType": "review_data"
+            }
+        ]
+    },
+    {
+        "name": "mana pressure",
+        "metrics": {
+            "roles": {
+                "permanentRamp": 9,
+                "draw": 9,
+                "cardSelection": 2,
+                "boardWipes": 2,
+                "wincons": 2,
+                "trueTutors": 3,
+                "landRamp": 3
+            },
+            "mana": {
+                "sources": {
+                    "white": 6,
+                    "blue": 3,
+                    "black": 9,
+                    "red": 14,
+                    "green": 12
+                },
+                "earlySources": {
+                    "turn2": {
+                        "white": 2,
+                        "blue": 1,
+                        "black": 3,
+                        "red": 9,
+                        "green": 8
+                    }
+                },
+                "requirements": {
+                    "pipDemand": {
+                        "white": 16,
+                        "blue": 18,
+                        "black": 4,
+                        "red": 8,
+                        "green": 6
+                    },
+                    "earlyPipDemand": {
+                        "white": 8,
+                        "blue": 10,
+                        "red": 2
+                    },
+                    "commanderCastability": {
+                        "blue": {
+                            "requiredPips": 1,
+                            "sourceCount": 3,
+                            "earlySourceCount": 1,
+                            "status": "critical"
+                        }
+                    }
+                },
+                "fetchlands": {
+                    "count": 4,
+                    "deadFetchlands": 4,
+                    "effectiveColorSources": {
+                        "blue": 4
+                    },
+                    "untappedEffectiveColorSources": {
+                        "blue": 0
+                    },
+                    "tappedOnlyEffectiveColorSources": {
+                        "blue": 4
+                    }
+                },
+                "landCycleAnalysis": {
+                    "fetchSynergyScore": "warning",
+                    "typedLandDensity": 0.12,
+                    "tappedLandPressure": "critical",
+                    "colorlessUtilityPressure": "warning",
+                    "checklandSupport": "warning",
+                    "filterlandInputPressure": "warning",
+                    "pathwayColorChoicePressure": "warning",
+                    "bounceLandTempoPressure": "warning"
+                },
+                "landCycles": {
+                    "painland": 6
+                },
+                "lands": {
+                    "tappedLands": 12,
+                    "conditionallyTappedLands": 4,
+                    "colorlessUtilityLands": 7
+                }
+            }
+        },
+        "consistency": {
+            "openingHand": {
+                "keepableHandRate": 0.4,
+                "keepableManaRate": 0.5,
+                "hasPrimaryColorRate": 0.55,
+                "tappedLandHeavyRate": 0.3,
+                "slowlandEarlyDelayRate": 0.35,
+                "zeroOrOneLandRate": 0.4,
+                "fivePlusLandsRate": 0.3,
+                "earlyPlayInOpeningRate": 0.3,
+                "earlyInteractionInOpeningRate": 0.1
+            },
+            "mulligan": {
+                "keepableBy6Rate": 0.5
+            },
+            "byTurn": {
+                "turn3": {
+                    "permanentRampSeenRate": 0.1
+                }
+            },
+            "comboAccess": {
+                "completeTwoCardComboByTurn5Rate": 0.1
+            },
+            "colorAccess": {
+                "commanderCurve": {
+                    "canCastOnCurveRate": 0.4
+                }
+            }
+        },
+        "archetypes": {
+            "primary": "control",
+            "secondary": [
+                "combo"
+            ]
+        },
+        "combos": {},
+        "power": {
+            "band": "casual",
+            "signals": []
+        },
+        "unmatched": [],
+        "typal": {},
+        "expected": [
+            {
+                "code": "ramp_does_not_fix_colors",
+                "severity": "info",
+                "title": "Ramp does not fix colors",
+                "message": "The ramp package develops mana, but current mana analysis does not see land-ramp color fixing.",
+                "evidence": {
+                    "permanentRamp": 9,
+                    "landRamp": 3,
+                    "landRampFixing": 0
+                },
+                "suggestedActionType": "add_land_ramp_that_fixes"
+            },
+            {
+                "code": "fetchlands_without_targets",
+                "severity": "critical",
+                "title": "Fetchlands without valid targets",
+                "message": "Mana analysis found fetchlands that do not have valid fetch targets in the deck.",
+                "evidence": {
+                    "deadFetchlands": 4,
+                    "fetchlands": 4,
+                    "recommendedAction": "add_fetchable_targets"
+                },
+                "suggestedActionType": "add_fetchable_targets"
+            },
+            {
+                "code": "low_colored_sources",
+                "severity": "critical",
+                "title": "Low colored sources",
+                "message": "The deck has low white source density for its pip demand.",
+                "evidence": {
+                    "color": "white",
+                    "sourceCount": 6,
+                    "pipDemand": 16,
+                    "earlyPipDemand": 8,
+                    "recommendedSources": 11,
+                    "recommendedAction": "add_white_sources"
+                },
+                "suggestedActionType": "add_colored_sources"
+            },
+            {
+                "code": "low_early_color_access",
+                "severity": "warning",
+                "title": "Low early color access",
+                "message": "Early cards require white, but turn-two source access looks low.",
+                "evidence": {
+                    "color": "white",
+                    "earlySourceCount": 2,
+                    "earlyPipDemand": 8
+                },
+                "suggestedActionType": "add_untapped_sources"
+            },
+            {
+                "code": "low_colored_sources",
+                "severity": "critical",
+                "title": "Low colored sources",
+                "message": "The deck has low blue source density for its pip demand.",
+                "evidence": {
+                    "color": "blue",
+                    "sourceCount": 3,
+                    "pipDemand": 18,
+                    "earlyPipDemand": 10,
+                    "recommendedSources": 12,
+                    "recommendedAction": "add_blue_sources"
+                },
+                "suggestedActionType": "add_colored_sources"
+            },
+            {
+                "code": "low_early_color_access",
+                "severity": "warning",
+                "title": "Low early color access",
+                "message": "Early cards require blue, but turn-two source access looks low.",
+                "evidence": {
+                    "color": "blue",
+                    "earlySourceCount": 1,
+                    "earlyPipDemand": 10
+                },
+                "suggestedActionType": "add_untapped_sources"
+            },
+            {
+                "code": "weak_primary_color_sources",
+                "severity": "warning",
+                "title": "Weak primary color sources",
+                "message": "The deck primary color has fewer sources than its pip demand suggests.",
+                "evidence": {
+                    "color": "blue",
+                    "sourceCount": 3,
+                    "pipDemand": 18,
+                    "earlyPipDemand": 10
+                },
+                "suggestedActionType": "add_colored_sources"
+            },
+            {
+                "code": "commander_color_bottleneck",
+                "severity": "critical",
+                "title": "Commander color bottleneck",
+                "message": "Commander castability is constrained by blue sources.",
+                "evidence": {
+                    "color": "blue",
+                    "requiredPips": 1,
+                    "sourceCount": 3,
+                    "earlySourceCount": 1,
+                    "status": "critical"
+                },
+                "suggestedActionType": "add_commander_color_sources"
+            },
+            {
+                "code": "fetchlands_mostly_tapped_targets",
+                "severity": "warning",
+                "title": "Fetchlands mostly find tapped targets",
+                "message": "Fetchlands find blue, but only through tapped targets.",
+                "evidence": {
+                    "color": "blue",
+                    "fetchlands": 4,
+                    "effectiveColorSources": 4,
+                    "untappedEffectiveColorSources": 0,
+                    "tappedOnlyEffectiveColorSources": 4
+                },
+                "suggestedActionType": "improve_fetch_targets"
+            },
+            {
+                "code": "typed_land_density_low_for_fetches",
+                "severity": "warning",
+                "title": "Typed land density is low for fetches",
+                "message": "Fetchlands are present, but typed fetchable target density looks low.",
+                "evidence": {
+                    "fetchlands": 4,
+                    "typedLandDensity": 0.12,
+                    "fetchSynergyScore": "warning"
+                },
+                "suggestedActionType": "add_fetchable_targets"
+            },
+            {
+                "code": "too_many_tapped_lands",
+                "severity": "warning",
+                "title": "Too many tapped lands",
+                "message": "Mana analysis sees high tapped-land pressure, which can slow early development.",
+                "evidence": {
+                    "tappedLandPressure": "critical",
+                    "tappedLands": 12,
+                    "conditionallyTappedLands": 4
+                },
+                "suggestedActionType": "reduce_tapped_lands"
+            },
+            {
+                "code": "colorless_land_pressure",
+                "severity": "warning",
+                "title": "Colorless utility land pressure",
+                "message": "Mana analysis sees enough colorless utility lands to pressure colored source counts.",
+                "evidence": {
+                    "colorlessUtilityPressure": "warning",
+                    "colorlessUtilityLands": 7
+                },
+                "suggestedActionType": "reduce_colorless_utility_lands"
+            },
+            {
+                "code": "typed_land_density_low_for_checklands",
+                "severity": "warning",
+                "title": "Typed land density is low for checklands",
+                "message": "Mana analysis sees checklands without enough typed/basic land support.",
+                "evidence": {
+                    "checklandSupport": "warning"
+                },
+                "suggestedActionType": "improve_checkland_support"
+            },
+            {
+                "code": "checklands_not_supported",
+                "severity": "warning",
+                "title": "Checklands are not supported",
+                "message": "Checklands probably enter tapped too often because typed/basic land support is low.",
+                "evidence": {
+                    "checklandSupport": "warning"
+                },
+                "suggestedActionType": "improve_checkland_support"
+            },
+            {
+                "code": "filterlands_need_input_sources",
+                "severity": "warning",
+                "title": "Filterlands need input sources",
+                "message": "Mana analysis sees filterlands that may not provide independent colored access early.",
+                "evidence": {
+                    "filterlandInputPressure": "warning"
+                },
+                "suggestedActionType": "reduce_unsupported_filterlands"
+            },
+            {
+                "code": "pathways_create_color_choice_pressure",
+                "severity": "warning",
+                "title": "Pathways create color choice pressure",
+                "message": "Mana analysis sees pathway density that can force mutually exclusive early color choices.",
+                "evidence": {
+                    "pathwayColorChoicePressure": "warning"
+                },
+                "suggestedActionType": "reduce_pathway_color_pressure"
+            },
+            {
+                "code": "bounce_lands_tempo_risk",
+                "severity": "warning",
+                "title": "Bounce lands create tempo risk",
+                "message": "Mana analysis sees bounce lands that can slow early land development.",
+                "evidence": {
+                    "bounceLandTempoPressure": "warning"
+                },
+                "suggestedActionType": "reduce_bounce_lands"
+            },
+            {
+                "code": "painland_life_pressure",
+                "severity": "info",
+                "title": "Painland life pressure",
+                "message": "Painlands are usually acceptable in Commander, but a high count can add up with other life costs.",
+                "evidence": {
+                    "painlands": 6
+                },
+                "suggestedActionType": "review_painland_life_pressure"
+            },
+            {
+                "code": "low_keepable_hand_rate",
+                "severity": "warning",
+                "title": "Low keepable hand rate",
+                "message": "Opening hand simulation estimates a low probability of seeing a keepable hand.",
+                "evidence": {
+                    "keepableHandRate": 0.4
+                },
+                "suggestedActionType": "adjust_ratio"
+            },
+            {
+                "code": "low_early_color_access",
+                "severity": "warning",
+                "title": "Low early color access",
+                "message": "Opening hand simulation estimates low keepable mana, after color and tapped-land behavior.",
+                "evidence": {
+                    "keepableManaRate": 0.5
+                },
+                "suggestedActionType": "add_untapped_sources"
+            },
+            {
+                "code": "weak_primary_color_sources",
+                "severity": "warning",
+                "title": "Weak primary color access",
+                "message": "Opening hand simulation estimates low access to the deck primary early color.",
+                "evidence": {
+                    "hasPrimaryColorRate": 0.55
+                },
+                "suggestedActionType": "add_colored_sources"
+            },
+            {
+                "code": "low_commander_castability",
+                "severity": "warning",
+                "title": "Low commander castability",
+                "message": "Mana simulation estimates low probability of casting the commander on curve.",
+                "evidence": {
+                    "canCastOnCurveRate": 0.4
+                },
+                "suggestedActionType": "add_commander_color_sources"
+            },
+            {
+                "code": "high_mulligan_pressure",
+                "severity": "warning",
+                "title": "High mulligan pressure",
+                "message": "Opening hand simulation estimates a low probability of seeing a keepable hand by a mulligan to 6.",
+                "evidence": {
+                    "keepableBy6Rate": 0.5
+                },
+                "suggestedActionType": "adjust_ratio"
+            },
+            {
+                "code": "too_many_low_land_openers",
+                "severity": "warning",
+                "title": "Too many low-land openers",
+                "message": "Opening hand simulation estimates a high probability of seeing zero-or-one-land hands.",
+                "evidence": {
+                    "zeroOrOneLandRate": 0.4
+                },
+                "suggestedActionType": "adjust_ratio"
+            },
+            {
+                "code": "too_many_flooded_openers",
+                "severity": "warning",
+                "title": "Too many flooded openers",
+                "message": "Opening hand simulation estimates a high probability of seeing five-plus-land hands.",
+                "evidence": {
+                    "fivePlusLandsRate": 0.3
+                },
+                "suggestedActionType": "adjust_ratio"
+            },
+            {
+                "code": "too_many_tapped_lands",
+                "severity": "warning",
+                "title": "Too many tapped lands",
+                "message": "Opening hand simulation estimates high tapped-land pressure.",
+                "evidence": {
+                    "tappedLandHeavyRate": 0.3
+                },
+                "suggestedActionType": "reduce_tapped_lands"
+            },
+            {
+                "code": "too_many_slow_lands",
+                "severity": "warning",
+                "title": "Too many slow early lands",
+                "message": "Opening hand simulation estimates slowlands frequently delay early access.",
+                "evidence": {
+                    "slowlandEarlyDelayRate": 0.35
+                },
+                "suggestedActionType": "reduce_slow_lands"
+            },
+            {
+                "code": "low_early_development",
+                "severity": "warning",
+                "title": "Low early development",
+                "message": "Opening hand simulation estimates a low probability of seeing an early play.",
+                "evidence": {
+                    "earlyPlayInOpeningRate": 0.3
+                },
+                "suggestedActionType": "adjust_ratio"
+            },
+            {
+                "code": "low_early_interaction",
+                "severity": "warning",
+                "title": "Low early interaction access",
+                "message": "Opening hand simulation estimates a low probability of seeing early interaction for this plan.",
+                "evidence": {
+                    "earlyInteractionInOpeningRate": 0.1
+                },
+                "suggestedActionType": "adjust_ratio"
+            },
+            {
+                "code": "ramp_not_seen_early",
+                "severity": "warning",
+                "title": "Ramp not seen early often enough",
+                "message": "Card access simulation estimates a low probability of seeing permanent ramp by turn 3.",
+                "evidence": {
+                    "permanentRampSeenRate": 0.1
+                },
+                "suggestedActionType": "adjust_ratio"
+            },
+            {
+                "code": "low_combo_access",
+                "severity": "warning",
+                "title": "Low direct combo access",
+                "message": "Card access simulation estimates a low probability of seeing a complete two-card combo by turn 5.",
+                "evidence": {
+                    "completeTwoCardComboByTurn5Rate": 0.1
+                },
+                "suggestedActionType": "adjust_ratio"
+            }
+        ]
+    },
+    {
+        "name": "wipe collision",
+        "metrics": {
+            "roles": {
+                "permanentRamp": 9,
+                "draw": 9,
+                "cardSelection": 2,
+                "boardWipes": 2,
+                "wincons": 2,
+                "trueTutors": 3,
+                "tokenMakers": 5
+            },
+            "boardWipes": {
+                "total": 6,
+                "hardTotal": 1,
+                "hardCreatureWipes": 1,
+                "pseudoTotal": 3,
+                "combatOnlyWipes": 1,
+                "massBounce": 3,
+                "conditionalWipes": 2,
+                "selfPlanRiskWipes": 3,
+                "averageManaValue": 7,
+                "effectiveLowCostWipes": 0,
+                "overloadedWipes": 1,
+                "asymmetricalWipes": 1,
+                "oneSidedWipes": 1,
+                "modalWipes": 1,
+                "opponentCompensationWipes": 1,
+                "details": [
+                    {
+                        "manaValue": 7,
+                        "notes": [
+                            "collision",
+                            "collision"
+                        ]
+                    }
+                ]
+            }
+        },
+        "archetypes": {
+            "primary": "tokens",
+            "secondary": [
+                "control"
+            ]
+        },
+        "combos": {},
+        "power": {
+            "band": "casual",
+            "signals": []
+        },
+        "consistency": {},
+        "unmatched": [],
+        "typal": {},
+        "expected": [
+            {
+                "code": "low_hard_board_wipes",
+                "severity": "warning",
+                "title": "Few hard board wipes",
+                "message": "Hard board wipes are below the baseline (1 detected, 2 recommended).",
+                "evidence": {
+                    "boardWipes": 1,
+                    "hardCreatureWipes": 1,
+                    "minRecommended": 2,
+                    "primaryArchetype": "tokens",
+                    "powerBand": "casual"
+                },
+                "suggestedActionType": "add_hard_creature_wipe"
+            },
+            {
+                "code": "wipes_are_mostly_bounce_or_conditional",
+                "severity": "warning",
+                "title": "Wipes are mostly soft or conditional",
+                "message": "Mass bounce, pseudo-wipes, and conditional wipes are separated from hard board wipes.",
+                "evidence": {
+                    "boardWipes": 1,
+                    "softOrConditionalWipes": 8
+                },
+                "suggestedActionType": "review_role_mix"
+            },
+            {
+                "code": "wipes_are_mostly_pseudo",
+                "severity": "warning",
+                "title": "Wipes are mostly pseudo-wipes",
+                "message": "The wipe count is mostly pseudo, combat-only, or conditional rather than reliable hard resets.",
+                "evidence": {
+                    "totalWipes": 6,
+                    "hardWipes": 1,
+                    "pseudoWipes": 3,
+                    "combatOnlyWipes": 1,
+                    "conditionalWipes": 2
+                },
+                "suggestedActionType": "reduce_pseudo_wipes"
+            },
+            {
+                "code": "wipes_are_mostly_bounce",
+                "severity": "warning",
+                "title": "Wipes are mostly bounce",
+                "message": "The wipe package leans on mass bounce and has little hard creature reset coverage.",
+                "evidence": {
+                    "totalWipes": 6,
+                    "massBounce": 3,
+                    "hardCreatureWipes": 1
+                },
+                "suggestedActionType": "add_hard_creature_wipe"
+            },
+            {
+                "code": "no_indestructible_answer",
+                "severity": "warning",
+                "title": "No wipe answers indestructible",
+                "message": "The deck has board wipes, but none are classified as exile, sacrifice, -X/-X, tuck, or shuffle answers.",
+                "evidence": {
+                    "hardWipes": 1,
+                    "answersIndestructible": 0
+                },
+                "suggestedActionType": "add_wipe_that_answers_indestructible"
+            },
+            {
+                "code": "no_artifact_enchantment_wipe_coverage",
+                "severity": "warning",
+                "title": "No mass artifact or enchantment wipe coverage",
+                "message": "The deck has no mass artifact or enchantment wipe coverage for a plan that usually wants broad permanent answers.",
+                "evidence": {
+                    "artifactWipes": 0,
+                    "enchantmentWipes": 0,
+                    "artifactEnchantmentWipes": 0,
+                    "primaryArchetype": "tokens",
+                    "powerBand": "casual"
+                },
+                "suggestedActionType": "add_artifact_enchantment_wipe"
+            },
+            {
+                "code": "too_many_symmetrical_wipes_for_creature_deck",
+                "severity": "warning",
+                "title": "Too many symmetrical wipes for a creature plan",
+                "message": "The deck has a creature-forward plan and several wipes that can reset its own board.",
+                "evidence": {
+                    "selfPlanRiskWipes": 3,
+                    "hardCreatureWipes": 1,
+                    "primaryArchetype": "tokens"
+                },
+                "suggestedActionType": "replace_symmetrical_wipe_with_asymmetrical"
+            },
+            {
+                "code": "own_plan_collision_wipes",
+                "severity": "warning",
+                "title": "Wipes collide with the deck plan",
+                "message": "Some wipes overlap with the deck own permanent, graveyard, artifact, enchantment, token, or creature plan.",
+                "evidence": {
+                    "selfPlanRiskWipes": 3,
+                    "riskNotes": [
+                        "collision"
+                    ]
+                },
+                "suggestedActionType": "reduce_self_harming_wipes"
+            },
+            {
+                "code": "board_wipes_self_plan_risk",
+                "severity": "warning",
+                "title": "Board wipes may pressure the deck plan",
+                "message": "Some wipes overlap with the deck own permanent strategy.",
+                "evidence": {
+                    "selfPlanRiskWipes": 3,
+                    "hardWipes": 1
+                },
+                "suggestedActionType": "review_role_mix"
+            },
+            {
+                "code": "no_cheap_emergency_wipe",
+                "severity": "warning",
+                "title": "No cheap emergency wipe",
+                "message": "The deck has wipes, but none are classified as efficient low-cost emergency resets.",
+                "evidence": {
+                    "totalWipes": 6,
+                    "effectiveLowCostWipes": 0,
+                    "primaryArchetype": "tokens",
+                    "powerBand": "casual"
+                },
+                "suggestedActionType": "add_cheaper_wipe"
+            },
+            {
+                "code": "overload_wipe_available",
+                "severity": "info",
+                "title": "Overload wipe available",
+                "message": "The deck has at least one wipe with an alternative mass mode such as overload.",
+                "evidence": {
+                    "overloadedWipes": 1
+                },
+                "suggestedActionType": "none"
+            },
+            {
+                "code": "asymmetrical_wipe_strength",
+                "severity": "info",
+                "title": "Asymmetrical wipe strength",
+                "message": "The deck has one-sided or asymmetrical board wipe coverage.",
+                "evidence": {
+                    "asymmetricalWipes": 1,
+                    "oneSidedWipes": 1
+                },
+                "suggestedActionType": "none"
+            },
+            {
+                "code": "modal_wipe_strength",
+                "severity": "info",
+                "title": "Modal wipe strength",
+                "message": "The deck has flexible modal board wipe coverage.",
+                "evidence": {
+                    "modalWipes": 1
+                },
+                "suggestedActionType": "none"
+            },
+            {
+                "code": "opponent_compensation_risk",
+                "severity": "info",
+                "title": "Opponent compensation risk",
+                "message": "Some wipes can compensate opponents, for example by ramping or replacing resources.",
+                "evidence": {
+                    "opponentCompensationWipes": 1
+                },
+                "suggestedActionType": "review_opponent_compensation_wipes"
+            }
+        ]
+    },
+    {
+        "name": "critical wipes and typal support",
+        "metrics": {
+            "roles": {
+                "permanentRamp": 9,
+                "draw": 9,
+                "cardSelection": 2,
+                "boardWipes": 2,
+                "wincons": 2,
+                "trueTutors": 3
+            },
+            "boardWipes": {
+                "total": 0,
+                "hardTotal": 0
+            }
+        },
+        "archetypes": {
+            "primary": "control",
+            "secondary": []
+        },
+        "typal": {
+            "detected": false,
+            "types": [
+                {
+                    "type": "Goblin",
+                    "supportCount": 3,
+                    "creatureCount": 4
+                }
+            ]
+        },
+        "combos": {},
+        "power": {
+            "band": "casual",
+            "signals": []
+        },
+        "consistency": {},
+        "unmatched": [],
+        "expected": [
+            {
+                "code": "low_hard_board_wipes",
+                "severity": "critical",
+                "title": "Few hard board wipes",
+                "message": "Hard board wipes are below the baseline (0 detected, 2 recommended).",
+                "evidence": {
+                    "boardWipes": 0,
+                    "hardCreatureWipes": 0,
+                    "minRecommended": 2,
+                    "primaryArchetype": "control",
+                    "powerBand": "casual"
+                },
+                "suggestedActionType": "add_hard_creature_wipe"
+            },
+            {
+                "code": "no_artifact_enchantment_wipe_coverage",
+                "severity": "warning",
+                "title": "No mass artifact or enchantment wipe coverage",
+                "message": "The deck has no mass artifact or enchantment wipe coverage for a plan that usually wants broad permanent answers.",
+                "evidence": {
+                    "artifactWipes": 0,
+                    "enchantmentWipes": 0,
+                    "artifactEnchantmentWipes": 0,
+                    "primaryArchetype": "control",
+                    "powerBand": "casual"
+                },
+                "suggestedActionType": "add_artifact_enchantment_wipe"
+            },
+            {
+                "code": "no_graveyard_wipe_coverage",
+                "severity": "info",
+                "title": "No mass graveyard wipe coverage",
+                "message": "The current wipe package has no graveyard exile coverage for a plan or power band where that can matter.",
+                "evidence": {
+                    "graveyardWipes": 0,
+                    "graveyardHate": 0,
+                    "primaryArchetype": "control",
+                    "powerBand": "casual"
+                },
+                "suggestedActionType": "add_graveyard_wipe"
+            },
+            {
+                "code": "typal_support_without_density",
+                "severity": "warning",
+                "title": "Tribal support without enough creatures",
+                "message": "The deck has support for Goblin tribal, but not enough matching creature cards to make that package reliable.",
+                "evidence": {
+                    "primaryType": "Goblin",
+                    "creatureCount": 4,
+                    "supportCount": 3
+                },
+                "suggestedActionType": "review_role_mix"
+            }
+        ]
+    },
+    {
+        "name": "missing simulation",
+        "metrics": {
+            "roles": {}
+        },
+        "archetypes": {
+            "primary": "mixed",
+            "secondary": []
+        },
+        "combos": {},
+        "power": {
+            "band": "casual",
+            "signals": []
+        },
+        "consistency": {},
+        "unmatched": [],
+        "typal": {},
+        "expected": [
+            {
+                "code": "low_permanent_ramp",
+                "severity": "warning",
+                "title": "Low permanent ramp",
+                "message": "Permanent ramp is below the Commander baseline (0 detected, 8 recommended).",
+                "evidence": {
+                    "permanentRamp": 0,
+                    "minRecommended": 8
+                },
+                "suggestedActionType": "add_role"
+            },
+            {
+                "code": "low_draw",
+                "severity": "warning",
+                "title": "Low card draw",
+                "message": "Card draw is below the Commander baseline (0 detected, 8 recommended).",
+                "evidence": {
+                    "draw": 0,
+                    "minRecommended": 8
+                },
+                "suggestedActionType": "add_role"
+            },
+            {
+                "code": "low_card_selection",
+                "severity": "info",
+                "title": "Low card selection",
+                "message": "The deck has little card selection to smooth early and midgame draws.",
+                "evidence": {
+                    "cardSelection": 0
+                },
+                "suggestedActionType": "add_role"
+            },
+            {
+                "code": "low_hard_board_wipes",
+                "severity": "warning",
+                "title": "Few hard board wipes",
+                "message": "Hard board wipes are below the baseline (0 detected, 2 recommended).",
+                "evidence": {
+                    "boardWipes": 0,
+                    "hardCreatureWipes": 0,
+                    "minRecommended": 2,
+                    "primaryArchetype": "mixed",
+                    "powerBand": "casual"
+                },
+                "suggestedActionType": "add_hard_creature_wipe"
+            },
+            {
+                "code": "low_wincons",
+                "severity": "warning",
+                "title": "Low win condition density",
+                "message": "The deck has few explicit win conditions, combat finishers, or complete combo lines.",
+                "evidence": {
+                    "wincons": 0,
+                    "combatFinishers": 0,
+                    "completeCombos": 0
+                },
+                "suggestedActionType": "add_role"
+            }
+        ]
+    }
+]

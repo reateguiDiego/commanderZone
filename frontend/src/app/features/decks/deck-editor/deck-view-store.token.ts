@@ -16,8 +16,9 @@ export interface DeckViewStore {
   isGroupCollapsed(groupId: string): boolean;
   deckColorIdentitySymbols(): readonly string[];
   displayCardImageUrl(card: Card): string | null;
+  ensureCardImage(card: Card): void;
   ensureCardImages(cards: readonly DeckCard[]): void;
-  showCardPreview(event: MouseEvent, card: Card): void;
+  showCardPreview(event: MouseEvent, card: Card, anchorElement?: HTMLElement): void;
   moveCardPreview(event: MouseEvent): void;
   hideCardPreview(): void;
   hasAlternateFace(card: Card): boolean;

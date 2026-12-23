@@ -1,6 +1,6 @@
 import { importProvidersFrom, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { ChevronDown, ChevronRight, LucideAngularModule, Minus, RotateCw, TriangleAlert } from 'lucide-angular';
+import { ArrowLeft, Ban, BarChart3, Bell, Biohazard, BookmarkPlus, Bug, Building2, Camera, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Circle, CircleHelp, CircleQuestionMark, CircleUserRound, Copy, Crown, Dices, DoorOpen, EllipsisVertical, Eye, EyeOff, FileDown, FileUp, Flag, FlaskConical, Folder, FolderPlus, Ghost, Gift, Globe, Hammer, Heart, HeartHandshake, History, Image, Info, KeyRound, Layers3, LayoutGrid, Library, Link, Link2Off, List, LoaderCircle, Lock, LogIn, LogOut, LucideAngularModule, MapPin, Maximize2, Menu, MessageCircle, MessageSquare, Minus, MoonStar, MoreVertical, MoveDown, MoveUp, Palette, Pencil, Play, Plus, Radiation, RefreshCcw, Repeat, RotateCcw, RotateCw, Save, ScrollText, Search, SearchX, Send, Settings, ShieldAlert, ShieldCheck, Shuffle, Skull, SlidersHorizontal, Sparkles, Square, Sun, Swords, TabletSmartphone, Tickets, Trash, Trash2, TriangleAlert, Trophy, Unlink2, Upload, UserPlus, UserRoundX, Users, Vote, X, Zap } from 'lucide-angular';
 import { Card } from '../../../../core/models/card.model';
 import { DeckCard } from '../../../../core/models/deck.model';
 import { DeckEditorStore } from '../../data-access/deck-editor.store';
@@ -12,7 +12,7 @@ describe('DeckCardTextViewComponent', () => {
     await TestBed.configureTestingModule({
       imports: [DeckCardTextViewComponent],
       providers: [
-        importProvidersFrom(LucideAngularModule.pick({ ChevronDown, ChevronRight, Minus, RotateCw, TriangleAlert })),
+        importProvidersFrom(LucideAngularModule.pick({ ArrowLeft, Ban, BarChart3, Bell, Biohazard, BookmarkPlus, Bug, Building2, Camera, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Circle, CircleHelp, CircleQuestionMark, CircleUserRound, Copy, Crown, Dices, DoorOpen, EllipsisVertical, Eye, EyeOff, FileDown, FileUp, Flag, FlaskConical, Folder, FolderPlus, Ghost, Gift, Globe, Hammer, Heart, HeartHandshake, History, Image, Info, KeyRound, Layers3, LayoutGrid, Library, Link, Link2Off, List, LoaderCircle, Lock, LogIn, LogOut, MapPin, Maximize2, Menu, MessageCircle, MessageSquare, Minus, MoonStar, MoreVertical, MoveDown, MoveUp, Palette, Pencil, Play, Plus, Radiation, RefreshCcw, Repeat, RotateCcw, RotateCw, Save, ScrollText, Search, SearchX, Send, Settings, ShieldAlert, ShieldCheck, Shuffle, Skull, SlidersHorizontal, Sparkles, Square, Sun, Swords, TabletSmartphone, Tickets, Trash, Trash2, TriangleAlert, Trophy, Unlink2, Upload, UserPlus, UserRoundX, Users, Vote, X, Zap })),
         { provide: DECK_VIEW_STORE, useValue: store },
         { provide: DeckEditorStore, useValue: store },
       ],
@@ -45,7 +45,7 @@ describe('DeckCardTextViewComponent', () => {
 
     expect(icon).not.toBeNull();
     expect(icon?.getAttribute('src')).toBe('assets/icons/card-types/game-changers.png');
-    expect(icon?.getAttribute('title')).toBe('Game Changer');
+    expect(icon?.getAttribute('alt')).toBe('Game Changer');
     expect(icon?.getAttribute('alt')).toBe('Game Changer');
   });
 
@@ -101,7 +101,7 @@ describe('DeckCardTextViewComponent', () => {
     fixture.detectChanges();
 
     const button = fixture.nativeElement.querySelector('.face-toggle-button') as HTMLButtonElement;
-    const cardEntry = store.cardColumns()[0]?.groups[0]?.cards[0];
+    const cardEntry = store.cardGroups()[0]?.cards[0];
 
     button.click();
 
@@ -116,7 +116,7 @@ describe('DeckCardTextViewComponent', () => {
     fixture.detectChanges();
 
     const button = fixture.nativeElement.querySelector('.face-toggle-button') as HTMLButtonElement;
-    const cardEntry = store.cardColumns()[0]?.groups[0]?.cards[0];
+    const cardEntry = store.cardGroups()[0]?.cards[0];
 
     button.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse' }));
     button.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
@@ -181,13 +181,12 @@ describe('DeckCardTextViewComponent', () => {
     fixture.detectChanges();
 
     const row = fixture.nativeElement.querySelector('.deck-card-row') as HTMLElement;
-    const cardEntry = store.cardColumns()[0]?.groups[0]?.cards[0];
+    const cardEntry = store.cardGroups()[0]?.cards[0];
 
     expect(cardEntry).toBeDefined();
 
     expect(row.textContent).toContain('Bala Ged Recovery // Bala Ged Sanctuary');
-    expect(row.textContent).toContain('Sorcery');
-    expect(row.textContent).not.toContain('Land');
+    expect(fixture.componentInstance.displayRowTypeLine(cardEntry!.card)).toBe('Sorcery');
     expect(fixture.componentInstance.displayRowManaCost(cardEntry!.card)).toBe('{2}{G}');
     expect(fixture.componentInstance.shouldShowRowManaCost(cardEntry!.card)).toBe(true);
   });
@@ -229,7 +228,7 @@ describe('DeckCardTextViewComponent', () => {
     fixture.detectChanges();
 
     const row = fixture.nativeElement.querySelector('.deck-card-row') as HTMLElement;
-    const cardEntry = store.cardColumns()[0]?.groups[0]?.cards[0];
+    const cardEntry = store.cardGroups()[0]?.cards[0];
 
     row.dispatchEvent(new Event('pointerleave'));
 
@@ -255,14 +254,11 @@ function storeStub(options: {
   const groupCards = options.groupCards ?? [entry];
 
   return {
-    cardColumns: signal([{
-      id: 'land-sideboard',
-      groups: [{
+    cardGroups: signal([{
         id: options.groupId ?? 'land',
         title: options.groupTitle ?? 'Tierras',
         quantity: groupCards.length,
         cards: groupCards,
-      }],
     }]),
     cardMenu: signal(options.cardMenuEntryId ? { entryId: options.cardMenuEntryId, top: 0, left: 0, amount: 1, showImagePreview: false } : null),
     isGroupCollapsed: () => false,

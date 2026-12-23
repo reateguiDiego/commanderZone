@@ -1,0 +1,10 @@
+{
+  "version": "20260626113000",
+  "description": "Adds Community endpoint support indexes for deck visibility/validity lookups and commander filters.",
+  "transactional": true,
+  "statements": [
+    "CREATE INDEX IF NOT EXISTS idx_deck_visibility_valid_updated_at ON deck (visibility, is_valid, updated_at)",
+    "CREATE INDEX IF NOT EXISTS idx_deck_card_deck_section ON deck_card (deck_id, section)",
+    "CREATE INDEX IF NOT EXISTS idx_card_commander_legal ON card (commander_legal)"
+  ]
+}

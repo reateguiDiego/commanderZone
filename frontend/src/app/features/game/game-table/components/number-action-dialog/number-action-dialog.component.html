@@ -1,5 +1,5 @@
-<section class="number-action-backdrop" data-testid="number-action-dialog">
-  <form class="number-action-dialog" (click)="$event.stopPropagation()" (submit)="onSubmit($event)">
+<section class="number-action-backdrop" data-testid="number-action-dialog" animate.enter="cz-modal-motion-enter">
+  <form class="number-action-dialog cz-modal-motion-panel" (click)="$event.stopPropagation()" (submit)="onSubmit($event)">
     <header>
       <h2>{{ title() | runtimeTranslate }}</h2>
       <p>{{ description() | runtimeTranslate }}</p>

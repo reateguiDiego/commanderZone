@@ -1,0 +1,8 @@
+{
+  "version": "20261222020000",
+  "description": "Persist idempotent game chat command receipts independently of gameplay versions.",
+  "transactional": true,
+  "statements": [
+    "CREATE TABLE game_chat_command_receipt (game_id VARCHAR(36) NOT NULL REFERENCES game(id) ON DELETE CASCADE, actor_id VARCHAR(36) NOT NULL REFERENCES app_user(id) ON DELETE CASCADE, action_id VARCHAR(120) NOT NULL, fingerprint VARCHAR(64) NOT NULL, event JSONB NOT NULL, PRIMARY KEY(game_id, actor_id, action_id))"
+  ]
+}

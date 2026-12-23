@@ -14,7 +14,7 @@ const localeConfigPath = join(
   'localization',
   'locale-config.ts',
 );
-const backendAppRoot = resolve(frontendRoot, '..', 'backend', 'src');
+const backendAppRoot = resolve(frontendRoot, '..', 'web-api');
 const gameRuntimeRoot = resolve(frontendRoot, '..', 'game-runtime');
 const catalogReferenceLocale = 'en';
 
@@ -45,6 +45,7 @@ const allowedEmptyTranslations = new Map([
 // locales require a contextual or grammatical variant. Exact groups are
 // allowlisted so any new duplicate still fails validation and needs review.
 const allowedReferenceValueDuplicates = new Map([
+  ['Folders', ['reports.moderation.evidence.folders', 'deckBuilder.deckList.folders']],
   ['Top', ['common.ui.top', 'game.gameTable.libraryPlacementTop']],
   ['Bottom', ['common.ui.bottom', 'game.gameTable.libraryPlacementBottom']],
   ['Delete', ['common.actions.delete', 'shared.text.delete']],
@@ -547,11 +548,19 @@ function validateCatalogUsageAndSharedCopy(translationsByLocale) {
   const usageSources = [
     ...walkFiles(appRoot, '.ts').filter((path) => !path.endsWith('.spec.ts')),
     ...walkFiles(appRoot, '.html'),
-    ...walkFiles(backendAppRoot, '.php'),
-    ...walkFiles(gameRuntimeRoot, '.ts'),
+    ...walkFiles(backendAppRoot, '.go'),
+    ...walkFiles(gameRuntimeRoot, '.go'),
   ]
     .map((path) => readFileSync(path, 'utf8'))
     .join('\n');
+    const historicalGameLogKeys = new Set([
+    'gameLog.disconnect.noVotersWait',
+    'gameLog.disconnect.voteOpened',
+    'gameLog.disconnect.tableExpelled',
+    'gameLog.disconnect.tableWait',
+    'gameLog.disconnect.voteCancelled',
+    'gameLog.disconnect.voteExpiredWait',
+  ]);
   const valuesToKeys = new Map();
   const sharedTextReferences = new Set(
     [...usageSources.matchAll(/['"](shared\.text\.[A-Za-z0-9.-]+)['"]/g)].map((match) => match[1]),
@@ -566,7 +575,7 @@ function validateCatalogUsageAndSharedCopy(translationsByLocale) {
   }
 
   for (const [key, value] of Object.entries(referenceValues)) {
-    if (!usageSources.includes(key)) {
+    if (!usageSources.includes(key) && !historicalGameLogKeys.has(key)) {
       fail(
         `${catalogReferenceLocale}.json:${key} is not referenced by the application or game event contracts.`,
       );

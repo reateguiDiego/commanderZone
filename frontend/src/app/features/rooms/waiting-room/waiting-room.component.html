@@ -160,6 +160,8 @@
 
     @if (rollModalOpen()) {
       <app-roll-modal
+      class="cz-modal-motion-host"
+      animate.leave="cz-modal-motion-leave"
       size="big"
       [authoritative]="true"
       [pending]="rollingTurn()"

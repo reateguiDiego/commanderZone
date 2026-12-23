@@ -1,0 +1,11 @@
+{
+  "version": "20260618120000",
+  "description": "Persist waiting room mulligan configuration.",
+  "transactional": true,
+  "statements": [
+    "ALTER TABLE room ADD mulligan_rule VARCHAR(20) DEFAULT 'LONDON' NOT NULL",
+    "ALTER TABLE room ADD first_mulligan_free BOOLEAN DEFAULT true NOT NULL",
+    "ALTER TABLE room ALTER mulligan_rule DROP DEFAULT",
+    "ALTER TABLE room ALTER first_mulligan_free DROP DEFAULT"
+  ]
+}

@@ -137,7 +137,7 @@ function Collect-ServerSnapshot([string] $PhaseDir, [string] $Label) {
         capturedAt = (Get-Date).ToUniversalTime().ToString("o")
         label = $Label
         productionHost = $ProductionHost
-        php = @{ status = 'unavailable' }
+        api = @{ status = 'unavailable' }
         dockerStats = @()
         dockerInspect = @()
         runtime = $null
@@ -154,7 +154,7 @@ function Collect-ServerSnapshot([string] $PhaseDir, [string] $Label) {
         $quotedPath = ShellQuote $ProductionPath
         $compose = 'docker compose --env-file .env.prod -f docker-compose.yml $(if test -f docker-compose.prod.yml; then printf "%s" "-f docker-compose.prod.yml"; fi)'
         $compose += ' $(if test -f docker-compose.api-capacity.yml; then printf "%s" "-f docker-compose.api-capacity.yml"; fi)'
-        $services = "api websocket game-runtime database"
+        $services = "api game-runtime database notification-worker"
 
         # Capture all metrics through one SSH connection per snapshot.
         $runtimeUrl = if ([string]::IsNullOrWhiteSpace($RuntimeMetricsUrl)) { "http://127.0.0.1:8091/metrics" } else { $RuntimeMetricsUrl }
@@ -167,7 +167,7 @@ function Collect-ServerSnapshot([string] $PhaseDir, [string] $Label) {
         $commands = [ordered]@{
             dockerStats = "$compose ps -q $services | xargs -r docker stats --no-stream --format '{{json .}}'"
             dockerInspect = "$compose ps -q $services | xargs -r docker inspect --format '{`"Name`":{{json .Name}},`"RestartCount`":{{.RestartCount}},`"State`":{{json .State}},`"Config`":{`"Labels`":{{json .Config.Labels}}}}'"
-            php = "$compose exec -T api php < scripts/collect-php-metrics.php"
+            api = "curl -fsS --max-time 10 http://127.0.0.1:8093/metrics"
             runtime = "curl -fsS --max-time 10 $(ShellQuote $runtimeUrl)"
             postgres = "$compose exec -T database sh -lc $(ShellQuote $inner)"
             statements = "$compose exec -T database sh -lc $(ShellQuote $statementsInner)"
@@ -387,7 +387,7 @@ function Assert-Safety {
         throw "Non-production target requires -AllowNonProduction or -LocalDryRun."
     }
     if ($isProductionApi -and -not $SkipServerMetrics -and [string]::IsNullOrWhiteSpace($ProductionHost)) {
-        throw "Production load tests must collect API/PHP, websocket, runtime, and database metrics. Provide -ProductionHost or explicit -SkipServerMetrics."
+        throw "Production load tests must collect API, runtime, and database metrics. Provide -ProductionHost or explicit -SkipServerMetrics."
     }
 }
 

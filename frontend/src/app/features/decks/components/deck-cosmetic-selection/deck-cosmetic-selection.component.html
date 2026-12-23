@@ -1,0 +1,13 @@
+@if (kind() === 'playmat') {
+  <app-create-playmat-spoiler
+    [selectedPlaymatPath]="selectedPath()"
+    (playmatSelected)="pathChange.emit($event)"
+    (tierChange)="tierChange.emit($event)"
+  />
+} @else {
+  <app-create-sleeve-spoiler
+    [selectedSleevePath]="selectedPath()"
+    (sleeveSelected)="pathChange.emit($event)"
+    (tierChange)="tierChange.emit($event)"
+  />
+}

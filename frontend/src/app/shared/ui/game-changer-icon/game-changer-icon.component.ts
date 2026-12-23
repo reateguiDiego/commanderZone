@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RuntimeTranslatePipe } from '../../../core/localization/runtime-translate.pipe';
 import { TooltipComponent } from '../tooltip/tooltip.component';
 
@@ -9,4 +9,6 @@ import { TooltipComponent } from '../tooltip/tooltip.component';
   styleUrl: './game-changer-icon.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class GameChangerIconComponent {}
+export class GameChangerIconComponent {
+  readonly hoverActive = input<boolean | null>(null);
+}

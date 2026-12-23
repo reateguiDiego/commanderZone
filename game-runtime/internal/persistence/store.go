@@ -41,3 +41,9 @@ type EventStore interface {
 type FencedEventStore interface {
 	AppendEventWithFence(ctx context.Context, event protocol.EventPayloadV2, fence FencingToken) error
 }
+
+// RecoverySnapshotStore supplies earlier checkpoints and the durable initial aggregate.
+type RecoverySnapshotStore interface {
+	SnapshotBefore(ctx context.Context, gameID string, version int64) (CompactSnapshot, bool, error)
+	InitialSnapshot(ctx context.Context, gameID string) (CompactSnapshot, bool, error)
+}

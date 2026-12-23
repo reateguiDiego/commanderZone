@@ -1,0 +1,9 @@
+{
+  "version": "20260812120000",
+  "description": "Add an independent monotonic revision for game control-plane realtime state.",
+  "transactional": true,
+  "statements": [
+    "ALTER TABLE game ADD COLUMN control_plane_revision INT NOT NULL DEFAULT 0",
+    "ALTER TABLE game ALTER COLUMN control_plane_revision DROP DEFAULT"
+  ]
+}

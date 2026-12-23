@@ -1,0 +1,9 @@
+{
+  "version": "20260506053000",
+  "description": "Store printed card power and toughness from local Scryfall catalog data.",
+  "transactional": true,
+  "statements": [
+    "ALTER TABLE card ADD COLUMN IF NOT EXISTS power VARCHAR(16) DEFAULT NULL",
+    "ALTER TABLE card ADD COLUMN IF NOT EXISTS toughness VARCHAR(16) DEFAULT NULL"
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "version": "20260425130000",
+  "description": "Add deck folders and assign decks to folders.",
+  "transactional": true,
+  "statements": [
+    "CREATE TABLE deck_folder (id VARCHAR(36) NOT NULL, owner_id VARCHAR(36) NOT NULL, name VARCHAR(120) NOT NULL, created_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL, updated_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL, PRIMARY KEY(id))",
+    "CREATE INDEX IDX_DECK_FOLDER_OWNER ON deck_folder (owner_id)",
+    "ALTER TABLE deck_folder ADD CONSTRAINT FK_DECK_FOLDER_OWNER FOREIGN KEY (owner_id) REFERENCES app_user (id) ON DELETE CASCADE NOT DEFERRABLE INITIALLY IMMEDIATE",
+    "ALTER TABLE deck ADD folder_id VARCHAR(36) DEFAULT NULL",
+    "CREATE INDEX IDX_DECK_FOLDER ON deck (folder_id)",
+    "ALTER TABLE deck ADD CONSTRAINT FK_DECK_FOLDER FOREIGN KEY (folder_id) REFERENCES deck_folder (id) ON DELETE SET NULL NOT DEFERRABLE INITIALLY IMMEDIATE"
+  ]
+}

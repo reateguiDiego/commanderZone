@@ -23,7 +23,7 @@ export async function grantLocalModeratorRole(
   }
 
   await runApiConsole([
-    'app:e2e:grant-role',
+    'e2e-grant-role',
     '--email',
     session.credentials.email,
     '--role',
@@ -68,7 +68,7 @@ export async function drainLocalModerationEvidence(): Promise<void> {
     throw new Error('Local Docker moderation evidence draining is disabled.');
   }
 
-  await runApiConsole(['app:moderation-evidence-worker', '--batch-size=250']);
+  await runApiConsole(['moderation-evidence-worker', '--batch-size=250']);
 }
 
 async function runApiConsole(consoleArguments: readonly string[]): Promise<void> {
@@ -77,13 +77,13 @@ async function runApiConsole(consoleArguments: readonly string[]): Promise<void>
     : resolve(process.cwd(), '..');
   const command = [
     'compose',
+    '-f',
+    'docker-compose.web-api-local.yml',
     'exec',
     '-T',
-    'api',
-    'php',
-    'bin/console',
+    'web-api',
+    '/web-api',
     ...consoleArguments,
-    '--no-interaction',
   ];
 
   try {

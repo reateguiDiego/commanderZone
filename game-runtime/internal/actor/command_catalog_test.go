@@ -2,6 +2,7 @@ package actor
 
 import (
 	"context"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	goruntime "runtime"
@@ -27,7 +28,7 @@ func TestDefaultAppliersCoverFinalGameplayCommandCatalog(t *testing.T) {
 func TestEnvAndDockerAllowlistsMatchFinalGameplayCommandCatalog(t *testing.T) {
 	root := repoRoot(t)
 	expected := sorted(FinalGameplayCommandTypes())
-	requiredFiles := []string{".env", "docker-compose.yml"}
+	requiredFiles := []string{".env"}
 	optionalFiles := []string{".env.prod"}
 	requiredFileSet := map[string]bool{}
 	for _, relative := range requiredFiles {
@@ -55,29 +56,41 @@ func TestEnvAndDockerAllowlistsMatchFinalGameplayCommandCatalog(t *testing.T) {
 	}
 }
 
-func TestBackendAndGoFinalRuntimeCatalogsMatch(t *testing.T) {
+func TestHistoricalAndGoFinalRuntimeCatalogsMatch(t *testing.T) {
 	root := repoRoot(t)
-	backendCatalog := filepath.Join(root, "backend/src/Application/Game/Runtime/GameplayCommandCatalog.php")
+	raw, err := os.ReadFile(filepath.Join(root, "game-runtime/internal/actor/testdata/gameplay-command-catalog.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var catalog struct {
+		Final    []string          `json:"FINAL_RUNTIME_COMMANDS"`
+		Client   []string          `json:"CLIENT_RUNTIME_COMMANDS"`
+		Internal []string          `json:"INTERNAL_RUNTIME_COMMANDS"`
+		Aliases  map[string]string `json:"ALIASES"`
+	}
+	if err = json.Unmarshal(raw, &catalog); err != nil {
+		t.Fatal(err)
+	}
 	expectedCommands := sorted(FinalGameplayCommandTypes())
-	gotCommands := sorted(phpStringListConst(t, backendCatalog, "FINAL_RUNTIME_COMMANDS"))
+	gotCommands := sorted(catalog.Final)
 	if !stringSlicesEqual(gotCommands, expectedCommands) {
 		t.Fatalf("backend GameplayCommandCatalog mismatch\nmissing: %v\nextra: %v", missing(expectedCommands, gotCommands), missing(gotCommands, expectedCommands))
 	}
 
 	expectedAliases := CommandAliasMap()
-	gotAliases := phpStringMapConst(t, backendCatalog, "ALIASES")
+	gotAliases := catalog.Aliases
 	if !stringMapsEqual(gotAliases, expectedAliases) {
 		t.Fatalf("backend aliases mismatch\nexpected: %v\ngot: %v", expectedAliases, gotAliases)
 	}
 
 	expectedClientCommands := sorted(ClientInvocableRuntimeCommandTypes())
-	gotClientCommands := sorted(phpStringListConst(t, backendCatalog, "CLIENT_RUNTIME_COMMANDS"))
+	gotClientCommands := sorted(catalog.Client)
 	if !stringSlicesEqual(gotClientCommands, expectedClientCommands) {
 		t.Fatalf("backend client runtime command classification mismatch\nmissing: %v\nextra: %v", missing(expectedClientCommands, gotClientCommands), missing(gotClientCommands, expectedClientCommands))
 	}
 
 	expectedInternalCommands := sorted(InternalOnlyCommandTypes())
-	gotInternalCommands := sorted(phpStringListConst(t, backendCatalog, "INTERNAL_RUNTIME_COMMANDS"))
+	gotInternalCommands := sorted(catalog.Internal)
 	if !stringSlicesEqual(gotInternalCommands, expectedInternalCommands) {
 		t.Fatalf("backend internal runtime command classification mismatch\nmissing: %v\nextra: %v", missing(expectedInternalCommands, gotInternalCommands), missing(gotInternalCommands, expectedInternalCommands))
 	}
@@ -274,44 +287,6 @@ func frontendGameCommandTypes(t *testing.T, path string) []string {
 		t.Fatalf("%s has unterminated GameCommandType", path)
 	}
 	return quotedStrings(content[start : start+end])
-}
-
-func phpStringListConst(t *testing.T, path string, constName string) []string {
-	t.Helper()
-	block := phpConstBlock(t, path, constName)
-	return quotedStrings(block)
-}
-
-func phpStringMapConst(t *testing.T, path string, constName string) map[string]string {
-	t.Helper()
-	values := quotedStrings(phpConstBlock(t, path, constName))
-	if len(values)%2 != 0 {
-		t.Fatalf("%s has odd string count for map const %s", path, constName)
-	}
-	out := map[string]string{}
-	for index := 0; index < len(values); index += 2 {
-		out[values[index]] = values[index+1]
-	}
-	return out
-}
-
-func phpConstBlock(t *testing.T, path string, constName string) string {
-	t.Helper()
-	contentBytes, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	content := string(contentBytes)
-	needle := "private const " + constName + " = ["
-	start := strings.Index(content, needle)
-	if start < 0 {
-		t.Fatalf("%s missing const %s", path, constName)
-	}
-	end := strings.Index(content[start:], "];")
-	if end < 0 {
-		t.Fatalf("%s has unterminated const %s", path, constName)
-	}
-	return content[start : start+end]
 }
 
 func frontendWebSocketCommandTypes(t *testing.T, path string) []string {

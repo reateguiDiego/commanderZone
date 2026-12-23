@@ -1,0 +1,8 @@
+@if (sources().length) {
+  <span class="source-label">{{ 'deckBuilder.deckEditor.tokenSourceLabel' | runtimeTranslate }}</span>
+  <ul class="source-list">
+    @for (source of sources(); track source.scryfallId) {
+      <li>{{ source.name }}</li>
+    }
+  </ul>
+}

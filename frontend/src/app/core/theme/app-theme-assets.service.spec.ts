@@ -24,6 +24,7 @@ describe('AppThemeAssetsService', () => {
     expect(assets.czLogoUrl()).toBe('/assets/icons/CZ/CZ_logo.webp');
     expect(assets.czZoneHeaderLogoUrl()).toBe('/assets/icons/CZ/CZ_logo_zone_header.webp');
     expect(assets.czCardsIconUrl()).toBe('/assets/icons/CZ/CZ_cards_icon.webp');
+    expect(assets.czFolderUrl()).toBe('/assets/images/folders/CZ_folder.png');
   });
 
   it('uses black CZ assets for Candy Summoners only', () => {
@@ -35,17 +36,20 @@ describe('AppThemeAssetsService', () => {
     expect(assets.czLogoUrl()).toBe('/assets/icons/CZ/CZ_logo_black.webp');
     expect(assets.czZoneHeaderLogoUrl()).toBe('/assets/icons/CZ/CZ_logo_zone_header_black.webp');
     expect(assets.czCardsIconUrl()).toBe('/assets/icons/CZ/CZ_cards_icon_black.webp');
+    expect(assets.czFolderUrl()).toBe('/assets/images/folders/CZ_folder_black.png');
 
     appTheme.selectTheme('sunrise');
 
     expect(assets.czLogoUrl()).toBe('/assets/icons/CZ/CZ_logo.webp');
     expect(assets.czZoneHeaderLogoUrl()).toBe('/assets/icons/CZ/CZ_logo_zone_header.webp');
     expect(assets.czCardsIconUrl()).toBe('/assets/icons/CZ/CZ_cards_icon.webp');
+    expect(assets.czFolderUrl()).toBe('/assets/images/folders/CZ_folder.png');
 
     appTheme.selectTheme('treasure-tavern');
 
     expect(assets.czLogoUrl()).toBe('/assets/icons/CZ/CZ_logo.webp');
     expect(assets.czZoneHeaderLogoUrl()).toBe('/assets/icons/CZ/CZ_logo_zone_header.webp');
     expect(assets.czCardsIconUrl()).toBe('/assets/icons/CZ/CZ_cards_icon.webp');
+    expect(assets.czFolderUrl()).toBe('/assets/images/folders/CZ_folder.png');
   });
 });

@@ -1,0 +1,9 @@
+{
+  "version": "20260526170000",
+  "description": "Add app/card language preferences to app_user.",
+  "transactional": true,
+  "statements": [
+    "ALTER TABLE app_user ADD card_language VARCHAR(8) DEFAULT 'en' NOT NULL",
+    "ALTER TABLE app_user ADD app_language VARCHAR(8) DEFAULT 'en' NOT NULL"
+  ]
+}

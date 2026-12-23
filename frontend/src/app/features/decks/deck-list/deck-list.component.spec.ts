@@ -2,28 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { importProvidersFrom } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
-import {
-  ArrowLeft,
-  Copy,
-  FileUp,
-  Folder,
-  FolderPlus,
-  Globe,
-  Heart,
-  Layers3,
-  LayoutGrid,
-  List,
-  LoaderCircle,
-  Lock,
-  LucideAngularModule,
-  Pencil,
-  Plus,
-  Search,
-  SlidersHorizontal,
-  Trash2,
-  TriangleAlert,
-  X,
-} from 'lucide-angular';
+import { ArrowLeft, Ban, BarChart3, Bell, Biohazard, BookmarkPlus, Bug, Building2, Camera, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Circle, CircleHelp, CircleQuestionMark, CircleUserRound, Copy, Crown, Dices, DoorOpen, EllipsisVertical, Eye, EyeOff, FileDown, FileUp, Flag, FlaskConical, Folder, FolderPlus, Ghost, Gift, Globe, Hammer, Heart, HeartHandshake, History, Image, Info, KeyRound, Layers3, LayoutGrid, Library, Link, Link2Off, List, LoaderCircle, Lock, LogIn, LogOut, LucideAngularModule, MapPin, Maximize2, Menu, MessageCircle, MessageSquare, Minus, MoonStar, MoreVertical, MoveDown, MoveUp, Palette, Pencil, Play, Plus, Radiation, RefreshCcw, Repeat, RotateCcw, RotateCw, Save, ScrollText, Search, SearchX, Send, Settings, ShieldAlert, ShieldCheck, Shuffle, Skull, SlidersHorizontal, Sparkles, Square, Sun, Swords, TabletSmartphone, Tickets, Trash, Trash2, TriangleAlert, Trophy, Unlink2, Upload, UserPlus, UserRoundX, Users, Vote, X, Zap } from 'lucide-angular';
 import { of, Subject, throwError } from 'rxjs';
 import { CardsApi } from '../../../core/api/cards.api';
 import { DeckFoldersApi } from '../../../core/api/deck-folders.api';
@@ -42,27 +21,7 @@ describe('DeckListComponent', () => {
       imports: [DeckListComponent],
       providers: [
         provideRouter([]),
-        importProvidersFrom(LucideAngularModule.pick({
-          ArrowLeft,
-          Copy,
-          FileUp,
-          Folder,
-          FolderPlus,
-          Heart,
-          Layers3,
-          LayoutGrid,
-          List,
-          LoaderCircle,
-          Pencil,
-          Plus,
-          Search,
-          SlidersHorizontal,
-          Trash2,
-          TriangleAlert,
-          X,
-          Globe,
-          Lock,
-        })),
+        importProvidersFrom(LucideAngularModule.pick({ ArrowLeft, Ban, BarChart3, Bell, Biohazard, BookmarkPlus, Bug, Building2, Camera, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Circle, CircleHelp, CircleQuestionMark, CircleUserRound, Copy, Crown, Dices, DoorOpen, EllipsisVertical, Eye, EyeOff, FileDown, FileUp, Flag, FlaskConical, Folder, FolderPlus, Ghost, Gift, Globe, Hammer, Heart, HeartHandshake, History, Image, Info, KeyRound, Layers3, LayoutGrid, Library, Link, Link2Off, List, LoaderCircle, Lock, LogIn, LogOut, MapPin, Maximize2, Menu, MessageCircle, MessageSquare, Minus, MoonStar, MoreVertical, MoveDown, MoveUp, Palette, Pencil, Play, Plus, Radiation, RefreshCcw, Repeat, RotateCcw, RotateCw, Save, ScrollText, Search, SearchX, Send, Settings, ShieldAlert, ShieldCheck, Shuffle, Skull, SlidersHorizontal, Sparkles, Square, Sun, Swords, TabletSmartphone, Tickets, Trash, Trash2, TriangleAlert, Trophy, Unlink2, Upload, UserPlus, UserRoundX, Users, Vote, X, Zap })),
         { provide: CardsApi, useValue: { search: vi.fn().mockReturnValue(of({ data: [] })) } },
         {
           provide: DecksApi,
@@ -196,7 +155,7 @@ describe('DeckListComponent', () => {
     expect(showProhibitedContentModal).toHaveBeenCalledTimes(4);
   });
 
-  it('sorts root folders and unfiled decks together by name', async () => {
+  it('sorts unfiled decks by name before root folders', async () => {
     const fixture = TestBed.createComponent(DeckListComponent);
     fixture.detectChanges();
     await fixture.whenStable();
@@ -215,7 +174,7 @@ describe('DeckListComponent', () => {
       fixture.nativeElement.querySelectorAll('.deck-card-topline strong') as NodeListOf<HTMLElement>,
     ).map((element) => element.textContent?.trim());
 
-    expect(names).toEqual(['Alpha Deck', 'Charlie Folder', 'Delta Deck']);
+    expect(names).toEqual(['Alpha Deck', 'Delta Deck', 'Charlie Folder']);
   });
 
   it('derives folder select options from loaded folders', async () => {
@@ -510,16 +469,12 @@ describe('DeckListComponent', () => {
     fixture.componentInstance.store.loading.set(false);
     fixture.detectChanges();
 
-    const editButton = fixture.nativeElement.querySelector('.deck-owner-card .deck-row-actions button') as HTMLButtonElement | null;
-    const pointerDownAllowed = editButton?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }));
-    const mouseDownAllowed = editButton?.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
-    editButton?.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
-    editButton?.focus();
-    editButton?.click();
+    const trigger = fixture.nativeElement.querySelector('app-deck-list-card .deck-card-actions-trigger') as HTMLButtonElement;
+    trigger.click();
+    fixture.detectChanges();
+    const editButton = fixture.nativeElement.querySelector('app-deck-list-card [role="menuitem"]') as HTMLButtonElement;
+    editButton.click();
 
-    expect(pointerDownAllowed).toBe(true);
-    expect(mouseDownAllowed).toBe(false);
-    expect(document.activeElement).not.toBe(editButton);
     expect(fixture.componentInstance.store.deckEditModalOpen()).toBe(true);
     expect(navigate).not.toHaveBeenCalled();
   });
@@ -535,16 +490,12 @@ describe('DeckListComponent', () => {
     fixture.componentInstance.store.loading.set(false);
     fixture.detectChanges();
 
-    const renameButton = fixture.nativeElement.querySelector('.folder-list-row .deck-row-actions button') as HTMLButtonElement | null;
-    const pointerDownAllowed = renameButton?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }));
-    const mouseDownAllowed = renameButton?.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
-    renameButton?.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
-    renameButton?.focus();
-    renameButton?.click();
+    const trigger = fixture.nativeElement.querySelector('.folder-list-row .deck-card-actions-trigger') as HTMLButtonElement;
+    trigger.click();
+    fixture.detectChanges();
+    const renameButton = fixture.nativeElement.querySelector('.folder-list-row [role="menuitem"]') as HTMLButtonElement;
+    renameButton.click();
 
-    expect(pointerDownAllowed).toBe(true);
-    expect(mouseDownAllowed).toBe(false);
-    expect(document.activeElement).not.toBe(renameButton);
     expect(fixture.componentInstance.store.folderRenameModalOpen()).toBe(true);
     expect(fixture.componentInstance.store.currentFolderId()).toBeNull();
   });
@@ -601,6 +552,24 @@ describe('DeckListComponent', () => {
       { color: 'G', percentage: 17 },
       { color: 'C', percentage: 0 },
     ]);
+  });
+
+  it('shows deck search inside the expandable filter options', async () => {
+    const fixture = TestBed.createComponent(DeckListComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const element = fixture.nativeElement as HTMLElement;
+    const toggle = element.querySelector<HTMLButtonElement>('.deck-filters-toggle')!;
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(element.querySelector('#deck-list-filter-options input[type="search"]')).not.toBeNull();
+    toggle.click();
+    fixture.detectChanges();
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    toggle.click();
+    fixture.detectChanges();
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
   });
 
   it('filters decks by deck name and not commander name', async () => {
@@ -778,9 +747,9 @@ describe('DeckListComponent', () => {
     expect(fixture.nativeElement.querySelector('.create-sleeve-tier-tabs')).not.toBeNull();
 
     const initialActionButtons = Array.from(
-      fixture.nativeElement.querySelectorAll('.create-sleeve-spoiler-actions button') as NodeListOf<HTMLButtonElement>,
+      fixture.nativeElement.querySelectorAll('.cosmetic-selection-modal .primary-button') as NodeListOf<HTMLButtonElement>,
     );
-    expect(initialActionButtons.map((button) => button.textContent?.trim())).toEqual(['Select']);
+    expect(initialActionButtons.map((button) => button.textContent?.trim())).toEqual(['Save']);
     expect(initialActionButtons[0].disabled).toBe(true);
 
     const sleeveTabs = Array.from(
@@ -798,12 +767,12 @@ describe('DeckListComponent', () => {
       fixture.nativeElement.querySelectorAll('.create-sleeve-option') as NodeListOf<HTMLButtonElement>,
     ).find((button) => button.querySelector('img')?.getAttribute('src') === nextSleeve?.path);
     const actionButtons = Array.from(
-      fixture.nativeElement.querySelectorAll('.create-sleeve-spoiler-actions button') as NodeListOf<HTMLButtonElement>,
+      fixture.nativeElement.querySelectorAll('.cosmetic-selection-modal .primary-button') as NodeListOf<HTMLButtonElement>,
     );
 
     expect(selectedButton?.classList.contains('is-selected')).toBe(true);
     expect(fixture.nativeElement.querySelector('.modal-back-button app-back-button, app-back-button.modal-back-button')).not.toBeNull();
-    expect(actionButtons.map((button) => button.textContent?.trim())).toEqual(['Select']);
+    expect(actionButtons.map((button) => button.textContent?.trim())).toEqual(['Save']);
     expect(actionButtons[0].disabled).toBe(false);
 
     actionButtons[0].click();
@@ -890,9 +859,9 @@ describe('DeckListComponent', () => {
     expect(fixture.nativeElement.querySelector('.create-playmat-tier-tabs')).not.toBeNull();
 
     const initialActionButtons = Array.from(
-      fixture.nativeElement.querySelectorAll('.create-playmat-spoiler-actions button') as NodeListOf<HTMLButtonElement>,
+      fixture.nativeElement.querySelectorAll('.cosmetic-selection-modal .primary-button') as NodeListOf<HTMLButtonElement>,
     );
-    expect(initialActionButtons.map((button) => button.textContent?.trim())).toEqual(['Select']);
+    expect(initialActionButtons.map((button) => button.textContent?.trim())).toEqual(['Save']);
     expect(initialActionButtons[0].disabled).toBe(true);
 
     Array.from(playmatButtons)
@@ -904,7 +873,7 @@ describe('DeckListComponent', () => {
       fixture.nativeElement.querySelectorAll('.create-playmat-option') as NodeListOf<HTMLButtonElement>,
     ).find((button) => button.querySelector('img')?.getAttribute('src') === nextPlaymat?.path);
     const actionButtons = Array.from(
-      fixture.nativeElement.querySelectorAll('.create-playmat-spoiler-actions button') as NodeListOf<HTMLButtonElement>,
+      fixture.nativeElement.querySelectorAll('.cosmetic-selection-modal .primary-button') as NodeListOf<HTMLButtonElement>,
     );
 
     expect(selectedButton?.classList.contains('is-selected')).toBe(true);

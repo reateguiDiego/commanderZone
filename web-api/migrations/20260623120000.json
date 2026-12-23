@@ -1,0 +1,11 @@
+{
+  "version": "20260623120000",
+  "description": "Persist card rarity and set name for advanced card search filters.",
+  "transactional": true,
+  "statements": [
+    "ALTER TABLE card ADD COLUMN IF NOT EXISTS rarity VARCHAR(24) DEFAULT NULL",
+    "ALTER TABLE card ADD COLUMN IF NOT EXISTS set_name VARCHAR(255) DEFAULT NULL",
+    "CREATE INDEX IF NOT EXISTS idx_card_rarity ON card (rarity)",
+    "CREATE INDEX IF NOT EXISTS idx_card_set_code ON card (set_code)"
+  ]
+}

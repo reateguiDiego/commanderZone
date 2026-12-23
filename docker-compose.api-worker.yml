@@ -1,9 +1,0 @@
-# Opt-in local worker experiment. The base compose file retains classic mode.
-services:
-  api:
-    environment:
-      FRANKENPHP_CONFIG: |
-        num_threads 1
-        max_threads 5
-        worker /app/public/index.php 4
-      FRANKENPHP_LOOP_MAX: 500

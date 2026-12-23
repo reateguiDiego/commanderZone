@@ -1,6 +1,6 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, HostListener, inject, input, signal, viewChild } from '@angular/core';
+import { afterRenderEffect, ChangeDetectionStrategy, Component, DestroyRef, ElementRef, HostListener, inject, input, signal, untracked, viewChild } from '@angular/core';
+import { LoadingStore } from '../../../core/loading/loading.store';
 import { DeviceProfileService } from '../../services/device-profile.service';
-import { tooltipTextColorForBackground } from './tooltip-contrast';
 
 interface TooltipPosition {
   readonly left: number;
@@ -11,6 +11,7 @@ type TooltipPlacement = 'top' | 'bottom';
 type TooltipAlign = 'start' | 'center' | 'end';
 
 const TOOLTIP_OPEN_DELAY_MS = 150;
+const TOOLTIP_INITIAL_PREVIEW_MS = 3000;
 
 interface TooltipBounds {
   readonly left: number;
@@ -25,30 +26,58 @@ interface TooltipBounds {
 })
 export class TooltipComponent {
   private readonly device = inject(DeviceProfileService);
+  private readonly loading = inject(LoadingStore);
   private readonly destroyRef = inject(DestroyRef);
   private readonly trigger = viewChild.required<ElementRef<HTMLElement>>('trigger');
   private readonly bubble = viewChild<ElementRef<HTMLElement>>('bubble');
   private openDelayTimer: number | null = null;
   private positionTimer: number | null = null;
+  private previewTimer: number | null = null;
+  private previewFinished = false;
 
   readonly text = input<string | null>(null);
   readonly stretch = input(false);
+  readonly initialPreview = input(false);
+  readonly hoverActive = input<boolean | null>(null);
   readonly placement = input<TooltipPlacement>('top');
   readonly align = input<TooltipAlign>('center');
   readonly open = signal(false);
   readonly visible = signal(false);
+  readonly previewActive = signal(false);
   readonly multiline = signal(false);
   readonly position = signal<TooltipPosition | null>(null);
   readonly effectivePlacement = signal<TooltipPlacement>('top');
   readonly effectiveAlign = signal<TooltipAlign>('center');
-  readonly textColor = signal('var(--cz-text)');
 
   constructor() {
+    afterRenderEffect(() => {
+      const active = this.hoverActive();
+      if (active === null) {
+        return;
+      }
+
+      const loading = this.loading.active() || this.loading.globalOverlayVisible();
+      const canHover = this.device.hasHover();
+      untracked(() => active && canHover && !loading ? this.show() : this.hide());
+    });
+    afterRenderEffect(() => {
+      const enabled = this.initialPreview();
+      const hasText = !!this.text();
+      const loading = enabled && (this.loading.active() || this.loading.globalOverlayVisible());
+      untracked(() => this.syncInitialPreview(enabled, hasText, loading));
+    });
     this.destroyRef.onDestroy(() => this.clearPendingTimers());
   }
 
   show(): void {
-    if (!this.text()) {
+    if (!this.text() || this.loading.active() || this.loading.globalOverlayVisible()) {
+      return;
+    }
+
+    this.previewFinished = true;
+    if (this.previewActive()) {
+      this.previewActive.set(false);
+      this.clearPreviewTimer();
       return;
     }
 
@@ -59,7 +88,6 @@ export class TooltipComponent {
     this.openDelayTimer = window.setTimeout(() => {
       this.openDelayTimer = null;
       if (this.open()) {
-        this.updateTextColor();
         this.multiline.set(this.shouldUseMultilineClamp());
         this.positionTimer = window.setTimeout(() => {
           this.positionTimer = null;
@@ -74,13 +102,14 @@ export class TooltipComponent {
 
   hide(): void {
     this.clearPendingTimers();
+    this.previewActive.set(false);
     this.open.set(false);
     this.visible.set(false);
     this.multiline.set(false);
   }
 
   handlePointerEnter(event: PointerEvent): void {
-    if (!this.device.hasHover() || event.pointerType !== 'mouse') {
+    if (this.hoverActive() !== null || !this.device.hasHover() || event.pointerType !== 'mouse') {
       return;
     }
 
@@ -88,7 +117,7 @@ export class TooltipComponent {
   }
 
   handlePointerLeave(event: PointerEvent): void {
-    if (event.pointerType !== 'mouse') {
+    if (this.hoverActive() !== null || event.pointerType !== 'mouse') {
       return;
     }
 
@@ -115,6 +144,52 @@ export class TooltipComponent {
     this.position.set({
       left: rect.left + rect.width / 2,
       top: placement === 'bottom' ? rect.bottom : rect.top,
+    });
+  }
+
+  private syncInitialPreview(enabled: boolean, hasText: boolean, loading: boolean): void {
+    if (!enabled) {
+      if (this.previewActive()) {
+        this.hide();
+      }
+      return;
+    }
+    if (!hasText || loading) {
+      if (this.open()) {
+        this.hide();
+      }
+      return;
+    }
+
+    if (this.previewFinished || this.previewActive() || this.open()) {
+      return;
+    }
+
+    const trigger = this.trigger().nativeElement;
+    const rect = trigger.getBoundingClientRect();
+    if (trigger.checkVisibility?.({ checkOpacity: true, checkVisibilityCSS: true }) === false
+      || !rect.width || !rect.height || rect.bottom <= 0 || rect.top >= this.viewportHeight()
+      || rect.right <= 0 || rect.left >= this.viewportWidth()) {
+      this.previewFinished = true;
+      return;
+    }
+
+    this.previewActive.set(true);
+    this.open.set(true);
+    this.positionTimer = window.setTimeout(() => {
+      this.positionTimer = null;
+      if (!this.open()) {
+        return;
+      }
+      this.multiline.set(this.shouldUseMultilineClamp());
+      this.updatePosition();
+      this.visible.set(true);
+      if (this.previewActive()) {
+        this.previewTimer = window.setTimeout(() => {
+          this.previewFinished = true;
+          this.hide();
+        }, TOOLTIP_INITIAL_PREVIEW_MS);
+      }
     });
   }
 
@@ -207,15 +282,6 @@ export class TooltipComponent {
     };
   }
 
-  private updateTextColor(): void {
-    const style = getComputedStyle(this.trigger().nativeElement);
-    const rootStyle = getComputedStyle(document.documentElement);
-    const secondaryRgb = this.cssVariableValue(style, rootStyle, '--cz-secondary-rgb');
-    const secondary = this.cssVariableValue(style, rootStyle, '--cz-secondary');
-
-    this.textColor.set(tooltipTextColorForBackground(secondaryRgb, secondary) ?? 'var(--cz-text)');
-  }
-
   private shouldUseMultilineClamp(): boolean {
     const bubbleElement = this.bubble()?.nativeElement;
     const contentElement = bubbleElement?.querySelector<HTMLElement>('.cz-tooltip__content');
@@ -226,11 +292,8 @@ export class TooltipComponent {
     return contentElement.scrollWidth > Math.ceil(contentElement.clientWidth) + 1;
   }
 
-  private cssVariableValue(style: CSSStyleDeclaration, fallbackStyle: CSSStyleDeclaration, propertyName: string): string {
-    return style.getPropertyValue(propertyName).trim() || fallbackStyle.getPropertyValue(propertyName).trim();
-  }
-
   private clearPendingTimers(): void {
+    this.clearPreviewTimer();
     if (this.openDelayTimer !== null) {
       window.clearTimeout(this.openDelayTimer);
       this.openDelayTimer = null;
@@ -239,6 +302,13 @@ export class TooltipComponent {
     if (this.positionTimer !== null) {
       window.clearTimeout(this.positionTimer);
       this.positionTimer = null;
+    }
+  }
+
+  private clearPreviewTimer(): void {
+    if (this.previewTimer !== null) {
+      window.clearTimeout(this.previewTimer);
+      this.previewTimer = null;
     }
   }
 

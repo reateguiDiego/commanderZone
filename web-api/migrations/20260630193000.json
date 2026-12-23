@@ -1,0 +1,10 @@
+{
+  "version": "20260630193000",
+  "description": "Add Postgres gameplay runtime ownership lease table.",
+  "transactional": true,
+  "statements": [
+    "CREATE TABLE IF NOT EXISTS game_runtime_lease (\r\n    game_id VARCHAR(36) NOT NULL,\r\n    owner_instance_id VARCHAR(120) NOT NULL,\r\n    fencing_token BIGINT NOT NULL,\r\n    expires_at TIMESTAMP(6) WITHOUT TIME ZONE NOT NULL,\r\n    updated_at TIMESTAMP(6) WITHOUT TIME ZONE NOT NULL,\r\n    PRIMARY KEY(game_id)\r\n)",
+    "CREATE INDEX IF NOT EXISTS idx_game_runtime_lease_owner ON game_runtime_lease (owner_instance_id)",
+    "CREATE INDEX IF NOT EXISTS idx_game_runtime_lease_expires_at ON game_runtime_lease (expires_at)"
+  ]
+}

@@ -1,0 +1,29 @@
+@media (max-width: 720px) {
+  .page-header-context[data-page-context="cards"] {
+    .page-header-description {
+      display: none;
+    }
+
+    .page-header-title.has-title-actions {
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      padding-right: 0;
+    }
+
+    .page-header-title-actions {
+      position: static;
+      grid-column: 2;
+      grid-row: 1;
+      justify-self: end;
+    }
+
+    .page-header-title-line {
+      grid-column: 1;
+      grid-row: 1;
+    }
+
+    .page-header-title app-hero-rule {
+      grid-column: 1 / -1;
+    }
+  }
+}

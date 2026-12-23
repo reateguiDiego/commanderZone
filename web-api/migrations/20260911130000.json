@@ -1,0 +1,9 @@
+{
+  "version": "20260911130000",
+  "description": "Cursor indexes for owned decks, with and without a folder filter.",
+  "transactional": true,
+  "statements": [
+    "CREATE INDEX idx_deck_owner_folder_updated_id ON deck (owner_id, folder_id, updated_at, id)",
+    "CREATE INDEX idx_deck_owner_updated_id ON deck (owner_id, updated_at, id)"
+  ]
+}

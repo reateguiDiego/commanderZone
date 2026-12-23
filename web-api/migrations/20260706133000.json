@@ -1,0 +1,28 @@
+{
+  "version": "20260706133000",
+  "description": "Create internal CommanderZone card analysis tables.",
+  "transactional": true,
+  "statements": [
+    "CREATE TABLE IF NOT EXISTS card_role (\r\n    id VARCHAR(36) NOT NULL,\r\n    oracle_id VARCHAR(36) NOT NULL,\r\n    role TEXT NOT NULL,\r\n    subrole TEXT DEFAULT NULL,\r\n    confidence NUMERIC(3,2) NOT NULL DEFAULT 1.0,\r\n    source TEXT NOT NULL,\r\n    active BOOLEAN NOT NULL DEFAULT true,\r\n    created_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL,\r\n    updated_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL,\r\n    PRIMARY KEY (id)\r\n)",
+    "CREATE INDEX IF NOT EXISTS idx_card_role_oracle_id ON card_role (oracle_id)",
+    "CREATE INDEX IF NOT EXISTS idx_card_role_role ON card_role (role)",
+    "CREATE UNIQUE INDEX IF NOT EXISTS uniq_card_role_active_oracle_role_subrole ON card_role (oracle_id, role, COALESCE(subrole, '')) WHERE active = true",
+    "CREATE TABLE IF NOT EXISTS card_role_quality (\r\n    id VARCHAR(36) NOT NULL,\r\n    oracle_id VARCHAR(36) NOT NULL,\r\n    role TEXT NOT NULL,\r\n    quality TEXT NOT NULL,\r\n    speed TEXT NOT NULL,\r\n    repeatability TEXT NOT NULL,\r\n    mana_efficiency TEXT NOT NULL,\r\n    conditionality TEXT NOT NULL,\r\n    score SMALLINT NOT NULL,\r\n    source TEXT NOT NULL,\r\n    notes TEXT DEFAULT NULL,\r\n    updated_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL,\r\n    PRIMARY KEY (id)\r\n)",
+    "CREATE INDEX IF NOT EXISTS idx_card_role_quality_oracle_id ON card_role_quality (oracle_id)",
+    "CREATE INDEX IF NOT EXISTS idx_card_role_quality_role ON card_role_quality (role)",
+    "CREATE UNIQUE INDEX IF NOT EXISTS uniq_card_role_quality_oracle_role ON card_role_quality (oracle_id, role)",
+    "CREATE TABLE IF NOT EXISTS card_condition (\r\n    id VARCHAR(36) NOT NULL,\r\n    oracle_id VARCHAR(36) NOT NULL,\r\n    condition_key TEXT NOT NULL,\r\n    required_role TEXT DEFAULT NULL,\r\n    required_count SMALLINT DEFAULT NULL,\r\n    risk_if_unmet TEXT NOT NULL,\r\n    description TEXT NOT NULL,\r\n    source TEXT NOT NULL DEFAULT 'rule',\r\n    updated_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL,\r\n    PRIMARY KEY (id)\r\n)",
+    "CREATE INDEX IF NOT EXISTS idx_card_condition_oracle_id ON card_condition (oracle_id)",
+    "CREATE INDEX IF NOT EXISTS idx_card_condition_condition_key ON card_condition (condition_key)",
+    "CREATE INDEX IF NOT EXISTS idx_card_condition_source ON card_condition (source)",
+    "CREATE UNIQUE INDEX IF NOT EXISTS uniq_card_condition_oracle_condition_source ON card_condition (oracle_id, condition_key, source)",
+    "CREATE TABLE IF NOT EXISTS card_archetype_signal (\r\n    id VARCHAR(36) NOT NULL,\r\n    oracle_id VARCHAR(36) NOT NULL,\r\n    archetype TEXT NOT NULL,\r\n    weight SMALLINT NOT NULL,\r\n    source TEXT NOT NULL,\r\n    evidence TEXT DEFAULT NULL,\r\n    updated_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL,\r\n    PRIMARY KEY (id)\r\n)",
+    "CREATE INDEX IF NOT EXISTS idx_card_archetype_signal_oracle_id ON card_archetype_signal (oracle_id)",
+    "CREATE INDEX IF NOT EXISTS idx_card_archetype_signal_archetype ON card_archetype_signal (archetype)",
+    "CREATE UNIQUE INDEX IF NOT EXISTS uniq_card_archetype_signal_oracle_archetype ON card_archetype_signal (oracle_id, archetype)",
+    "CREATE TABLE IF NOT EXISTS card_power_flag (\r\n    id VARCHAR(36) NOT NULL,\r\n    oracle_id VARCHAR(36) NOT NULL,\r\n    flag TEXT NOT NULL,\r\n    source TEXT NOT NULL,\r\n    weight SMALLINT NOT NULL,\r\n    updated_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL,\r\n    PRIMARY KEY (id)\r\n)",
+    "CREATE INDEX IF NOT EXISTS idx_card_power_flag_oracle_id ON card_power_flag (oracle_id)",
+    "CREATE INDEX IF NOT EXISTS idx_card_power_flag_flag ON card_power_flag (flag)",
+    "CREATE UNIQUE INDEX IF NOT EXISTS uniq_card_power_flag_oracle_flag ON card_power_flag (oracle_id, flag)"
+  ]
+}

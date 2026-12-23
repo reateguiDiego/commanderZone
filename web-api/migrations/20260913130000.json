@@ -1,0 +1,9 @@
+{
+  "version": "20260913130000",
+  "description": "Cover community random preview IDs with partial indexes before loading card payloads.",
+  "transactional": false,
+  "statements": [
+    "CREATE INDEX CONCURRENTLY idx_card_community_legal_id ON card (id) WHERE commander_legal = true",
+    "CREATE INDEX CONCURRENTLY idx_card_community_commander_id ON card (id)\r\nWHERE commander_legal = true\r\n  AND ((LOWER(COALESCE(type_line, '')) LIKE '%legendary%'\r\n        AND LOWER(COALESCE(type_line, '')) LIKE '%creature%')\r\n       OR LOWER(COALESCE(oracle_text, '')) LIKE '%can be your commander%')"
+  ]
+}

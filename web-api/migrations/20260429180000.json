@@ -1,0 +1,9 @@
+{
+  "version": "20260429180000",
+  "description": "Add idempotency key support to game events.",
+  "transactional": true,
+  "statements": [
+    "ALTER TABLE game_event ADD COLUMN IF NOT EXISTS client_action_id VARCHAR(120) DEFAULT NULL",
+    "CREATE UNIQUE INDEX IF NOT EXISTS uniq_game_event_client_action ON game_event (game_id, client_action_id)"
+  ]
+}

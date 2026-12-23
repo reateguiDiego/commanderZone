@@ -1,0 +1,8 @@
+{
+  "version": "20260709100000",
+  "description": "Add manual review marker to board wipe read profiles.",
+  "transactional": true,
+  "statements": [
+    "ALTER TABLE card_board_wipe_profile ADD COLUMN IF NOT EXISTS needs_manual_review BOOLEAN NOT NULL DEFAULT false"
+  ]
+}

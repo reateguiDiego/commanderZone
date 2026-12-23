@@ -1,5 +1,5 @@
-<div class="stat-dialog-backdrop" role="presentation">
-  <section class="stat-dialog-panel" role="dialog" aria-modal="true" [attr.aria-label]="'game.powerToughnessDialog.setPowerAndToughness' | runtimeTranslate">
+<div class="stat-dialog-backdrop" role="presentation" animate.enter="cz-modal-motion-enter">
+  <section class="stat-dialog-panel cz-modal-motion-panel" role="dialog" aria-modal="true" [attr.aria-label]="'game.powerToughnessDialog.setPowerAndToughness' | runtimeTranslate">
     <header class="stat-dialog-header">
       <span>{{ 'shared.text.powerAndToughness' | runtimeTranslate }}</span>
       <strong>{{ cardName() }}</strong>

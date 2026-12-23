@@ -1,5 +1,5 @@
 import { DOCUMENT, isPlatformBrowser } from '@angular/common';
-import { ChangeDetectionStrategy, Component, Injector, PLATFORM_ID, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Injector, PLATFORM_ID, computed, effect, inject, signal } from '@angular/core';
 import { NavigationCancel, NavigationEnd, NavigationError, NavigationStart, Router, RouterOutlet } from '@angular/router';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { map, of, switchMap, timer } from 'rxjs';
@@ -60,8 +60,9 @@ export class App {
   readonly showNoindexDisclaimer = computed(() => this.isNoindexFooterDisclaimerPath(this.currentPath()));
   private readonly globalLoadingRequested = computed(
     () => this.navigationLoading()
+      || this.loading.blocking()
       || (
-        this.loading.active()
+        this.loading.requestsActive()
         && !this.isSeoLandingPath(this.currentPath())
         && !this.globalLoadingFeaturePolicy.skipsFeatureForUrl(this.currentPath())
       ),
@@ -77,7 +78,7 @@ export class App {
       )
     : this.globalLoadingRequested;
   readonly showGlobalLoading = computed(
-    () => this.initialNavigationFallback() || this.delayedGlobalLoading(),
+    () => this.initialNavigationFallback() || this.loading.blocking() || this.delayedGlobalLoading(),
   );
   readonly showFooterDisclaimer = computed(
     () => this.showDisclaimer() && !this.globalLoadingRequested() && !this.initialNavigationFallback(),
@@ -87,6 +88,7 @@ export class App {
   );
 
   constructor() {
+    effect(() => this.loading.setGlobalOverlayVisible(this.showGlobalLoading()));
     this.theme.initialize();
 
     if (isPlatformBrowser(this.platformId)) {

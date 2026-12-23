@@ -58,6 +58,7 @@ export interface OwnedDeckListOptions {
   cursor?: string;
   q?: string;
   color?: string;
+  bracket?: 'all' | '1' | '2' | '3' | '4' | '5';
   sort?: 'updated-desc' | 'name-asc' | 'name-desc';
 }
 
@@ -67,6 +68,14 @@ export interface OwnedDeckSummary {
   private: number;
   folders: { folderId: string | null; count: number }[];
   manaColorStats: { color: 'W' | 'U' | 'B' | 'R' | 'G' | 'C'; percentage: number }[];
+}
+
+export interface DuplicateDeckPayload {
+  name: string;
+  folderId: string | null;
+  visibility: DeckVisibility;
+  backgroundName: string;
+  sleevesName: string;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -112,6 +121,11 @@ export class DecksApi {
   ): Observable<DeckResponse> {
     this.analysisRequests.clear();
     return this.http.post<DeckResponse>(`${API_BASE_URL}/decks`, { name, folderId, visibility, format, ...visuals });
+  }
+
+  duplicate(id: string, payload: DuplicateDeckPayload): Observable<DeckResponse> {
+    this.analysisRequests.clear();
+    return this.http.post<DeckResponse>(`${API_BASE_URL}/decks/${id}/duplicate`, payload);
   }
 
   quickBuild(payload: { name: string; folderId?: string | null; visibility?: DeckVisibility; format?: DeckFormat['id']; cards?: DeckCardMutationPayload[] }): Observable<DeckImportResponse> {

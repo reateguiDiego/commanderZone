@@ -1,0 +1,9 @@
+{
+  "version": "20261103120000",
+  "description": "Include legendary Vehicles and eligible Spacecraft in the community commander index.",
+  "transactional": false,
+  "statements": [
+    "CREATE INDEX CONCURRENTLY idx_card_community_commander_artifact_id ON card (id)\nWHERE commander_legal = true\n  AND ((LOWER(COALESCE(type_line, '')) LIKE '%legendary%'\n        AND LOWER(COALESCE(type_line, '')) LIKE '%creature%')\n       OR LOWER(COALESCE(oracle_text, '')) LIKE '%can be your commander%'\n       OR (LOWER(COALESCE(card_faces->0->>'type_line', card_faces->0->>'typeLine', SPLIT_PART(type_line, '//', 1), '')) ~ '\\mlegendary\\M'\n           AND (LOWER(COALESCE(card_faces->0->>'type_line', card_faces->0->>'typeLine', SPLIT_PART(type_line, '//', 1), '')) ~ '\\mvehicle\\M'\n                OR (LOWER(COALESCE(card_faces->0->>'type_line', card_faces->0->>'typeLine', SPLIT_PART(type_line, '//', 1), '')) ~ '\\mspacecraft\\M'\n                    AND NULLIF(BTRIM(COALESCE(card_faces->0->>'power', power)), '') IS NOT NULL\n                    AND NULLIF(BTRIM(COALESCE(card_faces->0->>'toughness', toughness)), '') IS NOT NULL))))",
+    "DROP INDEX CONCURRENTLY idx_card_community_commander_id"
+  ]
+}

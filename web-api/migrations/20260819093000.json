@@ -1,0 +1,9 @@
+{
+  "version": "20260819093000",
+  "description": "Add deterministic keyset index for paged chat history.",
+  "transactional": true,
+  "statements": [
+    "DROP INDEX idx_game_chat_game_created_at",
+    "CREATE INDEX idx_game_chat_game_created_at_message_id ON game_chat_message (game_id, created_at, message_id)"
+  ]
+}

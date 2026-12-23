@@ -1,0 +1,9 @@
+<app-deck-cosmetics-preview
+  [playmatPath]="selectedPlaymatPath()"
+  [sleevePath]="selectedSleevePath()"
+  [playmatPremium]="selectedPlaymatIsPremium()"
+  [sleevePremium]="selectedSleeveIsPremium()"
+  [interactive]="interactive()"
+  [disabled]="saving()"
+  (selectionRequested)="selectionRequested.emit($event)"
+/>

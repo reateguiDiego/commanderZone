@@ -102,6 +102,7 @@ type WebSocketServer struct {
 
 	metricsMu sync.Mutex
 	metrics   GatewayMetrics
+	debug     debugRegistry
 }
 
 type GatewayMetrics struct {
@@ -194,13 +195,19 @@ func NewWebSocketServer(validator TicketValidator, runtime *runtimesvc.Service, 
 	for _, opt := range opts {
 		opt(server)
 	}
+	runtime.SetDisconnectVotePresence(server.disconnectVotePresence)
 	return server
 }
 
 func (s *WebSocketServer) Metrics() GatewayMetrics {
 	s.metricsMu.Lock()
 	defer s.metricsMu.Unlock()
-	return s.metrics
+	snapshot := s.metrics
+	snapshot.GameplayWSRoute = map[string]int64{}
+	for k, v := range s.metrics.GameplayWSRoute {
+		snapshot.GameplayWSRoute[k] = v
+	}
+	return snapshot
 }
 
 func (s *WebSocketServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -218,6 +225,13 @@ func (s *WebSocketServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "ticket missing gameId", http.StatusUnauthorized)
 		return
 	}
+	if access, ok := s.activity.(debugAccessStore); ok {
+		allowed, e := access.CanViewDebug(r.Context(), claims.GameID, claims.UserID)
+		if e != nil || !allowed {
+			http.Error(w, "game access denied", 403)
+			return
+		}
+	}
 	s.incMetric(func(metrics *GatewayMetrics) {
 		if metrics.GameplayWSRoute == nil {
 			metrics.GameplayWSRoute = map[string]int64{}
@@ -228,7 +242,7 @@ func (s *WebSocketServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// a scheduled hibernation mutually exclusive without retaining an actor for
 	// the full all-offline grace period.
 	loadCtx, cancelLoad := context.WithTimeout(r.Context(), s.commandTimeout)
-	gameActor, firstConnection, releaseConnection, err := s.runtime.AcquireConnection(loadCtx, claims.GameID)
+	gameActor, _, releaseConnection, err := s.runtime.AcquireConnection(loadCtx, claims.GameID)
 	cancelLoad()
 	if err != nil {
 		slog.Warn("runtime websocket actor recovery failed", "gameId", claims.GameID, "error", err)
@@ -244,24 +258,23 @@ func (s *WebSocketServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	gameActor.SetInternalResultPublisher(s.PublishRuntimeResult)
+	// Every connection must confirm cancellation before admission. A reserved
+	// handshake may still be waiting for the backend or may fail.
 	actorReady := time.Now()
-	if firstConnection {
-		// Persist cancellation before the socket is admitted. Besides ordinary
-		// reconnects this covers a runtime restart, where gateway-local presence
-		// maps no longer know that the game was previously all-offline.
-		if err := s.runtime.DeliverPresenceLifecycle(r.Context(), claims.GameID, lifecycle.AllDisconnectedCanceled, time.Now().UTC()); err != nil {
-			slog.Warn("runtime websocket lifecycle recovery failed", "gameId", claims.GameID, "error", err)
-			releaseConnection()
-			hibernateCtx, hibernateCancel := context.WithTimeout(context.Background(), s.commandTimeout)
-			if _, hibernateErr := s.runtime.HibernateActor(hibernateCtx, claims.GameID); hibernateErr != nil {
-				slog.Warn("runtime actor cleanup failed after lifecycle recovery failure", "gameId", claims.GameID, "error", hibernateErr)
-			}
-			hibernateCancel()
-			http.Error(w, "gameplay lifecycle recovery failed", http.StatusServiceUnavailable)
-			return
+	presenceCtx, cancelPresence := context.WithTimeout(r.Context(), s.commandTimeout)
+	err = s.runtime.DeliverPresenceLifecycle(presenceCtx, claims.GameID, lifecycle.AllDisconnectedCanceled, time.Now().UTC())
+	cancelPresence()
+	if err != nil {
+		slog.Warn("runtime websocket lifecycle recovery failed", "gameId", claims.GameID, "error", err)
+		releaseConnection()
+		hibernateCtx, hibernateCancel := context.WithTimeout(context.Background(), s.commandTimeout)
+		if _, hibernateErr := s.runtime.HibernateActor(hibernateCtx, claims.GameID); hibernateErr != nil {
+			slog.Warn("runtime actor cleanup failed after lifecycle recovery failure", "gameId", claims.GameID, "error", hibernateErr)
 		}
+		hibernateCancel()
+		http.Error(w, "gameplay lifecycle recovery failed", http.StatusServiceUnavailable)
+		return
 	}
-
 	// Expose durations without game identifiers or ticket contents. This lets
 	// load tests distinguish actor ownership/recovery from the lifecycle handoff.
 	responseHeaders := http.Header{}
@@ -281,9 +294,9 @@ func (s *WebSocketServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		done:    make(chan struct{}),
 	}
 	registered := s.register(client)
-	defer releaseConnection()
 	defer func() {
 		left := s.unregister(client)
+		releaseConnection()
 		if left.PlayerID == "" {
 			return
 		}
@@ -419,6 +432,9 @@ func (s *WebSocketServer) register(client *wsClient) presenceRegistration {
 		presenceRestored = true
 	}
 	s.rooms[client.claims.GameID][client] = struct{}{}
+	if playerBecameOnline {
+		s.debug.presence(client.claims.GameID, playerID, true)
+	}
 	return presenceRegistration{
 		ConnectedPlayerIDs:    s.connectedPlayerIDsForGameLocked(client.claims.GameID),
 		PresenceRestored:      presenceRestored,
@@ -452,6 +468,7 @@ func (s *WebSocketServer) unregister(client *wsClient) presenceUnregistration {
 	}
 	userConnections := s.countConnectionsForPlayerInGameLocked(client.claims.GameID, playerID)
 	if userConnections == 0 {
+		s.debug.presence(client.claims.GameID, playerID, false)
 		if s.offlineSince[client.claims.GameID] == nil {
 			s.offlineSince[client.claims.GameID] = map[string]time.Time{}
 		}
@@ -647,6 +664,10 @@ func (s *WebSocketServer) playerIsOfflineInRuntime(gameID string, playerID strin
 	return known && !isOnline
 }
 
+func (s *WebSocketServer) ConnectedPlayerIDsForGame(gameID string) []string {
+	return s.connectedPlayerIDsForGame(gameID)
+}
+
 func (s *WebSocketServer) connectedPlayerIDsForGame(gameID string) []string {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
@@ -698,11 +719,12 @@ func (s *WebSocketServer) replayOrRequestResyncLocked(ctx context.Context, clien
 	}
 
 	if patches, err := s.history(gameID).Since(lastAppliedVersion); err == nil {
-		s.sendReplayPatchesLocked(client, patches)
+		s.debug.replayResult(gameID, "hits")
 		s.incMetric(func(metrics *GatewayMetrics) {
 			metrics.ReconnectsWithoutGap++
 			metrics.PatchReplayMemoryCount++
 		})
+		s.sendReplayPatchesLocked(client, patches)
 		slog.Debug("runtime websocket reconnect replayed patches", "gameId", gameID, "source", "memory", "lastAppliedVersion", lastAppliedVersion, "patches", len(patches))
 		return
 	}
@@ -713,21 +735,23 @@ func (s *WebSocketServer) replayOrRequestResyncLocked(ctx context.Context, clien
 	}
 	if err != nil {
 		reason := replayResyncReason(err)
-		s.sendJSONLocked(client, resyncRequiredMessage(gameID, currentVersion, reason))
+		s.debug.replayResult(gameID, "misses")
 		s.incMetric(func(metrics *GatewayMetrics) {
 			metrics.ReconnectsRequiringSync++
 			metrics.PatchReplayResyncCount++
 		})
+		s.sendJSONLocked(client, resyncRequiredMessage(gameID, currentVersion, reason))
 		slog.Warn("runtime websocket reconnect requires resync", "gameId", gameID, "lastAppliedVersion", lastAppliedVersion, "currentVersion", currentVersion, "reason", reason, "error", err)
 		return
 	}
 	if len(patches) == 0 {
 		if currentVersion > 0 && lastAppliedVersion < currentVersion {
-			s.sendJSONLocked(client, resyncRequiredMessage(gameID, currentVersion, "version_gap"))
+			s.debug.replayResult(gameID, "gaps")
 			s.incMetric(func(metrics *GatewayMetrics) {
 				metrics.ReconnectsRequiringSync++
 				metrics.PatchReplayResyncCount++
 			})
+			s.sendJSONLocked(client, resyncRequiredMessage(gameID, currentVersion, "version_gap"))
 			slog.Warn("runtime websocket reconnect requires resync", "gameId", gameID, "lastAppliedVersion", lastAppliedVersion, "currentVersion", currentVersion, "reason", "version_gap")
 			return
 		}
@@ -735,11 +759,12 @@ func (s *WebSocketServer) replayOrRequestResyncLocked(ctx context.Context, clien
 		slog.Debug("runtime websocket reconnect found no missing patches", "gameId", gameID, "lastAppliedVersion", lastAppliedVersion)
 		return
 	}
-	s.sendReplayPatchesLocked(client, patches)
+	s.debug.replayResult(gameID, "hits")
 	s.incMetric(func(metrics *GatewayMetrics) {
 		metrics.ReconnectsWithoutGap++
 		metrics.PatchReplayDurableCount++
 	})
+	s.sendReplayPatchesLocked(client, patches)
 	slog.Debug("runtime websocket reconnect replayed patches", "gameId", gameID, "source", "durable", "lastAppliedVersion", lastAppliedVersion, "currentVersion", currentVersion, "patches", len(patches))
 }
 
@@ -811,6 +836,11 @@ func (s *WebSocketServer) handleCommand(ctx context.Context, client *wsClient, c
 		return
 	}
 	if command.Type == "chat.message" || command.Type == "chat.reaction.toggled" {
+		if !client.limiter.Allow(command.Type) {
+			s.incMetric(func(metrics *GatewayMetrics) { metrics.RateLimitedCommands++ })
+			s.sendJSON(client, commandRejectedMessage(command, "RATE_LIMITED", ErrRateLimited.Error(), true))
+			return
+		}
 		s.handleActivityCommand(ctx, client, command)
 		return
 	}
@@ -1027,6 +1057,8 @@ func (s *WebSocketServer) sendJSONLocked(client *wsClient, message ServerMessage
 	case <-client.done:
 		return
 	case client.send <- payload:
+		s.debug.traffic(client.claims.GameID, message.Kind, len(payload), false)
+		s.debug.outbound(client.claims.GameID, message)
 	case <-client.done:
 		return
 	default:
@@ -1073,8 +1105,16 @@ func (c *wsClient) playerID() string {
 func (c *wsClient) readLoop() {
 	for {
 		var message ClientMessage
-		if err := c.conn.ReadJSON(&message); err != nil {
-			return
+		if c.server.debug.active.Load() == 0 {
+			if err := c.conn.ReadJSON(&message); err != nil {
+				return
+			}
+		} else {
+			_, raw, err := c.conn.ReadMessage()
+			if err != nil || json.Unmarshal(raw, &message) != nil {
+				return
+			}
+			c.server.debug.traffic(c.claims.GameID, message.Kind, len(raw), true)
 		}
 		if message.isPing() {
 			c.server.sendJSON(c, ServerMessage{
@@ -1094,7 +1134,9 @@ func (c *wsClient) readLoop() {
 			c.server.sendJSON(c, errorMessage(c.claims.GameID, message.MessageID, "", "UNSUPPORTED_MESSAGE", "unsupported websocket message", false))
 			continue
 		}
+		started := time.Now()
 		c.server.handleCommand(context.Background(), c, command)
+		c.server.debug.action(c.claims.GameID, command.Type, c.playerID(), time.Since(started))
 	}
 }
 

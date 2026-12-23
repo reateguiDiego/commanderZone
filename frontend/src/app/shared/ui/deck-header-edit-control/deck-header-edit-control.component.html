@@ -1,0 +1,4 @@
+<button class="deck-header-edit-control" type="button" [attr.aria-label]="ariaLabel()" [disabled]="disabled()" (click)="activate.emit()">
+  <span class="deck-header-edit-control__content"><ng-content /></span>
+  <lucide-icon class="deck-header-edit-control__icon" name="pencil" size="14" aria-hidden="true" />
+</button>

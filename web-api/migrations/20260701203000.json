@@ -1,0 +1,11 @@
+{
+  "version": "20260701203000",
+  "description": "Add external auth identities for social login.",
+  "transactional": true,
+  "statements": [
+    "CREATE TABLE auth_identity (\r\n    id VARCHAR(36) NOT NULL,\r\n    user_id VARCHAR(36) NOT NULL,\r\n    provider VARCHAR(32) NOT NULL,\r\n    provider_user_id VARCHAR(255) NOT NULL,\r\n    provider_email VARCHAR(180) NOT NULL,\r\n    provider_email_verified BOOLEAN NOT NULL,\r\n    created_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL,\r\n    updated_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL,\r\n    last_used_at TIMESTAMP(0) WITHOUT TIME ZONE DEFAULT NULL,\r\n    PRIMARY KEY(id)\r\n)",
+    "CREATE UNIQUE INDEX uniq_auth_identity_provider_user ON auth_identity (provider, provider_user_id)",
+    "CREATE INDEX idx_auth_identity_user ON auth_identity (user_id)",
+    "ALTER TABLE auth_identity ADD CONSTRAINT FK_AUTH_IDENTITY_USER FOREIGN KEY (user_id) REFERENCES app_user (id) ON DELETE CASCADE NOT DEFERRABLE INITIALLY IMMEDIATE"
+  ]
+}

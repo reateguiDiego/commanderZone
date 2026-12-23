@@ -1,0 +1,13 @@
+{
+  "version": "20260706143000",
+  "description": "Create configurable deck analysis rules.",
+  "transactional": true,
+  "statements": [
+    "CREATE TABLE IF NOT EXISTS analysis_rule (\r\n    id VARCHAR(36) NOT NULL,\r\n    format TEXT NOT NULL,\r\n    archetype TEXT DEFAULT NULL,\r\n    power_band TEXT DEFAULT NULL,\r\n    metric TEXT NOT NULL,\r\n    min_recommended NUMERIC DEFAULT NULL,\r\n    max_recommended NUMERIC DEFAULT NULL,\r\n    severity TEXT NOT NULL,\r\n    message_key TEXT NOT NULL,\r\n    active BOOLEAN NOT NULL DEFAULT true,\r\n    updated_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL,\r\n    PRIMARY KEY (id)\r\n)",
+    "CREATE INDEX IF NOT EXISTS idx_analysis_rule_format ON analysis_rule (format)",
+    "CREATE INDEX IF NOT EXISTS idx_analysis_rule_archetype ON analysis_rule (archetype)",
+    "CREATE INDEX IF NOT EXISTS idx_analysis_rule_metric ON analysis_rule (metric)",
+    "CREATE INDEX IF NOT EXISTS idx_analysis_rule_active ON analysis_rule (active)",
+    "CREATE UNIQUE INDEX IF NOT EXISTS uniq_analysis_rule_identity ON analysis_rule (format, COALESCE(archetype, ''), COALESCE(power_band, ''), metric, message_key)"
+  ]
+}

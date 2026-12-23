@@ -1,0 +1,14 @@
+{
+  "version": "20260706140000",
+  "description": "Create denormalized card analysis profiles for deck analysis reads.",
+  "transactional": true,
+  "statements": [
+    "CREATE TABLE IF NOT EXISTS card_analysis_profile (\r\n    oracle_id VARCHAR(36) NOT NULL,\r\n    name TEXT NOT NULL,\r\n    normalized_name TEXT NOT NULL,\r\n    mana_cost TEXT DEFAULT NULL,\r\n    mana_value NUMERIC(4,1) DEFAULT NULL,\r\n    type_line TEXT DEFAULT NULL,\r\n    colors JSONB NOT NULL DEFAULT '[]',\r\n    color_identity JSONB NOT NULL DEFAULT '[]',\r\n    produced_mana JSONB NOT NULL DEFAULT '[]',\r\n    keywords JSONB NOT NULL DEFAULT '[]',\r\n    commander_legal BOOLEAN NOT NULL DEFAULT false,\r\n    commander_banned BOOLEAN NOT NULL DEFAULT false,\r\n    can_be_commander BOOLEAN NOT NULL DEFAULT false,\r\n    is_land BOOLEAN NOT NULL DEFAULT false,\r\n    is_creature BOOLEAN NOT NULL DEFAULT false,\r\n    is_artifact BOOLEAN NOT NULL DEFAULT false,\r\n    is_enchantment BOOLEAN NOT NULL DEFAULT false,\r\n    is_instant BOOLEAN NOT NULL DEFAULT false,\r\n    is_sorcery BOOLEAN NOT NULL DEFAULT false,\r\n    is_planeswalker BOOLEAN NOT NULL DEFAULT false,\r\n    is_battle BOOLEAN NOT NULL DEFAULT false,\r\n    is_legendary BOOLEAN NOT NULL DEFAULT false,\r\n    edhrec_rank INT DEFAULT NULL,\r\n    is_game_changer BOOLEAN NOT NULL DEFAULT false,\r\n    roles JSONB NOT NULL DEFAULT '[]',\r\n    subroles JSONB NOT NULL DEFAULT '[]',\r\n    role_scores JSONB NOT NULL DEFAULT '{}',\r\n    condition_keys JSONB NOT NULL DEFAULT '[]',\r\n    archetype_weights JSONB NOT NULL DEFAULT '{}',\r\n    power_flags JSONB NOT NULL DEFAULT '[]',\r\n    is_fast_mana BOOLEAN NOT NULL DEFAULT false,\r\n    is_free_interaction BOOLEAN NOT NULL DEFAULT false,\r\n    is_efficient_tutor BOOLEAN NOT NULL DEFAULT false,\r\n    is_cedh_staple BOOLEAN NOT NULL DEFAULT false,\r\n    analysis_hash TEXT NOT NULL,\r\n    updated_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL,\r\n    PRIMARY KEY (oracle_id)\r\n)",
+    "CREATE INDEX IF NOT EXISTS idx_card_analysis_profile_commander_legal ON card_analysis_profile (commander_legal)",
+    "CREATE INDEX IF NOT EXISTS idx_card_analysis_profile_edhrec_rank_commander_legal ON card_analysis_profile (edhrec_rank) WHERE commander_legal = true",
+    "CREATE INDEX IF NOT EXISTS idx_card_analysis_profile_roles_gin ON card_analysis_profile USING GIN (roles)",
+    "CREATE INDEX IF NOT EXISTS idx_card_analysis_profile_color_identity_gin ON card_analysis_profile USING GIN (color_identity)",
+    "CREATE INDEX IF NOT EXISTS idx_card_analysis_profile_condition_keys_gin ON card_analysis_profile USING GIN (condition_keys)",
+    "CREATE INDEX IF NOT EXISTS idx_card_analysis_profile_power_flags_gin ON card_analysis_profile USING GIN (power_flags)"
+  ]
+}

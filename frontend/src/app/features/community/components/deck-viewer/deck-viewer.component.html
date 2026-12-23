@@ -1,9 +1,6 @@
 <section class="deck-viewer-panel">
   <div class="deck-summary">
     <div class="deck-summary-status">
-      @if (bracket(); as bracketEstimate) {
-        <app-bracket-pill class="deck-summary-bracket-pill" [bracket]="bracketEstimate" />
-      }
       <div class="deck-summary-counts">
         <strong>{{
           'shared.text.countCards' | runtimeTranslate: { count: store.playableCardCount() }
@@ -14,21 +11,32 @@
       </div>
     </div>
 
-    <app-tab-list
-      class="deck-view-mode-tabs"
-      [items]="viewModeTabItems"
-      [activeId]="viewMode()"
-      ariaLabel="shared.text.view"
-      variant="pill"
-      size="md"
-      (tabSelected)="selectViewModeTab($event)"
-    />
+    <div class="deck-view-mode-control">
+      <span class="deck-view-mode-label">{{ 'deckBuilder.deckEditor.viewMode' | runtimeTranslate }}</span>
+      <app-tab-list
+        class="deck-view-mode-tabs"
+        [items]="viewModeTabItems"
+        [activeId]="viewMode()"
+        ariaLabel="shared.text.view"
+        variant="pill"
+        size="md"
+        (tabSelected)="selectViewModeTab($event)"
+      />
+    </div>
   </div>
 
   @if (viewMode() === 'text') {
-    <app-deck-card-text-view [interactive]="false" [cardClickEnabled]="cardActionsEnabled()" />
+    <app-deck-card-text-view
+      [interactive]="false"
+      [cardClickEnabled]="cardActionsEnabled()"
+      [cosmetics]="cosmetics()"
+    />
   } @else {
-    <app-deck-card-spoiler-view [interactive]="false" [cardClickEnabled]="cardActionsEnabled()" />
+    <app-deck-card-spoiler-view
+      [interactive]="false"
+      [cardClickEnabled]="cardActionsEnabled()"
+      [cosmetics]="cosmetics()"
+    />
   }
 </section>
 

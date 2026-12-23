@@ -1,0 +1,10 @@
+{
+  "version": "20261222010000",
+  "description": "Persist lifecycle Mercure notifications until delivery succeeds.",
+  "transactional": true,
+  "statements": [
+    "CREATE TABLE lifecycle_notification_outbox (\r\n    sequence BIGSERIAL PRIMARY KEY,\r\n    topic VARCHAR(255) NOT NULL,\r\n    payload JSONB NOT NULL,\r\n    private BOOLEAN NOT NULL DEFAULT FALSE,\r\n    available_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,\r\n    attempts INTEGER NOT NULL DEFAULT 0\r\n)",
+    "CREATE INDEX idx_lifecycle_notification_topic_sequence ON lifecycle_notification_outbox(topic, sequence)",
+    "CREATE INDEX idx_lifecycle_notification_available ON lifecycle_notification_outbox(available_at, sequence)"
+  ]
+}

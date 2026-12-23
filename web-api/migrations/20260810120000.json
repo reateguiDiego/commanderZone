@@ -1,0 +1,10 @@
+{
+  "version": "20260810120000",
+  "description": "Move rematch votes out of the versioned gameplay event stream.",
+  "transactional": true,
+  "statements": [
+    "ALTER TABLE game ADD COLUMN IF NOT EXISTS rematch_state JSON NOT NULL DEFAULT '{\"votes\": {}}'",
+    "UPDATE game\r\nSET rematch_state = snapshot->'rematch'\r\nWHERE json_typeof(snapshot->'rematch') = 'object'",
+    "ALTER TABLE game ALTER COLUMN rematch_state DROP DEFAULT"
+  ]
+}

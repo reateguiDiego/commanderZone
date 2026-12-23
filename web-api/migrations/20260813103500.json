@@ -1,0 +1,10 @@
+{
+  "version": "20260813103500",
+  "description": "Remove orphaned runtime state and enforce game-owned persistence cleanup.",
+  "transactional": true,
+  "statements": [
+    "DELETE FROM game_snapshot_compact snapshot_row WHERE NOT EXISTS (SELECT 1 FROM game game_row WHERE game_row.id = snapshot_row.game_id)",
+    "DELETE FROM game_event event_row WHERE NOT EXISTS (SELECT 1 FROM game game_row WHERE game_row.id = event_row.game_id)",
+    "DO $$\r\nBEGIN\r\n    IF NOT EXISTS (\r\n        SELECT 1 FROM pg_constraint WHERE conname = 'fk_game_snapshot_compact_game'\r\n    ) THEN\r\n        ALTER TABLE game_snapshot_compact\r\n            ADD CONSTRAINT FK_GAME_SNAPSHOT_COMPACT_GAME\r\n            FOREIGN KEY (game_id) REFERENCES game (id) ON DELETE CASCADE;\r\n    END IF;\r\n\r\n    IF NOT EXISTS (\r\n        SELECT 1 FROM pg_constraint WHERE conname = 'fk_game_event_game'\r\n    ) THEN\r\n        ALTER TABLE game_event\r\n            ADD CONSTRAINT FK_GAME_EVENT_GAME\r\n            FOREIGN KEY (game_id) REFERENCES game (id) ON DELETE CASCADE;\r\n    END IF;\r\nEND $$;"
+  ]
+}

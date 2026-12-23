@@ -2,6 +2,7 @@ import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   HostListener,
   PLATFORM_ID,
   inject,
@@ -12,7 +13,7 @@ import {
 import { RuntimeTranslatePipe } from '../../../../core/localization/runtime-translate.pipe';
 import { Card } from '../../../../core/models/card.model';
 import { Deck } from '../../../../core/models/deck.model';
-import { DeckEditorViewMode } from '../../../decks/models/deck-editor.models';
+import { type DeckCosmeticsSectionState, type DeckEditorViewMode } from '../../../decks/models/deck-editor.models';
 import { DeckCardSpoilerViewComponent } from '../../../decks/deck-editor/deck-card-spoiler-view/deck-card-spoiler-view.component';
 import { DeckCardTextViewComponent } from '../../../decks/deck-editor/deck-card-text-view/deck-card-text-view.component';
 import {
@@ -23,8 +24,6 @@ import {
 import { CommonCardMenuComponent } from '../../../../shared/ui/common-card-menu/common-card-menu.component';
 import { DeviceProfileService } from '../../../../shared/services/device-profile.service';
 import { CardFaceImageComponent } from '../../../../shared/components/card-face-image/card-face-image.component';
-import { DeckBracketEstimate } from '../../../../core/models/deck-analysis.model';
-import { BracketPillComponent } from '../../../../shared/ui/bracket-pill/bracket-pill.component';
 import { TabListComponent, type TabListItem } from '../../../../shared/ui/tab-list/tab-list.component';
 
 const COMMUNITY_DECK_VIEWER_SESSION_KEY = 'community.deckViewer.viewMode';
@@ -33,7 +32,6 @@ const COMMUNITY_DECK_VIEWER_SESSION_KEY = 'community.deckViewer.viewMode';
   selector: 'app-deck-viewer',
   imports: [
     RuntimeTranslatePipe,
-    BracketPillComponent,
     DeckCardTextViewComponent,
     DeckCardSpoilerViewComponent,
     TabListComponent,
@@ -46,8 +44,12 @@ const COMMUNITY_DECK_VIEWER_SESSION_KEY = 'community.deckViewer.viewMode';
 })
 export class DeckViewerComponent {
   readonly deck = input.required<Deck>();
-  readonly bracket = input<DeckBracketEstimate | null>(null);
   readonly cardActionsEnabled = input(true);
+  readonly cosmetics = computed<DeckCosmeticsSectionState>(() => ({
+    backgroundName: this.deck().backgroundName ?? null,
+    sleevesName: this.deck().sleevesName ?? null,
+    saving: false,
+  }));
   readonly cardActionSelected = output<CommunityDeckCardActionEvent>();
   readonly store = inject(CommunityDeckViewerStore);
   private readonly device = inject(DeviceProfileService);

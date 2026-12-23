@@ -1,0 +1,28 @@
+{
+  "version": "20260625133000",
+  "description": "Create materialized card search entries for fast paginated catalog search.",
+  "transactional": true,
+  "statements": [
+    "CREATE TABLE IF NOT EXISTS card_search_entry (\r\n    lang VARCHAR(8) NOT NULL,\r\n    dedupe_key VARCHAR(32) NOT NULL,\r\n    card_id VARCHAR(36) NOT NULL,\r\n    name VARCHAR(255) NOT NULL,\r\n    sort_name VARCHAR(255) NOT NULL,\r\n    normalized_name VARCHAR(255) NOT NULL,\r\n    mana_value DOUBLE PRECISION DEFAULT NULL,\r\n    rarity VARCHAR(24) DEFAULT NULL,\r\n    set_code VARCHAR(16) DEFAULT NULL,\r\n    set_name VARCHAR(255) DEFAULT NULL,\r\n    legal_standard BOOLEAN NOT NULL DEFAULT false,\r\n    legal_pioneer BOOLEAN NOT NULL DEFAULT false,\r\n    legal_modern BOOLEAN NOT NULL DEFAULT false,\r\n    legal_legacy BOOLEAN NOT NULL DEFAULT false,\r\n    legal_vintage BOOLEAN NOT NULL DEFAULT false,\r\n    legal_commander BOOLEAN NOT NULL DEFAULT false,\r\n    legal_brawl BOOLEAN NOT NULL DEFAULT false,\r\n    legal_pauper BOOLEAN NOT NULL DEFAULT false,\r\n    updated_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL,\r\n    PRIMARY KEY (lang, dedupe_key)\r\n)",
+    "CREATE INDEX IF NOT EXISTS idx_card_search_entry_card ON card_search_entry (card_id)",
+    "CREATE INDEX IF NOT EXISTS idx_card_search_entry_lang_name ON card_search_entry (lang, sort_name, card_id)",
+    "CREATE INDEX IF NOT EXISTS idx_card_search_entry_lang_mana ON card_search_entry (lang, mana_value, sort_name, card_id)",
+    "CREATE INDEX IF NOT EXISTS idx_card_search_entry_standard_name ON card_search_entry (lang, sort_name, card_id) WHERE legal_standard",
+    "CREATE INDEX IF NOT EXISTS idx_card_search_entry_standard_mana ON card_search_entry (lang, mana_value, sort_name, card_id) WHERE legal_standard",
+    "CREATE INDEX IF NOT EXISTS idx_card_search_entry_pioneer_name ON card_search_entry (lang, sort_name, card_id) WHERE legal_pioneer",
+    "CREATE INDEX IF NOT EXISTS idx_card_search_entry_pioneer_mana ON card_search_entry (lang, mana_value, sort_name, card_id) WHERE legal_pioneer",
+    "CREATE INDEX IF NOT EXISTS idx_card_search_entry_modern_name ON card_search_entry (lang, sort_name, card_id) WHERE legal_modern",
+    "CREATE INDEX IF NOT EXISTS idx_card_search_entry_modern_mana ON card_search_entry (lang, mana_value, sort_name, card_id) WHERE legal_modern",
+    "CREATE INDEX IF NOT EXISTS idx_card_search_entry_legacy_name ON card_search_entry (lang, sort_name, card_id) WHERE legal_legacy",
+    "CREATE INDEX IF NOT EXISTS idx_card_search_entry_legacy_mana ON card_search_entry (lang, mana_value, sort_name, card_id) WHERE legal_legacy",
+    "CREATE INDEX IF NOT EXISTS idx_card_search_entry_vintage_name ON card_search_entry (lang, sort_name, card_id) WHERE legal_vintage",
+    "CREATE INDEX IF NOT EXISTS idx_card_search_entry_vintage_mana ON card_search_entry (lang, mana_value, sort_name, card_id) WHERE legal_vintage",
+    "CREATE INDEX IF NOT EXISTS idx_card_search_entry_commander_name ON card_search_entry (lang, sort_name, card_id) WHERE legal_commander",
+    "CREATE INDEX IF NOT EXISTS idx_card_search_entry_commander_mana ON card_search_entry (lang, mana_value, sort_name, card_id) WHERE legal_commander",
+    "CREATE INDEX IF NOT EXISTS idx_card_search_entry_brawl_name ON card_search_entry (lang, sort_name, card_id) WHERE legal_brawl",
+    "CREATE INDEX IF NOT EXISTS idx_card_search_entry_brawl_mana ON card_search_entry (lang, mana_value, sort_name, card_id) WHERE legal_brawl",
+    "CREATE INDEX IF NOT EXISTS idx_card_search_entry_pauper_name ON card_search_entry (lang, sort_name, card_id) WHERE legal_pauper",
+    "CREATE INDEX IF NOT EXISTS idx_card_search_entry_pauper_mana ON card_search_entry (lang, mana_value, sort_name, card_id) WHERE legal_pauper",
+    "ALTER TABLE card_search_entry ADD CONSTRAINT fk_card_search_entry_card FOREIGN KEY (card_id) REFERENCES card (id) ON DELETE CASCADE"
+  ]
+}

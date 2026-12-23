@@ -251,7 +251,8 @@
       "availablePercentage": "{{ percent }}% available",
       "symbolsInCosts": "{{ count }} symbols in costs",
       "colorNeedsPercentage": "{{ percent }}% of color needs",
-      "deckCount": "{{ count }} decks",
+      "deckCountSingular": "{{ count }}副牌",
+      "deckCount": "{{ count }} 副牌",
       "playerCount": "{{ count }} players",
       "fixed": "Fixed",
       "manual": "Manual",
@@ -665,8 +666,8 @@
       "subtitle": "探索社区的公共平台。",
       "filterCommanderPlaceholder": "搜索指挥官...",
       "allFormats": "所有格式",
-      "filterBracket": "分组",
-      "allBrackets": "所有分组",
+      "filterBracket": "强度等级",
+      "allBrackets": "全部强度等级",
       "error": "无法加载公共套牌。",
       "paginationLabel": "公开套牌分页"
     },
@@ -1484,6 +1485,8 @@
       "unknownType": "未知类型"
     },
     "deckEditor": {
+      "changeMade": "更改已完成",
+      "viewMode": "视图模式：",
       "addCardsByName": "按名称添加牌",
       "searchAnotherCardName": "搜索另一个牌名",
       "deckEditorSections": "套牌编辑器区段",
@@ -1512,6 +1515,7 @@
       "noLocalHistoryForThisDeckYet": "这副套牌还没有本地历史记录。",
       "noCards": "没有牌",
       "saveName": "保存名称",
+      "clickToChangeTooltip": "点击以更改",
       "plainTextDecklist": "纯文本套牌列表",
       "loadFile": "加载文件",
       "lastImport": "上次导入",
@@ -1534,6 +1538,8 @@
       "colorIdentity": "颜色标识：{{ colors }}",
       "commanderMode": "指令模式：{{ mode }}",
       "fromSourceCard": "来自{{ name }}",
+
+      "tokenSourceLabel": "来源",
       "historyCardsSummary": "{{ count }} 卡 - {{ commanders }}",
       "importSummary": "{{ parsed }} 解析卡，{{ imported }} 导入，{{ missing }} 缺失。",
       "noCommander": "无指挥官",
@@ -1553,7 +1559,14 @@
       "example1SolRingVoc168": "示例：1 个溶胶环 (VOC) 168",
       "jeskaiBrewsTesting": "Jeskai、酿造、测试……",
       "renameFolder": "重命名文件夹",
+      "editFolder": "编辑文件夹",
+      "duplicateDeck": "复制套牌",
+      "duplicateDeckConfirmation": "要复制套牌“{{ name }}”吗？",
+      "duplicateDeckCopySuffix": "副本",
+      "duplicatingDeck": "正在复制套牌...",
+      "deckNameAlreadyExists": "已存在同名套牌。",
       "deleteFolder": "删除文件夹",
+      "deleteFolderKeepsDecks": "此文件夹中的套牌会被保留，并移至主列表。",
       "editDeck": "编辑套牌",
       "deleteDeck": "删除套牌",
       "deckSaved": "套牌已保存",
@@ -1566,6 +1579,7 @@
       "noDecksInThisFolderYet": "此文件夹中还没有牌组。",
       "missingCards": "丢失的牌",
       "folder": "文件夹",
+      "folders": "文件夹",
       "noFolder": "无文件夹",
       "openDeck": "打开套牌",
       "thisDeckIsPublicButItsFolder": "这副套牌是公开的，但所在文件夹是私密的。它不会公开可见。",
@@ -1581,10 +1595,11 @@
         "description": "整理、构筑并完善你的套牌。"
       },
       "sortMode": {
-        "nameAsc": "姓名（A-Z）",
-        "nameDesc": "姓名（Z-A）"
+        "nameAsc": "名称（A-Z）",
+        "nameDesc": "名称（Z-A）"
       },
       "cosmetics": {
+        "sectionTitle": "外观装饰",
         "playmatOptions": "游戏垫选项",
         "playmatTiers": "游戏垫层数",
         "selectPlaymat": "选择游戏垫 {{ name }}",
@@ -2761,46 +2776,53 @@
   },
   "bracket": {
     "pill": {
-      "label": "Bracket {{ bracket }} · {{ label }}",
-      "ariaLabel": "Commander Bracket {{ bracket }}: {{ label }}"
+      "label": "强度等级 {{ bracket }} · {{ label }}",
+      "ariaLabel": "指挥官强度等级 {{ bracket }}：{{ label }}"
     },
     "tooltip": {
-      "current": "Bracket {{ bracket }}"
+      "current": "强度等级 {{ bracket }}"
     },
     "explanation": {
-      "button": "How is this calculated?",
-      "title": "Commander Bracket Estimate",
-      "currentBracket": "Bracket {{ bracket }} — {{ label }}",
-      "confidence": "Confidence: {{ confidence }}",
-      "detectedSignals": "Detected signals",
-      "officialSignals": "Official bracket limits and detectable deck signals.",
-      "officialCriteria": "Official criteria",
-      "reasons": "Reasons",
-      "noReasons": "No detailed reasons were returned for this estimate.",
-      "differenceModel": "Difference model",
-      "theme": "1 → 2: Theme",
-      "staples": "2 → 3: Staples",
-      "speed": "3 → 4: Speed",
-      "metagame": "4 → 5: Metagame",
-      "manaEfficiency": "Mana efficiency: key gate for Bracket 5",
-      "warning": "Commander Brackets are a pregame communication tool. CommanderZone assigns an operational bracket from detectable deck signals. This estimate is advisory and can be wrong, but every deck is evaluated with the same criteria."
+      "button": "如何计算？",
+      "title": "指挥官强度等级估算",
+      "currentBracket": "等级 {{ bracket }} — {{ label }}",
+      "confidence": "置信度：{{ confidence }}",
+      "detectedSignals": "检测到的特征",
+      "officialSignals": "官方等级限制和可检测的套牌特征。",
+      "officialCriteria": "官方标准",
+      "reasons": "原因",
+      "noReasons": "未返回此估算的详细原因。",
+      "differenceModel": "差异模型",
+      "theme": "1 → 2：主题",
+      "staples": "2 → 3：常用核心牌",
+      "speed": "3 → 4：速度",
+      "metagame": "4 → 5：环境",
+      "manaEfficiency": "法术力效率：等级 5 的关键门槛",
+      "warning": "指挥官强度等级用于赛前交流。CommanderZone 根据可检测的套牌特征估算等级。此估算仅供参考，可能有误，但所有套牌均按相同标准评估。"
     },
     "signals": {
-      "gameChangers": "Game Changers",
-      "massLandDenial": "Mass Land Denial",
-      "extraTurns": "Extra Turns",
-      "twoCardCombos": "Two-card combos",
-      "staples": "Staples",
-      "speed": "Speed",
-      "metagame": "Metagame",
-      "manaEfficiency": "Mana efficiency",
-      "detected": "Detected",
-      "notDetected": "Not detected"
+      "gameChangers": "改变战局的牌",
+      "massLandDenial": "大规模限制地牌",
+      "extraTurns": "额外回合",
+      "twoCardCombos": "双牌组合技",
+      "staples": "常用核心牌",
+      "speed": "速度",
+      "metagame": "环境",
+      "manaEfficiency": "法术力效率",
+      "detected": "已检测到",
+      "notDetected": "未检测到"
     },
     "confidence": {
       "high": "高",
       "medium": "中",
       "low": "低"
+    },
+    "labels": {
+      "exhibition": "展示",
+      "core": "基础",
+      "upgraded": "升级",
+      "optimized": "优化",
+      "cedh": "cEDH"
     }
   }
 }

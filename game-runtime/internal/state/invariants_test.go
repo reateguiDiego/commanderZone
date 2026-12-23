@@ -50,3 +50,15 @@ func invariantState() GameState {
 		},
 	}
 }
+
+func TestRecoveryRejectsMissingInstanceRatherThanInventingIt(t *testing.T) {
+	game := invariantState()
+	delete(game.Instances, "i1")
+	RebuildLocIndexForRecoveryOnly(&game)
+	if _, exists := game.Instances["i1"]; exists {
+		t.Fatal("fabricated missing card")
+	}
+	if !errors.Is(ValidateInvariants(game), ErrInvariantViolation) {
+		t.Fatal("missing card accepted")
+	}
+}

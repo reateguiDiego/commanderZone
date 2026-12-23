@@ -1,6 +1,7 @@
 import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { DeviceProfileService } from '../../services/device-profile.service';
+import { LoadingStore } from '../../../core/loading/loading.store';
 import { TooltipComponent } from './tooltip.component';
 
 type TestTooltipPlacement = 'top' | 'bottom';
@@ -11,13 +12,15 @@ type TestTooltipAlign = 'start' | 'center' | 'end';
   standalone: true,
   imports: [TooltipComponent],
   template: `
-    <app-tooltip [text]="text" [placement]="placement" [align]="align">
+    <app-tooltip [text]="text" [placement]="placement" [align]="align" [initialPreview]="initialPreview" [hoverActive]="hoverActive()">
       <button type="button">Open tooltip</button>
     </app-tooltip>
   `,
 })
 class TooltipHostComponent {
   text = 'Tooltip content';
+  initialPreview = false;
+  readonly hoverActive = signal<boolean | null>(null);
   placement: TestTooltipPlacement = 'top';
   align: TestTooltipAlign = 'center';
 }
@@ -40,13 +43,11 @@ describe('TooltipComponent', () => {
 
   afterEach(() => {
     vi.useRealTimers();
-    document.documentElement.style.removeProperty('--cz-secondary');
-    document.documentElement.style.removeProperty('--cz-secondary-rgb');
+    vi.restoreAllMocks();
     document.documentElement.style.removeProperty('--cz-tooltip-z-index');
   });
 
-  it('uses dark text on light tooltip backgrounds', async () => {
-    document.documentElement.style.setProperty('--cz-secondary-rgb', '157 255 63');
+  it('uses theme colors for the tooltip surface and text', async () => {
     const fixture = TestBed.createComponent(TooltipHostComponent);
 
     await openTooltip(fixture, {
@@ -54,19 +55,67 @@ describe('TooltipComponent', () => {
       bubbleRect: rect({ width: 160, height: 48 }),
     });
 
-    expect(getComputedStyle(bubble(fixture)).color).toBe('rgb(0, 0, 0)');
+    expect(tooltipBubbleRule()).toContain('color: var(--cz-text)');
+    expect(tooltipBubbleRule()).toContain('var(--cz-surface-elevated)');
   });
 
-  it('uses light text on dark tooltip backgrounds', async () => {
-    document.documentElement.style.setProperty('--cz-secondary-rgb', '122 18 50');
+  it('starts the initial preview after loading finishes', () => {
+    vi.useFakeTimers();
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(
+      rect({ top: 80, left: 140, width: 40, height: 24 }),
+    );
+    const loading = TestBed.inject(LoadingStore);
+    loading.startBlocking();
     const fixture = TestBed.createComponent(TooltipHostComponent);
+    fixture.componentInstance.initialPreview = true;
+    fixture.detectChanges();
+    TestBed.tick();
+    vi.advanceTimersByTime(3500);
+    expect(fixture.nativeElement.querySelector('.cz-tooltip__bubble')).toBeNull();
 
-    await openTooltip(fixture, {
-      triggerRect: rect({ top: 80, bottom: 104, left: 140, right: 180, width: 40, height: 24 }),
-      bubbleRect: rect({ width: 160, height: 48 }),
-    });
+    loading.stopBlocking();
+    fixture.detectChanges();
+    TestBed.tick();
+    vi.advanceTimersByTime(1);
+    fixture.detectChanges();
+    expect(bubble(fixture).classList.contains('cz-tooltip__bubble--visible')).toBe(true);
+    expect(bubble(fixture).classList.contains('cz-tooltip__bubble--initial-preview')).toBe(true);
+    vi.advanceTimersByTime(3000);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.cz-tooltip__bubble')).toBeNull();
+  });
 
-    expect(getComputedStyle(bubble(fixture)).color).toBe('rgb(255, 255, 255)');
+  it('only previews automatically when enabled', () => {
+    vi.useFakeTimers();
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(
+      rect({ top: 80, left: 140, width: 40, height: 24 }),
+    );
+    const fixture = TestBed.createComponent(TooltipHostComponent);
+    fixture.detectChanges();
+    TestBed.tick();
+    vi.advanceTimersByTime(3500);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.cz-tooltip__bubble')).toBeNull();
+  });
+
+  it('keeps a controlled tooltip open until its external hover ends', () => {
+    vi.useFakeTimers();
+    const fixture = TestBed.createComponent(TooltipHostComponent);
+    fixture.componentInstance.hoverActive.set(true);
+    fixture.detectChanges();
+    TestBed.tick();
+    vi.advanceTimersByTime(151);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.cz-tooltip__bubble')).not.toBeNull();
+
+    trigger(fixture).dispatchEvent(pointerEvent('pointerleave', 'mouse'));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.cz-tooltip__bubble')).not.toBeNull();
+
+    fixture.componentInstance.hoverActive.set(false);
+    fixture.detectChanges();
+    TestBed.tick();
+    expect(fixture.nativeElement.querySelector('.cz-tooltip__bubble')).toBeNull();
   });
 
   it('renders above game overlays by default', async () => {

@@ -1,0 +1,11 @@
+{
+  "version": "20260429122000",
+  "description": "Add public and private visibility to decks and deck folders.",
+  "transactional": true,
+  "statements": [
+    "ALTER TABLE deck ADD visibility VARCHAR(20) DEFAULT 'private' NOT NULL",
+    "ALTER TABLE deck ALTER visibility DROP DEFAULT",
+    "ALTER TABLE deck_folder ADD visibility VARCHAR(20) DEFAULT 'private' NOT NULL",
+    "ALTER TABLE deck_folder ALTER visibility DROP DEFAULT"
+  ]
+}

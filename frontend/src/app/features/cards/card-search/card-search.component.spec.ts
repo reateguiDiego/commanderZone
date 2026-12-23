@@ -2,7 +2,7 @@ import { importProvidersFrom, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
-import { ChevronLeft, ChevronRight, CircleHelp, Image, Info, List, LucideAngularModule, RotateCcw, RotateCw, Search, SlidersHorizontal, X } from 'lucide-angular';
+import { ArrowLeft, Ban, BarChart3, Bell, Biohazard, BookmarkPlus, Bug, Building2, Camera, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Circle, CircleHelp, CircleQuestionMark, CircleUserRound, Copy, Crown, Dices, DoorOpen, EllipsisVertical, Eye, EyeOff, FileDown, FileUp, Flag, FlaskConical, Folder, FolderPlus, Ghost, Gift, Globe, Hammer, Heart, HeartHandshake, History, Image, Info, KeyRound, Layers3, LayoutGrid, Library, Link, Link2Off, List, LoaderCircle, Lock, LogIn, LogOut, LucideAngularModule, MapPin, Maximize2, Menu, MessageCircle, MessageSquare, Minus, MoonStar, MoreVertical, MoveDown, MoveUp, Palette, Pencil, Play, Plus, Radiation, RefreshCcw, Repeat, RotateCcw, RotateCw, Save, ScrollText, Search, SearchX, Send, Settings, ShieldAlert, ShieldCheck, Shuffle, Skull, SlidersHorizontal, Sparkles, Square, Sun, Swords, TabletSmartphone, Tickets, Trash, Trash2, TriangleAlert, Trophy, Unlink2, Upload, UserPlus, UserRoundX, Users, Vote, X, Zap } from 'lucide-angular';
 import { of, Subject } from 'rxjs';
 import { CardsApi } from '../../../core/api/cards.api';
 import { CardsLanguageService } from '../../../core/api/cards-language.service';
@@ -78,7 +78,7 @@ describe('CardSearchComponent', () => {
       imports: [CardSearchComponent],
       providers: [
         provideRouter([]),
-        importProvidersFrom(LucideAngularModule.pick({ Search, CircleHelp, Info, RotateCcw, RotateCw, List, Image, X, ChevronLeft, ChevronRight, SlidersHorizontal })),
+        importProvidersFrom(LucideAngularModule.pick({ ArrowLeft, Ban, BarChart3, Bell, Biohazard, BookmarkPlus, Bug, Building2, Camera, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Circle, CircleHelp, CircleQuestionMark, CircleUserRound, Copy, Crown, Dices, DoorOpen, EllipsisVertical, Eye, EyeOff, FileDown, FileUp, Flag, FlaskConical, Folder, FolderPlus, Ghost, Gift, Globe, Hammer, Heart, HeartHandshake, History, Image, Info, KeyRound, Layers3, LayoutGrid, Library, Link, Link2Off, List, LoaderCircle, Lock, LogIn, LogOut, MapPin, Maximize2, Menu, MessageCircle, MessageSquare, Minus, MoonStar, MoreVertical, MoveDown, MoveUp, Palette, Pencil, Play, Plus, Radiation, RefreshCcw, Repeat, RotateCcw, RotateCw, Save, ScrollText, Search, SearchX, Send, Settings, ShieldAlert, ShieldCheck, Shuffle, Skull, SlidersHorizontal, Sparkles, Square, Sun, Swords, TabletSmartphone, Tickets, Trash, Trash2, TriangleAlert, Trophy, Unlink2, Upload, UserPlus, UserRoundX, Users, Vote, X, Zap })),
         { provide: CardsApi, useValue: cardsApi },
         { provide: CardsLanguageService, useValue: cardsLanguageService },
         { provide: DecksApi, useValue: decksApi },
@@ -160,11 +160,38 @@ describe('CardSearchComponent', () => {
     fixture.detectChanges();
     await fixture.whenStable();
 
-    TestBed.inject(PageHeaderStore).state()?.titleActions?.[0]?.execute();
+    const header = TestBed.inject(PageHeaderStore);
+    expect(header.state()?.titleActions?.find(action => action.id === 'card-search-help')?.expanded).toBe(false);
+    header.state()?.titleActions?.find(action => action.id === 'card-search-help')?.execute();
     fixture.detectChanges();
 
     expect(fixture.componentInstance.searchHelpOpen()).toBe(true);
+    expect(header.state()?.titleActions?.find(action => action.id === 'card-search-help')?.expanded).toBe(true);
     expect(fixture.nativeElement.querySelector('.search-help--floating .search-help__body')).not.toBeNull();
+  });
+
+  it('closes the search guide on outside interaction and keeps internal scrolling open', () => {
+    const fixture = TestBed.createComponent(CardSearchComponent);
+    fixture.detectChanges();
+    fixture.componentInstance.searchHelpOpen.set(true);
+    fixture.detectChanges();
+
+    const body = fixture.nativeElement.querySelector('.search-help__content') as HTMLElement;
+    body.dispatchEvent(new Event('scroll'));
+    expect(fixture.componentInstance.searchHelpOpen()).toBe(true);
+
+    document.body.dispatchEvent(new WheelEvent('wheel', { bubbles: true }));
+    expect(fixture.componentInstance.searchHelpOpen()).toBe(false);
+
+    fixture.componentInstance.searchHelpOpen.set(true);
+    fixture.detectChanges();
+    (fixture.nativeElement.querySelector('.search-help__close') as HTMLButtonElement).click();
+    expect(fixture.componentInstance.searchHelpOpen()).toBe(false);
+
+    fixture.componentInstance.searchHelpOpen.set(true);
+    fixture.detectChanges();
+    document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    expect(fixture.componentInstance.searchHelpOpen()).toBe(false);
   });
 
   it('searches cards with a twenty card page size and tracks pagination', async () => {
@@ -263,6 +290,37 @@ describe('CardSearchComponent', () => {
 
     expect(fixture.nativeElement.querySelector('.cards-filters-backdrop')).toBeNull();
     expect(bodyScrollLock.unlock).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the mobile filters below the main content boundary and sticky header', () => {
+    profile.set({ width: 390 });
+    const fixture = TestBed.createComponent(CardSearchComponent);
+    const frame = document.createElement('div');
+    const header = document.createElement('app-dashboard-header');
+    const main = document.createElement('main');
+    frame.append(header, main);
+    main.append(fixture.nativeElement);
+    document.body.append(frame);
+    vi.spyOn(header, 'getBoundingClientRect').mockReturnValue({ bottom: 72 } as DOMRect);
+    const mainBounds = vi.spyOn(main, 'getBoundingClientRect').mockReturnValue({ top: 180 } as DOMRect);
+
+    fixture.componentInstance.filtersExpanded.set(true);
+    fixture.componentInstance.onViewportResize();
+    expect(fixture.componentInstance.filtersOverlayTop()).toBe(180);
+
+    mainBounds.mockReturnValue({ top: -100 } as DOMRect);
+    fixture.componentInstance.onViewportResize();
+    expect(fixture.componentInstance.filtersOverlayTop()).toBe(72);
+    expect(fixture.componentInstance.helpOverlayTop()).toBe(72);
+
+    fixture.componentInstance.collapseFilters();
+    fixture.componentInstance.searchHelpOpen.set(true);
+    vi.spyOn(header, 'getBoundingClientRect').mockReturnValue({ bottom: 96 } as DOMRect);
+    fixture.componentInstance.onViewportResize();
+    expect(fixture.componentInstance.helpOverlayTop()).toBe(96);
+
+    fixture.destroy();
+    frame.remove();
   });
 
   it('locks the page scroll while the mobile filters dialog is open', () => {

@@ -1,0 +1,35 @@
+:host {
+  display: block;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 0.7rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.source-label {
+  color: var(--cz-accent);
+  font-weight: 700;
+}
+
+.source-list {
+  margin: 0.2rem 0 0;
+  padding-inline-start: 1rem;
+  list-style: disc;
+  color: var(--muted);
+  font-weight: 400;
+}
+
+@media (max-width: 720px) {
+  :host {
+    font-size: 0.82rem;
+    line-height: 1.4;
+  }
+
+  .source-list {
+    display: grid;
+    gap: 0.2rem;
+    margin-top: 0.2rem;
+    padding-inline-start: 1.1rem;
+  }
+}

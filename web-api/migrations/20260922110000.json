@@ -1,0 +1,10 @@
+{
+  "version": "20260922110000",
+  "description": "Reset existing user game preferences and default new users to Grid.",
+  "transactional": true,
+  "statements": [
+    "ALTER TABLE app_user ALTER COLUMN default_battlefield_layout SET DEFAULT 'grid'",
+    "ALTER TABLE app_user ALTER COLUMN chosen_mode_view SET DEFAULT 'grid'",
+    "UPDATE app_user\r\nSET default_battlefield_layout = 'grid',\r\n    chosen_mode_view = 'grid',\r\n    show_card_alignment_helper = TRUE,\r\n    show_mana_helper_on_startup = FALSE,\r\n    enable_mana_row = TRUE,\r\n    auto_apply_commander_damage_to_life = TRUE,\r\n    game_animations = TRUE,\r\n    chat_notification_sounds = TRUE,\r\n    combine_chat_and_game_log = FALSE,\r\n    updated_at = CURRENT_TIMESTAMP\r\nWHERE default_battlefield_layout IS DISTINCT FROM 'grid'\r\n   OR chosen_mode_view IS DISTINCT FROM 'grid'\r\n   OR show_card_alignment_helper IS DISTINCT FROM TRUE\r\n   OR show_mana_helper_on_startup IS DISTINCT FROM FALSE\r\n   OR enable_mana_row IS DISTINCT FROM TRUE\r\n   OR auto_apply_commander_damage_to_life IS DISTINCT FROM TRUE\r\n   OR game_animations IS DISTINCT FROM TRUE\r\n   OR chat_notification_sounds IS DISTINCT FROM TRUE\r\n   OR combine_chat_and_game_log IS DISTINCT FROM FALSE"
+  ]
+}

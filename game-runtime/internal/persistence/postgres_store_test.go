@@ -277,3 +277,31 @@ func resetPostgresSchema(t *testing.T, db *sql.DB) {
 		}
 	}
 }
+
+func TestPostgresRecoveryReadsInitialAndEarlierSnapshot(t *testing.T) {
+	store := postgresStoreForTest(t)
+	ctx := context.Background()
+	payload := `{"runtimeFormat":"compact-v2","gameId":"phase109-initial","version":1,"players":{},"zones":{},"instances":{},"cardCatalog":{"private":{"oracleText":"secret"}}}`
+	if _, err := store.db.ExecContext(ctx, `INSERT INTO game(id,snapshot) VALUES($1,$2::json) ON CONFLICT(id) DO UPDATE SET snapshot=EXCLUDED.snapshot`, "phase109-initial", payload); err != nil {
+		t.Fatal(err)
+	}
+	defer store.db.ExecContext(ctx, `DELETE FROM game WHERE id=$1`, "phase109-initial")
+	initial, ok, err := store.InitialSnapshot(ctx, "phase109-initial")
+	if err != nil || !ok || initial.Version != 1 {
+		t.Fatalf("initial: %v %v %v", initial, ok, err)
+	}
+	if err = store.SaveSnapshot(ctx, initial); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = store.db.ExecContext(ctx, `INSERT INTO game_snapshot_compact(id,game_id,version,snapshot,checksum,created_at) VALUES($1,$2,2,'{}','bad',now())`, newUUID(), initial.GameID); err != nil {
+		t.Fatal(err)
+	}
+	rejected, found, err := store.LatestSnapshot(ctx, initial.GameID)
+	if !found || rejected.Version != 2 || err == nil {
+		t.Fatalf("bad snapshot accepted: %v %v %v", rejected, found, err)
+	}
+	previous, found, err := store.SnapshotBefore(ctx, initial.GameID, 2)
+	if !found || err != nil || previous.Version != 1 {
+		t.Fatalf("previous: %v %v %v", previous, found, err)
+	}
+}

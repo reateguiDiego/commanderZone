@@ -1,0 +1,19 @@
+{
+  "version": "20260506100000",
+  "description": "Add room name, max players, and format metadata with Commander-only defaults.",
+  "transactional": true,
+  "statements": [
+    "ALTER TABLE room ADD COLUMN IF NOT EXISTS name VARCHAR(120) DEFAULT 'Mesa Commander'",
+    "ALTER TABLE room ADD COLUMN IF NOT EXISTS format VARCHAR(20) DEFAULT 'commander'",
+    "ALTER TABLE room ADD COLUMN IF NOT EXISTS max_players INT DEFAULT 4",
+    "\r\n            UPDATE room AS r\r\n            SET name = COALESCE(NULLIF(TRIM(r.name), ''), 'Mesa de ' || COALESCE(NULLIF(TRIM(u.display_name), ''), 'Commander'))\r\n            FROM app_user AS u\r\n            WHERE r.owner_id = u.id\r\n        ",
+    "UPDATE room SET name = 'Mesa Commander' WHERE name IS NULL OR TRIM(name) = ''",
+    "UPDATE room SET format = 'commander' WHERE format IS NULL OR format <> 'commander'",
+    "UPDATE room SET max_players = 4 WHERE max_players IS NULL",
+    "UPDATE room SET max_players = 2 WHERE max_players < 2",
+    "UPDATE room SET max_players = 6 WHERE max_players > 6",
+    "ALTER TABLE room ALTER COLUMN name SET NOT NULL",
+    "ALTER TABLE room ALTER COLUMN format SET NOT NULL",
+    "ALTER TABLE room ALTER COLUMN max_players SET NOT NULL"
+  ]
+}

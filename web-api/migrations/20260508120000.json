@@ -1,0 +1,6 @@
+{
+  "version": "20260508120000",
+  "description": "Legacy placeholder migration kept for migration history consistency.",
+  "transactional": true,
+  "statements": []
+}

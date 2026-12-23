@@ -1,0 +1,10 @@
+{
+  "version": "20260429123000",
+  "description": "Add table assistant rooms linked to existing rooms.",
+  "transactional": true,
+  "statements": [
+    "CREATE TABLE table_assistant_room (id VARCHAR(36) NOT NULL, room_id VARCHAR(36) NOT NULL, snapshot JSON NOT NULL, applied_action_ids JSON NOT NULL, version INT NOT NULL, created_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL, updated_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL, PRIMARY KEY(id))",
+    "CREATE UNIQUE INDEX uniq_table_assistant_room_room ON table_assistant_room (room_id)",
+    "ALTER TABLE table_assistant_room ADD CONSTRAINT FK_7E7A17B454177093 FOREIGN KEY (room_id) REFERENCES room (id) ON DELETE CASCADE NOT DEFERRABLE INITIALLY IMMEDIATE"
+  ]
+}

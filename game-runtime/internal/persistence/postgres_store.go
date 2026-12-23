@@ -186,34 +186,48 @@ WHERE game_id = $1 AND client_action_id = $2
 }
 
 func (s *PostgresEventStore) LatestSnapshot(ctx context.Context, gameID string) (CompactSnapshot, bool, error) {
+	return s.snapshotBefore(ctx, gameID, 0)
+}
+
+func (s *PostgresEventStore) SnapshotBefore(ctx context.Context, gameID string, version int64) (CompactSnapshot, bool, error) {
+	return s.snapshotBefore(ctx, gameID, version)
+}
+
+func (s *PostgresEventStore) snapshotBefore(ctx context.Context, gameID string, before int64) (CompactSnapshot, bool, error) {
 	var snapshot CompactSnapshot
 	var payload []byte
-	err := s.db.QueryRowContext(ctx, `
-SELECT game_id, version, snapshot, checksum
-FROM game_snapshot_compact
-WHERE game_id = $1
-ORDER BY version DESC
-LIMIT 1
-`, gameID).Scan(&snapshot.GameID, &snapshot.Version, &payload, &snapshot.Checksum)
+	err := s.db.QueryRowContext(ctx, `SELECT game_id,version,snapshot,checksum FROM game_snapshot_compact WHERE game_id=$1 AND ($2::bigint=0 OR version<$2) ORDER BY version DESC LIMIT 1`, gameID, before).Scan(&snapshot.GameID, &snapshot.Version, &payload, &snapshot.Checksum)
 	if errors.Is(err, sql.ErrNoRows) {
 		return CompactSnapshot{}, false, nil
 	}
 	if err != nil {
 		return CompactSnapshot{}, false, err
 	}
-	if err := json.Unmarshal(payload, &snapshot.State); err != nil {
+	decoded, err := DecodeStoredSnapshot(snapshot.GameID, snapshot.Version, payload, snapshot.Checksum)
+	if err != nil {
+		return snapshot, true, err
+	}
+	return decoded, true, nil
+}
+
+// InitialSnapshot reads the immutable structured aggregate created at game start.
+// The catalog is deliberately stripped before decoding runtime state.
+func (s *PostgresEventStore) InitialSnapshot(ctx context.Context, gameID string) (CompactSnapshot, bool, error) {
+	var payload []byte
+	err := s.db.QueryRowContext(ctx, `SELECT (snapshot::jsonb-'cardCatalog') FROM game WHERE id=$1 AND snapshot->>'runtimeFormat'='compact-v2' AND snapshot->>'version'='1'`, gameID).Scan(&payload)
+	if errors.Is(err, sql.ErrNoRows) {
+		return CompactSnapshot{}, false, nil
+	}
+	if err != nil {
 		return CompactSnapshot{}, false, err
 	}
-	if err := VerifySnapshot(snapshot); err != nil {
-		sum := sha256.Sum256(payload)
-		if !strings.EqualFold(hex.EncodeToString(sum[:]), snapshot.Checksum) {
-			return CompactSnapshot{}, false, err
-		}
-		if err := AssertNoStaticPayload(snapshot.State); err != nil {
-			return CompactSnapshot{}, false, err
-		}
+	sum := sha256.Sum256(payload)
+	snapshot, err := DecodeStoredSnapshot(gameID, 1, payload, hex.EncodeToString(sum[:]))
+	if err != nil {
+		return CompactSnapshot{}, false, err
 	}
-	return snapshot, true, nil
+	canonical, err := NewCompactSnapshot(snapshot.State)
+	return canonical, err == nil, err
 }
 
 func (s *PostgresEventStore) EventsAfter(ctx context.Context, gameID string, version int64) ([]protocol.EventPayloadV2, error) {

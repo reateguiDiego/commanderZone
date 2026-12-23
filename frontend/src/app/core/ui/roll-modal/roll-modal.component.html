@@ -1,5 +1,6 @@
 <div
   class="modal-backdrop"
+  animate.enter="cz-modal-motion-enter"
   role="presentation"
   (click)="blockBackgroundInteraction($event)"
   (contextmenu)="blockBackgroundInteraction($event)"
@@ -10,7 +11,7 @@
   (drop)="blockBackgroundInteraction($event)"
 >
   <section
-    class="roll-modal"
+    class="roll-modal cz-modal-motion-panel"
     [class.roll-modal--big]="size() === 'big'"
     role="dialog"
     aria-modal="true"

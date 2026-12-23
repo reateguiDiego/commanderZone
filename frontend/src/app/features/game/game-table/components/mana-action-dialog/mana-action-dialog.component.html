@@ -168,7 +168,7 @@
     </div>
   </section>
 } @else {
-  <app-modal
+  <app-modal animate.leave="cz-modal-motion-leave"
     [open]="true"
     [title]="suggestion().cardName"
     secondaryLabel="shared.text.cancel"

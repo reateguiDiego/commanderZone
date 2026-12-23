@@ -1,0 +1,10 @@
+{
+  "version": "20261221170000",
+  "description": "Persist Table Assistant realtime notifications in transaction order.",
+  "transactional": true,
+  "statements": [
+    "CREATE TABLE table_assistant_realtime_outbox (\r\n    sequence BIGSERIAL PRIMARY KEY,\r\n    room_id VARCHAR(36) NOT NULL REFERENCES room(id) ON DELETE CASCADE,\r\n    event JSONB NOT NULL,\r\n    available_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,\r\n    attempts INTEGER NOT NULL DEFAULT 0\r\n)",
+    "CREATE INDEX idx_table_assistant_realtime_room_sequence ON table_assistant_realtime_outbox(room_id, sequence)",
+    "CREATE INDEX idx_table_assistant_realtime_available ON table_assistant_realtime_outbox(available_at, sequence)"
+  ]
+}

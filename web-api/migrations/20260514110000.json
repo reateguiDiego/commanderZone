@@ -1,0 +1,8 @@
+{
+  "version": "20260514110000",
+  "description": "Store printed card loyalty from local Scryfall catalog data.",
+  "transactional": true,
+  "statements": [
+    "ALTER TABLE card ADD COLUMN IF NOT EXISTS loyalty VARCHAR(16) DEFAULT NULL"
+  ]
+}

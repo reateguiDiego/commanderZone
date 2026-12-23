@@ -1,0 +1,21 @@
+{
+  "version": "20260706120000",
+  "description": "Add Scryfall deck analysis catalog fields.",
+  "transactional": true,
+  "statements": [
+    "ALTER TABLE card ADD COLUMN IF NOT EXISTS keywords JSON NOT NULL DEFAULT '[]'",
+    "ALTER TABLE card ADD COLUMN IF NOT EXISTS edhrec_rank INT DEFAULT NULL",
+    "ALTER TABLE card ADD COLUMN IF NOT EXISTS is_game_changer BOOLEAN NOT NULL DEFAULT false",
+    "ALTER TABLE card ADD COLUMN IF NOT EXISTS defense TEXT DEFAULT NULL",
+    "ALTER TABLE card ADD COLUMN IF NOT EXISTS loyalty TEXT DEFAULT NULL",
+    "ALTER TABLE card ADD COLUMN IF NOT EXISTS mana_value NUMERIC(4,1) DEFAULT NULL",
+    "ALTER TABLE card ADD COLUMN IF NOT EXISTS produced_mana JSON NOT NULL DEFAULT '[]'",
+    "ALTER TABLE card ADD COLUMN IF NOT EXISTS card_faces JSON NOT NULL DEFAULT '[]'",
+    "ALTER TABLE card ADD COLUMN IF NOT EXISTS oracle_id VARCHAR(36) DEFAULT NULL",
+    "ALTER TABLE card ADD COLUMN IF NOT EXISTS power TEXT DEFAULT NULL",
+    "ALTER TABLE card ADD COLUMN IF NOT EXISTS toughness TEXT DEFAULT NULL",
+    "CREATE INDEX IF NOT EXISTS idx_card_oracle_id ON card (oracle_id)",
+    "CREATE INDEX IF NOT EXISTS idx_card_edhrec_rank_commander_legal ON card (edhrec_rank) WHERE commander_legal = true",
+    "CREATE INDEX IF NOT EXISTS idx_card_is_game_changer_true ON card (is_game_changer) WHERE is_game_changer = true"
+  ]
+}

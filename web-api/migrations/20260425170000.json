@@ -1,0 +1,12 @@
+{
+  "version": "20260425170000",
+  "description": "Add card analysis metadata from Scryfall.",
+  "transactional": true,
+  "statements": [
+    "ALTER TABLE card ADD COLUMN IF NOT EXISTS mana_value DOUBLE PRECISION DEFAULT NULL",
+    "ALTER TABLE card ADD COLUMN IF NOT EXISTS produced_mana JSON NOT NULL DEFAULT '[]'",
+    "ALTER TABLE card ADD COLUMN IF NOT EXISTS prices JSON NOT NULL DEFAULT '[]'",
+    "ALTER TABLE card ALTER produced_mana DROP DEFAULT",
+    "ALTER TABLE card ALTER prices DROP DEFAULT"
+  ]
+}

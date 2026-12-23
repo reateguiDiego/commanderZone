@@ -197,6 +197,24 @@ func TestAllDisconnectedClearsVotesInSnapshotWithoutGameplayEvent(t *testing.T) 
 	if result := gameActor.Submit(context.Background(), open, ""); result.Err != nil {
 		t.Fatalf("open vote: %v", result.Err)
 	}
+	_, _, release, err := service.AcquireConnection(context.Background(), gameID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	since := time.Now().UTC()
+	if _, idle, err := service.AllDisconnectedHandoffIfIdle(gameID, since); err != nil || idle {
+		t.Fatalf("pending handshake was treated as absent: idle=%v err=%v", idle, err)
+	}
+	if err := service.ClearDisconnectVotesForAllOffline(context.Background(), gameID); err != nil {
+		t.Fatal(err)
+	}
+	if len(gameActor.Snapshot().DisconnectVotes) == 0 {
+		t.Fatal("pending reconnect allowed an obsolete cleanup")
+	}
+	release()
+	if handoff, idle, err := service.AllDisconnectedHandoffIfIdle(gameID, since); err != nil || !idle || !handoff.OccurredAt.Equal(since) {
+		t.Fatalf("idle observation = %#v idle=%v err=%v", handoff, idle, err)
+	}
 	if err := service.ClearDisconnectVotesForAllOffline(context.Background(), gameID); err != nil {
 		t.Fatalf("clear all disconnected votes: %v", err)
 	}
@@ -826,5 +844,86 @@ func shutdownService(t *testing.T, service *Service) {
 	defer cancel()
 	if err := service.Shutdown(ctx); err != nil {
 		t.Fatalf("shutdown failed: %v", err)
+	}
+}
+
+func TestReconstructStateReplaysWithoutStartingActor(t *testing.T) {
+	ctx := context.Background()
+	id := "reconstruct-test"
+	store := persistence.NewInMemoryEventStore()
+	if err := saveRuntimeSnapshot(t, store, runtimeTestState(id)); err != nil {
+		t.Fatal(err)
+	}
+	writer := NewServiceWithStore(store, 8, nil)
+	a, _, err := writer.LoadActorRecovered(ctx, id, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	result := a.Submit(ctx, protocol.CommandEnvelopeV2{GameID: id, BaseVersion: 1, ClientActionID: "life-replay", Type: "life.changed", Payload: map[string]any{"playerId": "p1", "delta": -3}}, "p1")
+	if result.Err != nil {
+		t.Fatal(result.Err)
+	}
+	want := a.Snapshot()
+	shutdownService(t, writer)
+	reader := NewServiceWithStore(store, 8, nil)
+	defer shutdownService(t, reader)
+	got, err := reader.ReconstructState(ctx, id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Version != want.Version || !reflect.DeepEqual(got.Players, want.Players) {
+		t.Fatalf("reconstruction mismatch: %#v %#v", got.Players, want.Players)
+	}
+	if _, ok := reader.Actor(id); ok {
+		t.Fatal("read created actor")
+	}
+	events, err := store.EventsAfter(ctx, id, 1)
+	if err != nil || len(events) != 1 {
+		t.Fatal(events, err)
+	}
+	if _, err = reader.ReconstructState(ctx, "missing"); !errors.Is(err, ErrActorStateNotFound) {
+		t.Fatal(err)
+	}
+}
+
+func TestReconstructionUsesEarlierCheckpointAfterCorruption(t *testing.T) {
+	ctx := context.Background()
+	store := persistence.NewInMemoryEventStore()
+	game := runtimeTestState("game-1")
+	first, err := persistence.NewCompactSnapshot(game)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = store.SaveSnapshot(ctx, first); err != nil {
+		t.Fatal(err)
+	}
+	writer := NewServiceWithStore(store, 8, nil)
+	a, _, err := writer.LoadActorRecovered(ctx, "game-1", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	result := a.ApplyDirect(ctx, protocol.CommandEnvelopeV2{GameID: "game-1", BaseVersion: 1, ClientActionID: "life-recovery", Type: "life.changed", Payload: map[string]any{"playerId": "p1", "delta": -3}}, "p1")
+	if result.Err != nil {
+		t.Fatal(result.Err)
+	}
+	corrupt := a.Snapshot()
+	corrupt.Zones["p1"] = state.PlayerZones{Hand: []string{"missing"}}
+	bad, err := persistence.NewCompactSnapshot(corrupt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = store.SaveSnapshot(ctx, bad); err != nil {
+		t.Fatal(err)
+	}
+	reader := NewServiceWithStore(store, 8, nil)
+	recovered, err := reader.ReconstructState(ctx, "game-1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if recovered.Version != 2 || recovered.Players["p1"]["life"] != 37 {
+		t.Fatalf("incorrect recovered state: %#v", recovered)
+	}
+	if _, ok := reader.Actor("game-1"); ok {
+		t.Fatal("read recovery started actor")
 	}
 }

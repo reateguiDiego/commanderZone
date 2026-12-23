@@ -1,0 +1,10 @@
+{
+  "version": "20260813090000",
+  "description": "Hibernate all-disconnected runtimes after a short hot grace before final expiry.",
+  "transactional": true,
+  "statements": [
+    "ALTER TABLE game ADD COLUMN all_disconnected_hibernate_requested_at TIMESTAMP(0) WITHOUT TIME ZONE DEFAULT NULL",
+    "ALTER TABLE game_runtime_stop_queue ADD COLUMN action VARCHAR(16) NOT NULL DEFAULT 'stop'",
+    "ALTER TABLE game_runtime_stop_queue ADD CONSTRAINT chk_game_runtime_stop_queue_action CHECK (action IN ('hibernate', 'stop'))"
+  ]
+}

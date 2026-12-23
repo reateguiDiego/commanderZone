@@ -1,0 +1,8 @@
+{
+  "version": "20260507190000",
+  "description": "Make user display names unique.",
+  "transactional": true,
+  "statements": [
+    "CREATE UNIQUE INDEX IF NOT EXISTS uniq_user_display_name ON app_user (display_name)"
+  ]
+}

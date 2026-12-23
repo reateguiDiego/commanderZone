@@ -1,0 +1,25 @@
+{
+  "version": "20260625134500",
+  "description": "Add covering sort indexes for materialized card search entries.",
+  "transactional": true,
+  "statements": [
+    "CREATE INDEX IF NOT EXISTS idx_card_search_entry_lang_name_full ON card_search_entry (lang, sort_name, name, card_id)",
+    "CREATE INDEX IF NOT EXISTS idx_card_search_entry_lang_mana_full ON card_search_entry (lang, mana_value, sort_name, name, card_id)",
+    "CREATE INDEX IF NOT EXISTS idx_card_search_entry_standard_name_full ON card_search_entry (lang, sort_name, name, card_id) WHERE legal_standard",
+    "CREATE INDEX IF NOT EXISTS idx_card_search_entry_standard_mana_full ON card_search_entry (lang, mana_value, sort_name, name, card_id) WHERE legal_standard",
+    "CREATE INDEX IF NOT EXISTS idx_card_search_entry_pioneer_name_full ON card_search_entry (lang, sort_name, name, card_id) WHERE legal_pioneer",
+    "CREATE INDEX IF NOT EXISTS idx_card_search_entry_pioneer_mana_full ON card_search_entry (lang, mana_value, sort_name, name, card_id) WHERE legal_pioneer",
+    "CREATE INDEX IF NOT EXISTS idx_card_search_entry_modern_name_full ON card_search_entry (lang, sort_name, name, card_id) WHERE legal_modern",
+    "CREATE INDEX IF NOT EXISTS idx_card_search_entry_modern_mana_full ON card_search_entry (lang, mana_value, sort_name, name, card_id) WHERE legal_modern",
+    "CREATE INDEX IF NOT EXISTS idx_card_search_entry_legacy_name_full ON card_search_entry (lang, sort_name, name, card_id) WHERE legal_legacy",
+    "CREATE INDEX IF NOT EXISTS idx_card_search_entry_legacy_mana_full ON card_search_entry (lang, mana_value, sort_name, name, card_id) WHERE legal_legacy",
+    "CREATE INDEX IF NOT EXISTS idx_card_search_entry_vintage_name_full ON card_search_entry (lang, sort_name, name, card_id) WHERE legal_vintage",
+    "CREATE INDEX IF NOT EXISTS idx_card_search_entry_vintage_mana_full ON card_search_entry (lang, mana_value, sort_name, name, card_id) WHERE legal_vintage",
+    "CREATE INDEX IF NOT EXISTS idx_card_search_entry_commander_name_full ON card_search_entry (lang, sort_name, name, card_id) WHERE legal_commander",
+    "CREATE INDEX IF NOT EXISTS idx_card_search_entry_commander_mana_full ON card_search_entry (lang, mana_value, sort_name, name, card_id) WHERE legal_commander",
+    "CREATE INDEX IF NOT EXISTS idx_card_search_entry_brawl_name_full ON card_search_entry (lang, sort_name, name, card_id) WHERE legal_brawl",
+    "CREATE INDEX IF NOT EXISTS idx_card_search_entry_brawl_mana_full ON card_search_entry (lang, mana_value, sort_name, name, card_id) WHERE legal_brawl",
+    "CREATE INDEX IF NOT EXISTS idx_card_search_entry_pauper_name_full ON card_search_entry (lang, sort_name, name, card_id) WHERE legal_pauper",
+    "CREATE INDEX IF NOT EXISTS idx_card_search_entry_pauper_mana_full ON card_search_entry (lang, mana_value, sort_name, name, card_id) WHERE legal_pauper"
+  ]
+}

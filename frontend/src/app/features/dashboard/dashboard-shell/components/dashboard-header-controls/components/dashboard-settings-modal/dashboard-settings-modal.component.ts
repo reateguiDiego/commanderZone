@@ -318,12 +318,8 @@ export class DashboardSettingsModalComponent {
   }
 
   cancel(): void {
-    if (this.nestedEditorOpen()) {
-      this.closeNestedEditor();
-      return;
-    }
-
     this.discardDraft();
+    this.closeNestedEditor();
     this.closeRequested.emit();
   }
 

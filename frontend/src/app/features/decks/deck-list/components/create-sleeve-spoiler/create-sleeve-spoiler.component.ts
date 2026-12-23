@@ -1,6 +1,5 @@
 import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, HostListener, OnDestroy, computed, input, output, signal, viewChild } from '@angular/core';
 import { RuntimeTranslatePipe } from '../../../../../core/localization/runtime-translate.pipe';
-import { CzButtonDirective } from '../../../../../shared/ui/button/button.directive';
 import { PrettyScrollDirective } from '../../../../../shared/ui/pretty-scroll/pretty-scroll.directive';
 import { TabListComponent, type TabListItem } from '../../../../../shared/ui/tab-list/tab-list.component';
 
@@ -145,16 +144,15 @@ export function sleevePathFromName(name: string | null | undefined): string {
 
 @Component({
   selector: 'app-create-sleeve-spoiler',
-  imports: [CzButtonDirective, PrettyScrollDirective, RuntimeTranslatePipe, TabListComponent],
+  imports: [PrettyScrollDirective, RuntimeTranslatePipe, TabListComponent],
   templateUrl: './create-sleeve-spoiler.component.html',
   styleUrl: './create-sleeve-spoiler.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CreateSleeveSpoilerComponent implements AfterViewInit, OnDestroy {
   readonly selectedSleevePath = input.required<string>();
-  readonly initialSleevePath = input.required<string>();
   readonly sleeveSelected = output<string>();
-  readonly save = output<void>();
+  readonly tierChange = output<'free' | 'premium'>();
   readonly sleeveGrid = viewChild<ElementRef<HTMLElement>>('sleeveGrid');
   readonly activeTier = signal<SleeveTierTab>('free');
   readonly tierTabItems: readonly TabListItem[] = [
@@ -167,7 +165,6 @@ export class CreateSleeveSpoilerComponent implements AfterViewInit, OnDestroy {
 
     return SLEEVE_OPTIONS.filter((sleeve) => sleeve.premium === premium);
   });
-  readonly canSave = computed(() => this.selectedSleevePath() !== this.initialSleevePath());
   private hoverPreviewTimer: ReturnType<typeof setTimeout> | null = null;
   private pendingHoverPreview: PendingSleeveHoverPreview | null = null;
 
@@ -187,17 +184,10 @@ export class CreateSleeveSpoilerComponent implements AfterViewInit, OnDestroy {
   switchTierFromList(tier: string): void {
     if (tier === 'free' || tier === 'premium') {
       this.activeTier.set(tier);
+      this.tierChange.emit(tier);
       this.hideHoverPreview();
       this.scrollSleeveGridToTop();
     }
-  }
-
-  saveSelection(): void {
-    if (!this.canSave()) {
-      return;
-    }
-
-    this.save.emit();
   }
 
   showHoverPreview(event: MouseEvent, sleeve: SleeveOption): void {

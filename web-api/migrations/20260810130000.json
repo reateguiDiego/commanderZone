@@ -1,0 +1,10 @@
+{
+  "version": "20260810130000",
+  "description": "Persist the indexed game lifecycle control-plane projection and idempotency cursor.",
+  "transactional": true,
+  "statements": [
+    "ALTER TABLE game\r\n    ADD COLUMN lifecycle_state JSON NOT NULL DEFAULT '{\"players\": {}}',\r\n    ADD COLUMN winner_player_id VARCHAR(36) DEFAULT NULL,\r\n    ADD COLUMN finished_at TIMESTAMP(0) WITHOUT TIME ZONE DEFAULT NULL,\r\n    ADD COLUMN finish_reason VARCHAR(40) DEFAULT NULL,\r\n    ADD COLUMN all_disconnected_since TIMESTAMP(0) WITHOUT TIME ZONE DEFAULT NULL,\r\n    ADD COLUMN next_lifecycle_at TIMESTAMP(0) WITHOUT TIME ZONE DEFAULT NULL,\r\n    ADD COLUMN lifecycle_generation INT NOT NULL DEFAULT 0,\r\n    ADD COLUMN lifecycle_fencing BIGINT NOT NULL DEFAULT 0,\r\n    ADD COLUMN lifecycle_version INT NOT NULL DEFAULT 0,\r\n    ADD COLUMN last_lifecycle_event_id VARCHAR(120) DEFAULT NULL,\r\n    ADD COLUMN last_lifecycle_occurred_at TIMESTAMP(0) WITHOUT TIME ZONE DEFAULT NULL",
+    "ALTER TABLE game\r\n    ALTER COLUMN lifecycle_state DROP DEFAULT,\r\n    ALTER COLUMN lifecycle_generation DROP DEFAULT,\r\n    ALTER COLUMN lifecycle_fencing DROP DEFAULT,\r\n    ALTER COLUMN lifecycle_version DROP DEFAULT",
+    "CREATE INDEX idx_game_next_lifecycle_at ON game (next_lifecycle_at) WHERE next_lifecycle_at IS NOT NULL"
+  ]
+}

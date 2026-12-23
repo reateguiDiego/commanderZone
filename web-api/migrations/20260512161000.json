@@ -1,0 +1,10 @@
+{
+  "version": "20260512161000",
+  "description": "Add deck game background and sleeves names",
+  "transactional": true,
+  "statements": [
+    "ALTER TABLE deck ADD background_name VARCHAR(80) NOT NULL DEFAULT 'back_5'",
+    "ALTER TABLE deck ADD sleeves_name VARCHAR(80) NOT NULL DEFAULT 'facedown_card'",
+    "UPDATE deck SET background_name = 'back_5', sleeves_name = 'facedown_card'"
+  ]
+}

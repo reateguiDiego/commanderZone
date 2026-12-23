@@ -2,18 +2,15 @@
   display: block;
   min-width: 0;
   --create-sleeve-image-width: 9.4rem;
-  --create-sleeve-image-height: 13.26rem;
   --create-sleeve-option-width: 10.04rem;
-  --create-sleeve-option-height: 13.9rem;
 }
 
 .create-sleeve-spoiler {
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  gap: 0.7rem;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 1rem;
   min-width: 0;
-  height: min(56.5rem, calc(100dvh - 9rem));
-  padding: 0.65rem;
+  max-height: var(--cosmetic-grid-max-height, min(32rem, max(10rem, calc(100dvh - 14rem))));
 }
 
 .create-sleeve-tier-tabs {
@@ -23,15 +20,10 @@
   --cz-tab-track-size: minmax(0, 1fr);
 }
 
-.create-sleeve-spoiler-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 0.75rem;
-}
-
 .create-sleeve-spoiler-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(var(--create-sleeve-option-width), var(--create-sleeve-option-width)));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--create-sleeve-option-width)), 1fr));
+  grid-auto-rows: max-content;
   gap: 0.7rem;
   align-content: start;
   justify-content: center;
@@ -42,14 +34,19 @@
   padding: 0.1rem 0.25rem 0.1rem 0;
 }
 
+.create-sleeve-spoiler-grid:has(> :only-child) {
+  grid-template-columns: minmax(0, var(--create-sleeve-option-width));
+}
+
 .create-sleeve-option {
   all: unset;
   box-sizing: border-box;
   position: relative;
-  display: grid;
-  place-items: center;
-  width: var(--create-sleeve-option-width);
-  height: var(--create-sleeve-option-height);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  aspect-ratio: 10.04 / 13.9;
   min-width: 0;
   padding: 0.32rem;
   border: 1px solid rgb(var(--cz-primary-rgb) / 18%);
@@ -123,10 +120,25 @@
     0 0.65rem 1.3rem rgb(var(--cz-bg-rgb) / 28%);
 }
 
+.create-sleeve-option.is-selected::after {
+  position: absolute;
+  top: 0.55rem;
+  left: 0.55rem;
+  display: grid;
+  place-items: center;
+  width: 1.4rem;
+  height: 1.4rem;
+  border-radius: 50%;
+  background: var(--cz-accent);
+  color: var(--cz-bg);
+  font-weight: 900;
+  content: '✓';
+}
+
 .create-sleeve-option-image {
   display: block;
-  width: var(--create-sleeve-image-width);
-  height: var(--create-sleeve-image-height);
+  width: min(100%, var(--create-sleeve-image-width));
+  height: auto;
   aspect-ratio: 78 / 110;
   border-radius: 10px;
   object-fit: cover;
@@ -171,13 +183,7 @@
 @media (max-width: 520px) {
   :host {
     --create-sleeve-image-width: 7.6rem;
-    --create-sleeve-image-height: 10.72rem;
     --create-sleeve-option-width: 8.24rem;
-    --create-sleeve-option-height: 11.36rem;
-  }
-
-  .create-sleeve-spoiler {
-    height: min(34rem, calc(100dvh - 8rem));
   }
 
   .create-sleeve-hover-preview {

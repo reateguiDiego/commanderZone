@@ -28,4 +28,17 @@ describe('VisibilityChoiceComponent', () => {
 
     expect(emitted).toEqual(['public']);
   });
+
+  it('reflects the selected visibility for assistive technology', () => {
+    const buttons: NodeListOf<HTMLButtonElement> = fixture.nativeElement.querySelectorAll('button');
+
+    expect(buttons[0].getAttribute('aria-pressed')).toBe('false');
+    expect(buttons[1].getAttribute('aria-pressed')).toBe('true');
+
+    fixture.componentRef.setInput('value', 'public');
+    fixture.detectChanges();
+
+    expect(buttons[0].getAttribute('aria-pressed')).toBe('true');
+    expect(buttons[1].getAttribute('aria-pressed')).toBe('false');
+  });
 });

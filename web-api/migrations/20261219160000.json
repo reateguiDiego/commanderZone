@@ -1,0 +1,12 @@
+{
+  "version": "20261219160000",
+  "description": "Support folded prefix searches with B-tree pattern indexes.",
+  "transactional": false,
+  "statements": [
+    "CREATE INDEX CONCURRENTLY idx_card_name_folded_prefix ON card ((LOWER(immutable_unaccent(normalized_name))) text_pattern_ops)",
+    "CREATE INDEX CONCURRENTLY idx_card_printed_folded_prefix ON card ((LOWER(immutable_unaccent(COALESCE(printed_name, '')))) text_pattern_ops)",
+    "CREATE INDEX CONCURRENTLY idx_card_flavor_folded_prefix ON card ((LOWER(immutable_unaccent(COALESCE(flavor_name, '')))) text_pattern_ops)",
+    "CREATE INDEX CONCURRENTLY idx_locale_name_folded_prefix ON card_print_locale ((LOWER(immutable_unaccent(COALESCE(name, '')))) text_pattern_ops)",
+    "CREATE INDEX CONCURRENTLY idx_locale_printed_folded_prefix ON card_print_locale ((LOWER(immutable_unaccent(COALESCE(printed_name, '')))) text_pattern_ops)"
+  ]
+}

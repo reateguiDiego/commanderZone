@@ -1,0 +1,10 @@
+{
+  "version": "20260813130000",
+  "description": "Queue normal waiting rooms for low-cost inactivity cleanup.",
+  "transactional": true,
+  "statements": [
+    "ALTER TABLE room ADD COLUMN IF NOT EXISTS waiting_expires_at TIMESTAMP(0) WITHOUT TIME ZONE DEFAULT NULL",
+    "CREATE INDEX IF NOT EXISTS idx_room_waiting_expires_at ON room (waiting_expires_at) WHERE waiting_expires_at IS NOT NULL",
+    "UPDATE room\r\nSET waiting_expires_at = updated_at + INTERVAL '30 minutes'\r\nWHERE status = 'waiting'\r\n  AND game_id IS NULL\r\n  AND waiting_expires_at IS NULL\r\n  AND NOT EXISTS (SELECT 1 FROM table_assistant_room assistant WHERE assistant.room_id = room.id)"
+  ]
+}

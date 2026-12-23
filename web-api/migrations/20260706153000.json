@@ -1,0 +1,13 @@
+{
+  "version": "20260706153000",
+  "description": "Create denormalized Commander Spellbook combo analysis profiles.",
+  "transactional": true,
+  "statements": [
+    "CREATE TABLE IF NOT EXISTS combo_analysis_profile (\r\n    combo_variant_id VARCHAR(36) NOT NULL,\r\n    external_id TEXT NOT NULL,\r\n    required_oracle_ids JSONB NOT NULL DEFAULT '[]',\r\n    required_count SMALLINT NOT NULL,\r\n    combo_size SMALLINT NOT NULL,\r\n    identity JSONB NOT NULL DEFAULT '[]',\r\n    features JSONB NOT NULL DEFAULT '[]',\r\n    produces_win BOOLEAN NOT NULL DEFAULT false,\r\n    produces_infinite_mana BOOLEAN NOT NULL DEFAULT false,\r\n    produces_infinite_damage BOOLEAN NOT NULL DEFAULT false,\r\n    produces_infinite_tokens BOOLEAN NOT NULL DEFAULT false,\r\n    produces_infinite_draw BOOLEAN NOT NULL DEFAULT false,\r\n    produces_mill BOOLEAN NOT NULL DEFAULT false,\r\n    produces_lock BOOLEAN NOT NULL DEFAULT false,\r\n    requires_commander BOOLEAN NOT NULL DEFAULT false,\r\n    requires_graveyard BOOLEAN NOT NULL DEFAULT false,\r\n    requires_battlefield BOOLEAN NOT NULL DEFAULT false,\r\n    requires_template BOOLEAN NOT NULL DEFAULT false,\r\n    popularity INT DEFAULT NULL,\r\n    bracket_tag TEXT DEFAULT NULL,\r\n    combo_power_score SMALLINT DEFAULT NULL,\r\n    combo_complexity_score SMALLINT DEFAULT NULL,\r\n    analysis_hash TEXT NOT NULL,\r\n    updated_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL,\r\n    PRIMARY KEY (combo_variant_id),\r\n    CONSTRAINT fk_combo_analysis_profile_variant FOREIGN KEY (combo_variant_id) REFERENCES spellbook_combo_variant (id) ON DELETE CASCADE\r\n)",
+    "CREATE INDEX IF NOT EXISTS idx_combo_analysis_profile_required_oracle_ids_gin ON combo_analysis_profile USING GIN (required_oracle_ids)",
+    "CREATE INDEX IF NOT EXISTS idx_combo_analysis_profile_features_gin ON combo_analysis_profile USING GIN (features)",
+    "CREATE INDEX IF NOT EXISTS idx_combo_analysis_profile_produces_win ON combo_analysis_profile (produces_win)",
+    "CREATE INDEX IF NOT EXISTS idx_combo_analysis_profile_produces_infinite_mana ON combo_analysis_profile (produces_infinite_mana)",
+    "CREATE INDEX IF NOT EXISTS idx_combo_analysis_profile_bracket_tag ON combo_analysis_profile (bracket_tag)"
+  ]
+}

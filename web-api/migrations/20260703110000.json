@@ -1,0 +1,9 @@
+{
+  "version": "20260703110000",
+  "description": "Rebuild community deck public slugs with commander and deck names.",
+  "transactional": true,
+  "statements": [
+    "ALTER TABLE deck ALTER public_slug TYPE VARCHAR(220)",
+    "WITH public_deck_slug_source AS (\r\n    SELECT\r\n        d.id AS deck_id,\r\n        d.name AS deck_name,\r\n        COALESCE((\r\n            SELECT c.name\r\n            FROM deck_card dc\r\n            JOIN card c ON c.id = dc.card_id\r\n            WHERE dc.deck_id = d.id\r\n              AND dc.section = 'commander'\r\n            ORDER BY dc.id ASC\r\n            LIMIT 1\r\n        ), 'deck') AS commander_name\r\n    FROM deck d\r\n    WHERE d.visibility = 'public'\r\n)\r\nUPDATE deck d\r\nSET public_slug = CONCAT(\r\n    COALESCE(NULLIF(TRIM(BOTH '-' FROM REGEXP_REPLACE(LOWER(public_deck_slug_source.commander_name), '[^a-z0-9]+', '-', 'g')), ''), 'deck'),\r\n    '-',\r\n    COALESCE(NULLIF(TRIM(BOTH '-' FROM REGEXP_REPLACE(LOWER(public_deck_slug_source.deck_name), '[^a-z0-9]+', '-', 'g')), ''), 'deck'),\r\n    '-',\r\n    RIGHT(REPLACE(d.id, '-', ''), 8)\r\n)\r\nFROM public_deck_slug_source\r\nWHERE d.id = public_deck_slug_source.deck_id"
+  ]
+}

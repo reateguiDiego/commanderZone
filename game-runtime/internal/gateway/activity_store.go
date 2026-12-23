@@ -3,6 +3,7 @@ package gateway
 import (
 	"context"
 	"crypto/sha1"
+	"crypto/sha256"
 	"database/sql"
 	"encoding/hex"
 	"encoding/json"
@@ -80,7 +81,8 @@ func (s *PostgresActivityStore) AppendChatMessage(ctx context.Context, gameID st
 	if s == nil || s.db == nil {
 		return nil, errActivityUnavailable
 	}
-	body := strings.TrimSpace(fmt.Sprint(command.Payload["message"]))
+	message, _ := command.Payload["message"].(string)
+	body := strings.TrimSpace(message)
 	if body == "" {
 		return nil, errChatMessageRequired
 	}
@@ -92,6 +94,9 @@ func (s *PostgresActivityStore) AppendChatMessage(ctx context.Context, gameID st
 	actorDisplayName, actorFound, err := s.playerDisplayName(ctx, gameID, actorID)
 	if err != nil {
 		return nil, err
+	}
+	if !actorFound {
+		return nil, errChatReactionDenied
 	}
 	actorDisplayName = persistedActorDisplayName(actorID, actorDisplayName, actorFound)
 
@@ -114,7 +119,7 @@ func (s *PostgresActivityStore) AppendChatMessage(ctx context.Context, gameID st
 		targetDisplayName = name
 	}
 
-	messageID := stableUUID("chat-message", gameID, command.ClientActionID)
+	messageID := stableUUID("chat-message", gameID, actorID, command.ClientActionID)
 	now := time.Now().UTC().Truncate(time.Second)
 	reactions, _ := json.Marshal(map[string][]chatReactionEntry{})
 	_, err = s.db.ExecContext(ctx, `
@@ -129,6 +134,9 @@ ON CONFLICT (message_id) DO NOTHING
 	record, err := s.chatRecord(ctx, gameID, messageID)
 	if err != nil {
 		return nil, err
+	}
+	if record.UserID != actorID || record.Message != body || record.TargetPlayerID != targetID {
+		return nil, errors.New("client action already used")
 	}
 	return chatPatches(gameID, version, command.ClientActionID, record), nil
 }
@@ -150,6 +158,20 @@ func (s *PostgresActivityStore) ToggleChatReaction(ctx context.Context, gameID s
 	}
 	defer func() { _ = tx.Rollback() }()
 
+	if _, err = tx.ExecContext(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1,0))`, "game-chat:"+gameID); err != nil {
+		return nil, err
+	}
+	canonical, _ := json.Marshal(map[string]any{"type": command.Type, "payload": command.Payload})
+	hash := sha256.Sum256(canonical)
+	fingerprint := hex.EncodeToString(hash[:])
+	var prior string
+	receiptErr := tx.QueryRowContext(ctx, `SELECT fingerprint FROM game_chat_command_receipt WHERE game_id=$1 AND actor_id=$2 AND action_id=$3`, gameID, actorID, command.ClientActionID).Scan(&prior)
+	if receiptErr != nil && !errors.Is(receiptErr, sql.ErrNoRows) {
+		return nil, receiptErr
+	}
+	if receiptErr == nil && prior != fingerprint {
+		return nil, errors.New("client action already used")
+	}
 	record, err := s.chatRecordForUpdate(ctx, tx, gameID, messageID)
 	if err != nil {
 		return nil, err
@@ -165,9 +187,12 @@ func (s *PostgresActivityStore) ToggleChatReaction(ctx context.Context, gameID s
 		return nil, err
 	}
 	if !ok {
-		actorName = actorID
+		return nil, errChatReactionDenied
 	}
 
+	if receiptErr == nil {
+		return reactionPatches(gameID, version, command.ClientActionID, record), nil
+	}
 	reactions := toggleReaction(record.Reactions, reaction, chatReactionEntry{
 		UserID:      actorID,
 		DisplayName: actorName,
@@ -184,10 +209,12 @@ WHERE game_id = $3 AND message_id = $4
 `, string(payload), time.Now().UTC().Truncate(time.Second), gameID, messageID); err != nil {
 		return nil, err
 	}
+	if _, err = tx.ExecContext(ctx, `INSERT INTO game_chat_command_receipt(game_id,actor_id,action_id,fingerprint,event) VALUES($1,$2,$3,$4,jsonb_build_object('id',$7::text,'type','chat.reaction.toggled','payload',jsonb_build_object('messageId',$5::text,'reaction',$6::text),'createdBy',$2::varchar,'createdAt',now(),'version',$8::bigint,'clientActionId',$3::varchar))`, gameID, actorID, command.ClientActionID, fingerprint, messageID, reaction, stableUUID("chat-reaction", gameID, actorID, command.ClientActionID), version); err != nil {
+		return nil, err
+	}
 	if err := tx.Commit(); err != nil {
 		return nil, err
 	}
-
 	record, err = s.chatRecord(ctx, gameID, messageID)
 	if err != nil {
 		return nil, err

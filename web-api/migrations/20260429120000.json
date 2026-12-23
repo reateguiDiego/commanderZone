@@ -1,0 +1,14 @@
+{
+  "version": "20260429120000",
+  "description": "Add friendships, room invites and user presence tracking.",
+  "transactional": true,
+  "statements": [
+    "ALTER TABLE app_user ADD last_seen_at TIMESTAMP(0) WITHOUT TIME ZONE DEFAULT NULL",
+    "CREATE TABLE room_invite (id VARCHAR(36) NOT NULL, room_id VARCHAR(36) NOT NULL, sender_id VARCHAR(36) NOT NULL, recipient_id VARCHAR(36) NOT NULL, status VARCHAR(24) NOT NULL, created_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL, updated_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL, PRIMARY KEY(id))",
+    "CREATE INDEX idx_room_invite_recipient ON room_invite (recipient_id)",
+    "CREATE INDEX idx_room_invite_room ON room_invite (room_id)",
+    "ALTER TABLE room_invite ADD CONSTRAINT FK_85B2147554177093 FOREIGN KEY (room_id) REFERENCES room (id) ON DELETE CASCADE NOT DEFERRABLE INITIALLY IMMEDIATE",
+    "ALTER TABLE room_invite ADD CONSTRAINT FK_85B21475F624B39D FOREIGN KEY (sender_id) REFERENCES app_user (id) ON DELETE CASCADE NOT DEFERRABLE INITIALLY IMMEDIATE",
+    "ALTER TABLE room_invite ADD CONSTRAINT FK_85B21475E92F8F78 FOREIGN KEY (recipient_id) REFERENCES app_user (id) ON DELETE CASCADE NOT DEFERRABLE INITIALLY IMMEDIATE"
+  ]
+}

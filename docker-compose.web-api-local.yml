@@ -1,0 +1,165 @@
+# Standalone local Go stack. Use docker compose -f docker-compose.web-api-local.yml.
+name: commanderzone
+x-go-environment: &go-environment
+  APP_ENV: ${APP_ENV:-dev}
+  APP_SECRET: ${APP_SECRET:-commanderzone-dev-secret-change-me}
+  DATABASE_URL: ${LOCAL_DATABASE_URL:-postgresql://commanderzone:commanderzone@database:5432/commanderzone}
+  JWT_SECRET_KEY: ${JWT_SECRET_KEY:-change-this-jwt-dev-secret-with-at-least-32-chars}
+  GAME_RUNTIME_INTERNAL_URL: http://game-runtime:8091
+  GAME_RUNTIME_TICKET_SECRET: ${GAME_RUNTIME_TICKET_SECRET:-commanderzone-dev-runtime-secret-change-me}
+  GAME_RUNTIME_WEBSOCKET_PUBLIC_URL: ${GAME_RUNTIME_WEBSOCKET_PUBLIC_URL:-ws://127.0.0.1:8091/ws}
+  GAME_ALL_DISCONNECTED_HOT_GRACE_SECONDS: ${GAME_ALL_DISCONNECTED_HOT_GRACE_SECONDS:-120}
+  GAME_ALL_DISCONNECTED_TOTAL_GRACE_SECONDS: ${GAME_ALL_DISCONNECTED_TOTAL_GRACE_SECONDS:-1800}
+  WAITING_ROOM_INACTIVITY_GRACE_SECONDS: ${WAITING_ROOM_INACTIVITY_GRACE_SECONDS:-1800}
+  MERCURE_URL: http://mercure/.well-known/mercure
+  MERCURE_PUBLIC_URL: ${MERCURE_PUBLIC_URL:-http://127.0.0.1:3000/.well-known/mercure}
+  MERCURE_JWT_SECRET: ${MERCURE_JWT_SECRET:-change-this-mercure-dev-secret-with-at-least-32-chars}
+  MAILER_DSN: ${MAILER_DSN:-smtp://mailpit:1025}
+  MAILER_FROM_ADDRESS: ${MAILER_FROM_ADDRESS:-no-reply@commanderzone.com}
+  MAILER_FROM_NAME: ${MAILER_FROM_NAME:-CommanderZone}
+  CONTACT_INBOX_ADDRESS: ${CONTACT_INBOX_ADDRESS:-info.dev.sunrise@gmail.com}
+  AUTH_PUBLIC_APP_URL: ${AUTH_PUBLIC_APP_URL:-http://localhost:4200}
+  GOOGLE_OIDC_CLIENT_IDS: ${GOOGLE_OIDC_CLIENT_IDS:-}
+  GOOGLE_OIDC_JWKS_URI: ${GOOGLE_OIDC_JWKS_URI:-https://www.googleapis.com/oauth2/v3/certs}
+  AUTH_ACCESS_TOKEN_TTL: ${AUTH_ACCESS_TOKEN_TTL:-900}
+  AUTH_REFRESH_TOKEN_TTL: ${AUTH_REFRESH_TOKEN_TTL:-604800}
+  AUTH_REFRESH_REPLAY_GRACE_SECONDS: ${AUTH_REFRESH_REPLAY_GRACE_SECONDS:-20}
+  AUTH_REFRESH_COOKIE_DOMAIN: ${AUTH_REFRESH_COOKIE_DOMAIN:-}
+  AUTH_REFRESH_COOKIE_SAMESITE: ${AUTH_REFRESH_COOKIE_SAMESITE:-lax}
+  USER_VISIT_HASH_SECRET: ${USER_VISIT_HASH_SECRET:-}
+  SCRYFALL_USER_AGENT: ${SCRYFALL_USER_AGENT:-CommanderZone/0.1 contact@example.local}
+  CORS_ALLOW_ORIGIN: '${CORS_ALLOW_ORIGIN:-^https?://(localhost|127\.0\.0\.1)(:[0-9]+)?$}'
+
+x-worker: &worker
+  image: commanderzone-web-api
+  restart: unless-stopped
+  environment: *go-environment
+  healthcheck:
+    disable: true
+  depends_on:
+    web-api:
+      condition: service_healthy
+
+services:
+  database-migrate:
+    image: commanderzone-web-api
+    build: ./web-api
+    command: ["database-migrate"]
+    environment: *go-environment
+    healthcheck:
+      disable: true
+    depends_on:
+      database:
+        condition: service_healthy
+
+  web-api:
+    image: commanderzone-web-api
+    build: ./web-api
+    restart: unless-stopped
+    environment:
+      <<: *go-environment
+      NOTIFICATION_WORKER_EXTERNAL: "1"
+    ports:
+      - "127.0.0.1:${API_PORT:-8000}:8092"
+      - "127.0.0.1:8092:8092"
+    networks:
+      default:
+        aliases: [api]
+    depends_on:
+      database-migrate:
+        condition: service_completed_successfully
+      mercure:
+        condition: service_started
+      mailpit:
+        condition: service_started
+      game-runtime:
+        condition: service_healthy
+
+  lifecycle-sweeper:
+    <<: *worker
+    command: ["game-lifecycle-sweep", "--watch", "--interval=5", "--batch-size=100"]
+
+  runtime-stop-worker:
+    <<: *worker
+    command: ["runtime-stop-worker", "--watch", "--interval=1", "--batch-size=100"]
+
+  room-lifecycle-sweeper:
+    <<: *worker
+    command: ["room-lifecycle-sweep", "--watch", "--interval=5", "--batch-size=100"]
+
+  moderation-evidence-worker:
+    <<: *worker
+    command: ["moderation-evidence-worker", "--watch", "--interval=1", "--batch-size=250"]
+
+  notification-worker:
+    <<: *worker
+    command: ["notification-worker", "--watch", "--interval=1", "--batch-size=100"]
+
+  game-runtime:
+    build:
+      context: ./game-runtime
+      args:
+        GO_BUILD_IMAGE: ${GAME_RUNTIME_GO_BUILD_IMAGE:-golang:1.22.12-bookworm}
+    restart: unless-stopped
+    environment:
+      GAME_RUNTIME_LISTEN: 0.0.0.0:8091
+      GAME_RUNTIME_OWNERSHIP_MODE: ${GAME_RUNTIME_OWNERSHIP_MODE:-single-node}
+      GAME_RUNTIME_PERSISTENCE: postgres
+      DATABASE_URL: ${LOCAL_DATABASE_URL:-postgresql://commanderzone:commanderzone@database:5432/commanderzone}
+      GAME_RUNTIME_TICKET_SECRET: ${GAME_RUNTIME_TICKET_SECRET:-commanderzone-dev-runtime-secret-change-me}
+      GAME_RUNTIME_COMMAND_TIMEOUT: ${GAME_RUNTIME_COMMAND_TIMEOUT:-15s}
+      GAME_RUNTIME_LIFECYCLE_URL: http://web-api:8092/internal/runtime/lifecycle
+      GAME_RUNTIME_LIFECYCLE_TIMEOUT: ${GAME_RUNTIME_LIFECYCLE_TIMEOUT:-5s}
+      GAME_RUNTIME_SNAPSHOT_URL: http://web-api:8092/internal/runtime/games
+      GAME_RUNTIME_SNAPSHOT_TIMEOUT: ${GAME_RUNTIME_SNAPSHOT_TIMEOUT:-5s}
+    ports:
+      - "127.0.0.1:${GAME_RUNTIME_PORT:-8091}:8091"
+      - "127.0.0.1:${GAME_WEBSOCKET_PORT:-8081}:8091"
+    depends_on:
+      database-migrate:
+        condition: service_completed_successfully
+
+  database:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: commanderzone
+      POSTGRES_USER: commanderzone
+      POSTGRES_PASSWORD: commanderzone
+    ports:
+      - "5433:5432"
+    healthcheck:
+      test: ["CMD", "pg_isready", "-d", "commanderzone", "-U", "commanderzone"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    volumes:
+      - database_data:/var/lib/postgresql/data:rw
+
+  mercure:
+    image: dunglas/mercure
+    restart: unless-stopped
+    environment:
+      SERVER_NAME: ":80"
+      MERCURE_PUBLISHER_JWT_KEY: ${MERCURE_JWT_SECRET:-change-this-mercure-dev-secret-with-at-least-32-chars}
+      MERCURE_SUBSCRIBER_JWT_KEY: ${MERCURE_JWT_SECRET:-change-this-mercure-dev-secret-with-at-least-32-chars}
+      MERCURE_EXTRA_DIRECTIVES: |
+        cors_origins http://localhost:4200 http://127.0.0.1:4200 http://localhost:8000 http://127.0.0.1:8000
+        anonymous
+    command: /usr/bin/caddy run --config /etc/caddy/Caddyfile
+    ports:
+      - "3000:80"
+    volumes:
+      - mercure_data:/data
+      - mercure_config:/config
+
+  mailpit:
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
+volumes:
+  database_data:
+  mercure_data:
+  mercure_config:

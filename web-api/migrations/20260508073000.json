@@ -1,0 +1,15 @@
+{
+  "version": "20260508073000",
+  "description": "Add timer configuration to Commander waiting rooms.",
+  "transactional": true,
+  "statements": [
+    "ALTER TABLE room ADD COLUMN IF NOT EXISTS timer_mode VARCHAR(12) DEFAULT 'none'",
+    "ALTER TABLE room ADD COLUMN IF NOT EXISTS timer_duration_seconds INT DEFAULT 300",
+    "UPDATE room SET timer_mode = 'none' WHERE timer_mode IS NULL OR timer_mode NOT IN ('none', 'turn')",
+    "UPDATE room SET timer_duration_seconds = 300 WHERE timer_duration_seconds IS NULL",
+    "UPDATE room SET timer_duration_seconds = 30 WHERE timer_duration_seconds < 30",
+    "UPDATE room SET timer_duration_seconds = 1800 WHERE timer_duration_seconds > 1800",
+    "ALTER TABLE room ALTER COLUMN timer_mode SET NOT NULL",
+    "ALTER TABLE room ALTER COLUMN timer_duration_seconds SET NOT NULL"
+  ]
+}

@@ -150,7 +150,7 @@ collect_restart_counts() {
   local output="$1"
   local compose=(docker compose --env-file .env.prod -f docker-compose.yml)
   if [[ -f "$PRODUCTION_PATH/docker-compose.prod.yml" ]]; then compose+=(-f docker-compose.prod.yml); fi
-  (cd "$PRODUCTION_PATH" && "${compose[@]}" ps -q api websocket game-runtime database \
+  (cd "$PRODUCTION_PATH" && "${compose[@]}" ps -q api game-runtime database notification-worker \
     | xargs -r docker inspect --format '{{ index .Config.Labels "com.docker.compose.service" }}={{ .RestartCount }}') > "$output" || true
 }
 
@@ -188,19 +188,18 @@ collect_server_snapshot() {
     return
   fi
 
-  (cd "$PRODUCTION_PATH" && "${compose[@]}" ps -q api websocket game-runtime database \
+  (cd "$PRODUCTION_PATH" && "${compose[@]}" ps -q api game-runtime database notification-worker \
     | xargs -r docker stats --no-stream --format '{{json .}}') \
     > "$phase_dir/docker-stats-$label.ndjson" \
     2>> "$errors_file" || echo "docker stats failed" >> "$errors_file"
 
-  (cd "$PRODUCTION_PATH" && "${compose[@]}" ps -q api websocket game-runtime database \
+  (cd "$PRODUCTION_PATH" && "${compose[@]}" ps -q api game-runtime database notification-worker \
     | xargs -r docker inspect --format '{"Name":{{json .Name}},"RestartCount":{{.RestartCount}},"State":{{json .State}},"Config":{"Labels":{{json .Config.Labels}}}}') \
     > "$phase_dir/docker-inspect-$label.ndjson" \
     2>> "$errors_file" || echo "docker inspect failed" >> "$errors_file"
 
-  (cd "$PRODUCTION_PATH" && "${compose[@]}" exec -T api php < "$SCRIPT_DIR/collect-php-metrics.php") \
-    > "$phase_dir/php-$label.json" 2>> "$errors_file" || echo "PHP metrics unavailable" >> "$errors_file"
 
+  curl -fsS --max-time 10 http://127.0.0.1:8093/metrics > "$phase_dir/api-$label.json" 2>> "$errors_file" || echo "Go API metrics unavailable" >> "$errors_file"
   collect_restart_counts "$phase_dir/restarts-$label.txt"
 
   local runtime_url="$RUNTIME_METRICS_URL"
@@ -231,10 +230,10 @@ collect_server_snapshot() {
   "productionPath": "$PRODUCTION_PATH",
   "files": {
     "dockerStats": "docker-stats-$label.ndjson",
-    "php": "php-$label.json",
     "postgresStatements": "pg-stat-statements-$label.json",
     "dockerInspect": "docker-inspect-$label.ndjson",
     "runtime": "runtime-$label.json",
+    "api": "api-$label.json",
     "postgres": "postgres-$label.json",
     "restarts": "restarts-$label.txt",
     "errors": "server-errors-$label.txt"
@@ -275,7 +274,7 @@ write_server_delta() {
   if (( waiting_locks_delta > 0 )); then echo "postgres waitingLocks delta is $waiting_locks_delta" >> "$failures_file"; fi
 
   local restart_json=""
-  for service in api websocket game-runtime database; do
+  for service in api game-runtime database notification-worker; do
     local before after delta
     before="$(restart_count "$phase_dir/restarts-before.txt" "$service")"
     after="$(restart_count "$phase_dir/restarts-after.txt" "$service")"

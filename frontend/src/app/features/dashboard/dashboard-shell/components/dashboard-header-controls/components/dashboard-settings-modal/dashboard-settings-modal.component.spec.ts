@@ -170,6 +170,26 @@ describe('DashboardSettingsModalComponent', () => {
     expect(closeRequested).toHaveBeenCalledOnce();
   });
 
+  it('closes all settings when X is pressed inside a nested editor and discards the draft', () => {
+    const fixture = TestBed.createComponent(DashboardSettingsModalComponent);
+    fixture.componentRef.setInput('open', true);
+    fixture.detectChanges();
+    const closeRequested = vi.fn();
+    fixture.componentInstance.closeRequested.subscribe(closeRequested);
+    fixture.componentInstance.setGameSettingsToggle('enableManaRow', false);
+    fixture.componentInstance.setAppLanguage('fr');
+    fixture.componentInstance.openThemeSettings();
+    fixture.detectChanges();
+
+    (fixture.nativeElement.querySelector('.modal-close-button') as HTMLButtonElement).click();
+
+    expect(closeRequested).toHaveBeenCalledOnce();
+    expect(fixture.componentInstance.nestedEditorOpen()).toBe(false);
+    expect(fixture.componentInstance.gameSettingsToggleState().enableManaRow).toBe(true);
+    expect(fixture.componentInstance.selectedAppLanguage()).toBe('en');
+    expect(authApiMock.updateMe).not.toHaveBeenCalled();
+  });
+
   it('keeps settings open when content safety rejects the changed display name', async () => {
     const contentSafety = TestBed.inject(ContentSafetyService);
     vi.spyOn(contentSafety, 'hasProhibitedContent').mockReturnValue(true);

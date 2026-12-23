@@ -1,0 +1,100 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"testing"
+	"time"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+func TestCommunityBracketRefreshAndSnapshotCopy(t *testing.T) {
+	dsn := os.Getenv("AUTH_TEST_DATABASE_URL")
+	if dsn == "" {
+		t.Skip("test database required")
+	}
+	ctx := context.Background()
+	db, err := pgxpool.New(ctx, dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	id := func() string {
+		v, e := deckUUID()
+		if e != nil {
+			t.Fatal(e)
+		}
+		return v
+	}
+	owner, viewer, deck := id(), id(), id()
+	defer func() {
+		db.Exec(ctx, `DELETE FROM deck WHERE owner_id=ANY($1)`, []string{owner, viewer})
+		db.Exec(ctx, `DELETE FROM app_user WHERE id=ANY($1)`, []string{owner, viewer})
+	}()
+	now := time.Now().UTC().Truncate(time.Second)
+	exec := func(sql string, args ...any) {
+		if _, e := db.Exec(ctx, sql, args...); e != nil {
+			t.Fatal(e)
+		}
+	}
+	for _, u := range []string{owner, viewer} {
+		exec(`INSERT INTO app_user(id,email,display_name,password,created_at,updated_at,email_verified_at,last_seen_at) VALUES($1,$2,$3,'test',$4,$4,$4,$4)`, u, u+"@example.test", u[len(u)-20:], now)
+	}
+	name := "CZ" + deck[len(deck)-12:]
+	exec(`INSERT INTO deck(id,owner_id,creator_user_id,name,format,visibility,is_valid,slug,public_slug,created_at,updated_at) VALUES($1,$2,$2,$3,'commander','public',true,$1,$1,$4,$4)`, deck, owner, name, now)
+	versions, err := analysisVersions(ctx, db)
+	if err != nil {
+		t.Fatal(err)
+	}
+	options := map[string]any{"view": "bracket"}
+	hash, err := analysisDeckHash(ctx, db, deck, options)
+	if err != nil {
+		t.Fatal(err)
+	}
+	exec(`INSERT INTO deck_analysis_snapshot(id,deck_id,deck_hash,options_hash,analyzer_version,semantic_data_version,mana_data_version,combo_data_version,rules_version,result_json,calculated_at,created_at,updated_at) VALUES($1,$2,$3,$4,'basic_deck_analysis_v2',$5,$6,$7,$8,'{"bracket":{"bracket":4}}',$9,$9,$9)`, id(), deck, hash, hashJSON(options), versions["semantic"], versions["mana"], versions["combo"], versions["rules"], now.Add(-time.Minute))
+	secret := []byte("test-secret")
+	s := service{db: db, secret: secret, visitSecret: secret, communityCache: &communityReadCache{}, fallback: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(599) })}
+	read := func() map[string]any {
+		t.Helper()
+		r := httptest.NewRequest("GET", "/community/decks?q="+name, nil)
+		w := httptest.NewRecorder()
+		s.ServeHTTP(w, r)
+		if w.Code != 200 {
+			t.Fatalf("status %d: %s", w.Code, w.Body.String())
+		}
+		var data map[string]any
+		json.Unmarshal(w.Body.Bytes(), &data)
+		return data
+	}
+	data := read()
+	rows := analysisList(data["decks"])
+	if len(rows) != 1 || analysisPath(analysisMap(rows[0]), "bracket", "bracket") != float64(4) {
+		t.Fatal(data)
+	}
+	var expected time.Time
+	if err = db.QueryRow(ctx, `SELECT updated_at FROM deck_analysis_snapshot WHERE deck_id=$1`, deck).Scan(&expected); err != nil || !expected.Equal(now.Add(-time.Minute)) {
+		t.Fatal(expected, err)
+	}
+	r := httptest.NewRequest("POST", "/community/decks/"+deck+"/copy", nil)
+	r.Header.Set("Authorization", "Bearer "+loginJWT(secret, viewer, []string{"ROLE_USER"}, now, time.Hour))
+	w := httptest.NewRecorder()
+	s.ServeHTTP(w, r)
+	if w.Code != 201 {
+		t.Fatal(w.Code, w.Body.String())
+	}
+	var copied map[string]any
+	json.Unmarshal(w.Body.Bytes(), &copied)
+	target := deckString(analysisPath(copied, "deck", "id"))
+	var count int
+	if err = db.QueryRow(ctx, `SELECT count(*) FROM deck_analysis_snapshot WHERE deck_id=$1 AND deck_hash=$2`, target, hash).Scan(&count); err != nil || count != 1 {
+		t.Fatal(count, err)
+	}
+	rows = analysisList(read()["decks"])
+	if len(rows) != 1 || analysisMap(rows[0])["copies"] != float64(1) {
+		t.Fatal(rows)
+	}
+}

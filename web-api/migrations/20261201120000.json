@@ -1,0 +1,8 @@
+{
+  "version": "20261201120000",
+  "description": "Index active games missing a lifecycle deadline for bounded presence reconciliation.",
+  "transactional": true,
+  "statements": [
+    "CREATE INDEX idx_game_missing_lifecycle ON game (id) WHERE status = 'active' AND next_lifecycle_at IS NULL AND runtime_closing = FALSE"
+  ]
+}
