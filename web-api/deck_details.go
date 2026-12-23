@@ -21,9 +21,12 @@ func (s service) localizedDeckCards(ctx context.Context, rows []map[string]any, 
 	if err != nil {
 		return nil, err
 	}
-	canonical, err := s.loadCardViews(ctx, ids, "en", true)
-	if err != nil {
-		return nil, err
+	canonical := localized
+	if lang != "en" {
+		canonical, err = s.loadCardViews(ctx, ids, "en", true)
+		if err != nil {
+			return nil, err
+		}
 	}
 	for _, row := range rows {
 		id := row["scryfall_id"].(string)

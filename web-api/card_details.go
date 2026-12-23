@@ -25,7 +25,7 @@ func cardReadPath(path string) bool {
 // Match the existing localization priority: exact print, legacy exact,
 // normalized-name print, legacy normalized-name, then English fallback.
 const localizedCardsSQL = `WITH sources AS (SELECT * FROM card WHERE scryfall_id=ANY($1::varchar[])), pairs AS (
- SELECT c.scryfall_id AS source_id, c.set_code,c.collector_number,c.normalized_name,requested.lang FROM sources c CROSS JOIN unnest(ARRAY[$2::varchar,'en'::varchar]) AS requested(lang)
+ SELECT c.scryfall_id AS source_id, c.set_code,c.collector_number,c.normalized_name,requested.lang FROM sources c CROSS JOIN unnest(CASE WHEN $2::varchar='en' THEN ARRAY['en'::varchar] ELSE ARRAY[$2::varchar,'en'::varchar] END) AS requested(lang)
 ), matches AS (
  SELECT p.source_id,p.lang,COALESCE(ep.payload,el.payload,np.payload,nl.payload) AS payload FROM pairs p
  LEFT JOIN LATERAL (SELECT to_jsonb(l)||jsonb_build_object('scryfall_id',t.scryfall_id) AS payload FROM card_print source JOIN card_print t ON t.set_code=source.set_code AND t.collector_number=source.collector_number JOIN card_print_locale l ON l.print_scryfall_id=t.scryfall_id AND l.lang=p.lang WHERE source.scryfall_id=p.source_id ORDER BY (t.scryfall_id<>p.source_id),lower(coalesce(l.image_status,'')) IN ('missing','placeholder'),t.scryfall_id LIMIT 1) ep ON true
@@ -157,11 +157,24 @@ func (s service) catalogRead(ctx context.Context, w http.ResponseWriter, r *http
 }
 
 func (s service) loadCardViews(ctx context.Context, ids []string, lang string, preserveIdentity bool) (map[string]map[string]any, error) {
-	return loadCardViewsFrom(ctx, s.db, ids, lang, preserveIdentity)
+	if len(ids) == 0 || s.cardViews == nil {
+		return loadCardViewsFrom(ctx, s.db, ids, lang, preserveIdentity)
+	}
+	var revision int64
+	if err := s.db.QueryRow(ctx, "SELECT revision FROM card_view_revision WHERE id=1").Scan(&revision); err != nil {
+		return nil, err
+	}
+	return s.cardViews.load(ctx, revision, ids, lang, preserveIdentity, func(work context.Context, missing []string, language string, preserve bool) (map[string]map[string]any, error) {
+		return loadCardViewsFrom(work, s.db, missing, language, preserve)
+	})
 }
 
 func loadCardViewsFrom(ctx context.Context, q queryer, ids []string, lang string, preserveIdentity bool) (map[string]map[string]any, error) {
 	out := map[string]map[string]any{}
+	ids = uniqueCardViewIDs(ids)
+	if len(ids) == 0 {
+		return out, nil
+	}
 	if lang == "" {
 		rows, err := readObjects(ctx, q, `SELECT to_jsonb(c) FROM card c WHERE scryfall_id=ANY($1::varchar[])`, ids)
 		if err != nil {

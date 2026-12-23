@@ -77,6 +77,7 @@ type service struct {
 	events           publisher
 	visitSecret      []byte
 	catalog          *catalogCache
+	cardViews        *cardViewCache
 	communityCache   *communityReadCache
 }
 
@@ -597,7 +598,7 @@ func main() {
 	if loadLoginConfig() == nil {
 		log.Fatal("APP_SECRET required")
 	}
-	apiService := service{google: loadGoogleVerifier(), registrationMail: loadRegistrationMail(), loginConfig: loadLoginConfig(), db: db, secret: []byte(secret), catalog: &catalogCache{}, communityCache: &communityReadCache{}, visitSecret: []byte(visitSecret), events: publisher{endpoint: os.Getenv("MERCURE_URL"), secret: []byte(os.Getenv("MERCURE_JWT_SECRET")), client: &http.Client{Timeout: 3 * time.Second}}}
+	apiService := service{google: loadGoogleVerifier(), registrationMail: loadRegistrationMail(), loginConfig: loadLoginConfig(), db: db, secret: []byte(secret), catalog: &catalogCache{}, cardViews: &cardViewCache{}, communityCache: &communityReadCache{}, visitSecret: []byte(visitSecret), events: publisher{endpoint: os.Getenv("MERCURE_URL"), secret: []byte(os.Getenv("MERCURE_JWT_SECRET")), client: &http.Client{Timeout: 3 * time.Second}}}
 	if os.Getenv("NOTIFICATION_WORKER_EXTERNAL") != "1" && apiService.events.endpoint != "" && len(apiService.events.secret) > 0 {
 		go apiService.runAssistantRealtime(context.Background())
 		go apiService.runLifecycleNotifications(context.Background())

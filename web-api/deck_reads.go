@@ -230,7 +230,7 @@ func (s service) deckList(ctx context.Context, w http.ResponseWriter, r *http.Re
 		}
 		f.add("d.id=ANY(" + f.bind(matches) + "::varchar[]) AND d.is_valid")
 	}
-	rows, err := readObjects(ctx, s.db, `SELECT to_jsonb(dq) FROM (SELECT d.*,lower(d.name) cursor_name, d.updated_at::text cursor_updated FROM deck d WHERE `+strings.Join(f.conditions, " AND ")+" ORDER BY "+column+" "+direction+",d.id "+direction+" LIMIT "+f.bind(limit+1)+") dq", f.args...)
+	rows, err := readObjects(ctx, s.db, `SELECT to_jsonb(dq) FROM (SELECT d.id,d.name,d.format,d.is_valid,d.visibility,d.slug,d.public_slug,d.creator_user_id,d.likes,d.copies,d.background_name,d.sleeves_name,d.folder_id,lower(d.name) cursor_name,d.updated_at::text cursor_updated FROM deck d WHERE `+strings.Join(f.conditions, " AND ")+" ORDER BY "+column+" "+direction+",d.id "+direction+" LIMIT "+f.bind(limit+1)+") dq", f.args...)
 	if err != nil {
 		return false
 	}
@@ -258,9 +258,12 @@ func (s service) deckList(ctx context.Context, w http.ResponseWriter, r *http.Re
 	if err != nil {
 		return false
 	}
-	canonical, err := s.loadCardViews(ctx, cardIDs, "en", true)
-	if err != nil {
-		return false
+	canonical := localized
+	if lang != "en" {
+		canonical, err = s.loadCardViews(ctx, cardIDs, "en", true)
+		if err != nil {
+			return false
+		}
 	}
 	byDeck := map[string][]any{}
 	for _, v := range commanders {
