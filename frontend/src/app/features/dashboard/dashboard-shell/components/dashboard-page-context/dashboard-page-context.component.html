@@ -169,7 +169,7 @@
             <app-bracket-pill class="page-header-bracket-pill" [bracket]="bracket" [compactOnMobile]="true" />
           }
         </div>
-        @if ((headerState.context === 'deck-editor' || headerState.context === 'community-deck-detail') && (headerState.commanderNames?.length || headerState.deckMetrics || (headerState.context === 'deck-editor' && headerState.deckVisibility))) {
+        @if ((headerState.context === 'deck-editor' || headerState.context === 'community-deck-detail') && (headerState.commanderNames?.length || headerState.deckMetrics || (headerState.context === 'deck-editor' && headerState.deckVisibility) || canShowPlaytest())) {
           <div class="page-header-title-main page-header-commander-meta">
             @if (headerState.commanderNames?.length) {
               <div class="eyebrow page-header-commander-names">
@@ -203,6 +203,9 @@
             }
             @if (headerState.deckMetrics) {
               <ng-container [ngTemplateOutlet]="deckMetricsTemplate" />
+            }
+            @if (canShowPlaytest()) {
+              <app-playtest-button class="page-header-playtest" />
             }
           </div>
         }

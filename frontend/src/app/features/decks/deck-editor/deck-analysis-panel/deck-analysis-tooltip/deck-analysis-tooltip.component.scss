@@ -1,0 +1,70 @@
+:host {
+  position: fixed;
+  z-index: 90;
+  box-sizing: border-box;
+  display: block;
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 12px;
+  border: 1px solid rgb(var(--cz-primary-rgb) / 30%);
+  border-radius: 8px;
+  background: rgb(var(--cz-bg-rgb) / 98%);
+  box-shadow: var(--shadow);
+  overflow-wrap: anywhere;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+:host(.is-positioned) {
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.tooltip-title {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-bottom: 0.45rem;
+  color: var(--cz-text);
+}
+
+.tooltip-mana-symbol {
+  display: inline-flex;
+  flex: 0 0 auto;
+  font-size: 1.15rem;
+}
+
+.tooltip-columns {
+  column-gap: 16px;
+  column-fill: balance;
+}
+
+.tooltip-measure {
+  position: fixed;
+  top: 0;
+  left: -10000px;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+ul {
+  margin: 0;
+  padding-left: 1rem;
+}
+
+li {
+  break-inside: avoid;
+}
+
+.tooltip-section {
+  margin-bottom: 0.65rem;
+}
+
+h4 {
+  break-after: avoid;
+  margin: 0 0 0.25rem;
+  color: var(--gold);
+  font-size: 0.72rem;
+  text-transform: uppercase;
+}

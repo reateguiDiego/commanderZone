@@ -195,7 +195,9 @@ describe('DeckEditorComponent', () => {
 
     expect(panel).not.toBeNull();
     expect(panel?.textContent).toContain('Reload the page to get analysis data.');
-    expect(panel?.querySelector('.analysis-advanced-button')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector(
+      'app-deck-section-navigation .analysis-advanced-button',
+    )).not.toBeNull();
   });
 
   it('keeps the page loading until the commander bracket request completes', async () => {
@@ -861,8 +863,8 @@ Deck
     fixture.componentInstance.store.hoverList.set({
       title: 'Hover',
       items: ['Black Lotus'],
-      top: 30,
-      left: 30,
+      pointerY: 30,
+      pointerX: 30,
     });
 
     fixture.componentInstance.store.closeTransientOverlays();

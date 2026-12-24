@@ -1458,26 +1458,37 @@
       }
     },
     "deckAnalysisPanel": {
-      "typeBreakdown": "Type uitsplitsing",
-      "utilityCounts": "Nut telt",
+      "tutors": "Zoekkaarten",
+      "recursion": "Recursie",
+      "protection": "Bescherming",
+      "ramp": "Mana-acceleratie",
+      "cardDraw": "Kaarten trekken",
+      "spotRemoval": "Gerichte verwijdering",
+      "boardWipes": "Massaverwijdering",
+      "typeBreakdown": "Verdeling per kaarttype",
+      "utilityCounts": "Verdeling per functie",
       "reloadPageForData": "Laad de pagina opnieuw om analysegegevens op te halen."
     },
     "deckManaBalancePanel": {
+      "manaSources": "Manabronnen",
       "manaBalance": "Mana-balans",
-      "coloredSourceShareVersusColorDemand": "Aandeel gekleurde bronnen versus vraag naar kleuren.",
+      "coloredSourceShareVersusColorDemand": "Vergelijk de verhoudingen van bronnen en manasymbolen in de kosten.",
       "sources": "bronnen",
-      "sourceMix": "Bronmix"
+      "sourceMix": "Bronmix",
+      "demand": "Behoefte",
+      "multicolorSourcesNote": "Een meerkleurige bron telt één keer per kleur die ze produceert."
     },
     "deckManaCurvePanel": {
+      "averageWithoutLands": "Gemiddelde zonder landen",
       "manaCurve": "Mana-curve",
-      "mainDeckByManaValue": "Hoofddek van mana value.",
+      "mainDeckByManaValue": "Hoofddeck per manawaarde.",
       "permanents": "Permanenten",
       "spells": "Spreuken",
       "sampleHand": "Voorbeeldhand",
       "sevenRandomCardsFromTheMainDeck": "Zeven willekeurige kaarten uit het hoofddek.",
       "drawAgain": "Trek opnieuw",
       "noCardsAvailable": "Geen kaarten beschikbaar.",
-      "manaValue": "Mana value {{ value }}"
+      "manaValue": "Manawaarde {{ value }}"
     },
     "deckCardMenu": {
       "copyQuantityControls": "Kopieer hoeveelheidscontroles",
@@ -2623,12 +2634,12 @@
       "text": "Tekst",
       "spoiler": "Spoiler",
       "planeswalkers": "Planeswalkers",
-      "creatures": "Creatures",
-      "instants": "Instants",
-      "sorceries": "Sorceries",
-      "enchantments": "Enchantments",
-      "artifacts": "Artifacts",
-      "lands": "Lands",
+      "creatures": "Wezens",
+      "instants": "Instantkaarten",
+      "sorceries": "Tovenarijen",
+      "enchantments": "Betoveringen",
+      "artifacts": "Artefacten",
+      "lands": "Landen",
       "sideboard": "Sideboard",
       "deckWarnings": "Dekwaarschjeingen",
       "drawArrow": "Teken een pijl",

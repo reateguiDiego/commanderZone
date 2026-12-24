@@ -254,10 +254,10 @@
         "maybeboard": "nella zona di considerazione"
       },
       "workInProgress": "We are still working on this page. It is currently provisional, and some details may change. Sorry for the inconvenience.",
-      "sourceCount": "{{ count }} sources",
+      "sourceCount": "{{ count }} fonti",
       "availablePercentage": "{{ percent }}% available",
-      "symbolsInCosts": "{{ count }} symbols in costs",
-      "colorNeedsPercentage": "{{ percent }}% of color needs",
+      "symbolsInCosts": "{{ count }} simboli nei costi",
+      "colorNeedsPercentage": "{{ percent }}% del fabbisogno di mana colorato",
       "deckCountSingular": "{{ count }} mazzo",
       "deckCount": "{{ count }} mazzi",
       "playerCount": "{{ count }} players",
@@ -1458,21 +1458,32 @@
       }
     },
     "deckAnalysisPanel": {
-      "typeBreakdown": "Ripartizione del tipo",
-      "utilityCounts": "L'utilità conta",
+      "tutors": "Tutor",
+      "recursion": "Ricorsione",
+      "protection": "Protezione",
+      "ramp": "Accelerazione di mana",
+      "cardDraw": "Pescata di carte",
+      "spotRemoval": "Rimozione mirata",
+      "boardWipes": "Rimozione di massa",
+      "typeBreakdown": "Ripartizione per tipo",
+      "utilityCounts": "Conteggio delle funzioni",
       "reloadPageForData": "Ricarica la pagina per ottenere i dati di analisi."
     },
     "deckManaBalancePanel": {
+      "manaSources": "Fonti di mana",
       "manaBalance": "Equilibrio di mana",
-      "coloredSourceShareVersusColorDemand": "Quota di fonti colorate rispetto alla domanda di colore.",
+      "coloredSourceShareVersusColorDemand": "Confronta le proporzioni delle fonti e dei simboli di mana nei costi.",
       "sources": "fonti",
-      "sourceMix": "Miscela di fonti"
+      "sourceMix": "Miscela di fonti",
+      "demand": "Richiesta",
+      "multicolorSourcesNote": "Una fonte multicolore conta una volta per ogni colore che produce."
     },
     "deckManaCurvePanel": {
+      "averageWithoutLands": "Media senza terre",
       "manaCurve": "Curva di mana",
       "mainDeckByManaValue": "Mazzo principale per valore di mana.",
       "permanents": "Permanenti",
-      "spells": "Incantesimi",
+      "spells": "Magie",
       "sampleHand": "Mano campione",
       "sevenRandomCardsFromTheMainDeck": "Sette carte casuali dal mazzo principale.",
       "drawAgain": "Pesca di nuovo",

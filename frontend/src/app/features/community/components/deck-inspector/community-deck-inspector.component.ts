@@ -6,6 +6,8 @@ import { TabListComponent, TabListItem } from '../../../../shared/ui/tab-list/ta
 import { CommunityDeckViewerStore } from '../deck-viewer/community-deck-viewer.store';
 import { ClientCommanderIssue, ClientCommanderValidationService } from '../../../decks/services/client-commander-validation.service';
 import { DeckAnalysisPanelComponent } from '../../../decks/deck-editor/deck-analysis-panel/deck-analysis-panel.component';
+import { DeckAnalysisTooltipComponent } from '../../../decks/deck-editor/deck-analysis-panel/deck-analysis-tooltip/deck-analysis-tooltip.component';
+import { DeckSectionNavigationComponent } from '../../../decks/deck-editor/deck-section-navigation/deck-section-navigation.component';
 
 type CommunityDeckInspectorTab = 'analysis' | 'considering' | 'validation';
 
@@ -17,7 +19,7 @@ const COMMUNITY_INSPECTOR_TABS: ReadonlyArray<TabListItem> = [
 
 @Component({
   selector: 'app-community-deck-inspector',
-  imports: [RuntimeTranslatePipe, ManaSymbolsComponent, TabListComponent, DeckAnalysisPanelComponent],
+  imports: [RuntimeTranslatePipe, ManaSymbolsComponent, TabListComponent, DeckAnalysisPanelComponent, DeckAnalysisTooltipComponent, DeckSectionNavigationComponent],
   templateUrl: './community-deck-inspector.component.html',
   styleUrl: './community-deck-inspector.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

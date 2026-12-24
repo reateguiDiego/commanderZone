@@ -26,6 +26,8 @@ import { DeckCardImageCache } from '../data-access/deck-card-image-cache.service
 import { DeckEditorStore } from '../data-access/deck-editor.store';
 import { type DeckCosmeticsSectionState, type DeckCosmeticsUpdate, type DeckEditorTab } from '../models/deck-editor.models';
 import { DeckAnalysisPanelComponent } from './deck-analysis-panel/deck-analysis-panel.component';
+import { DeckAnalysisTooltipComponent } from './deck-analysis-panel/deck-analysis-tooltip/deck-analysis-tooltip.component';
+import { DeckSectionNavigationComponent } from './deck-section-navigation/deck-section-navigation.component';
 import { DeckCardSpoilerViewComponent } from './deck-card-spoiler-view/deck-card-spoiler-view.component';
 import { DeckCardTextViewComponent } from './deck-card-text-view/deck-card-text-view.component';
 import { DeckCosmeticSelectionModalComponent } from '../components/deck-cosmetic-selection-modal/deck-cosmetic-selection-modal.component';
@@ -52,6 +54,8 @@ import { bestCardArtImage } from '../../../shared/utils/card-image';
     CardDetailsModalComponent,
     ManaSymbolsComponent,
     DeckAnalysisPanelComponent,
+    DeckAnalysisTooltipComponent,
+    DeckSectionNavigationComponent,
     DeckCardSpoilerViewComponent,
     DeckCardTextViewComponent,
     DeckCosmeticSelectionModalComponent,

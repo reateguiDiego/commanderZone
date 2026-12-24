@@ -1458,17 +1458,28 @@
       }
     },
     "deckAnalysisPanel": {
+      "tutors": "Tutors",
+      "recursion": "Recursion",
+      "protection": "Protection",
+      "ramp": "Mana ramp",
+      "cardDraw": "Card draw",
+      "spotRemoval": "Spot removal",
+      "boardWipes": "Board wipes",
       "typeBreakdown": "Type breakdown",
       "utilityCounts": "Utility counts",
       "reloadPageForData": "Reload the page to get analysis data."
     },
     "deckManaBalancePanel": {
+      "manaSources": "Mana sources",
       "manaBalance": "Mana balance",
-      "coloredSourceShareVersusColorDemand": "Colored mana sources versus color requirements.",
+      "coloredSourceShareVersusColorDemand": "Compare the shares of mana sources and mana symbols in costs.",
       "sources": "sources",
-      "sourceMix": "Source mix"
+      "sourceMix": "Source mix",
+      "demand": "Demand",
+      "multicolorSourcesNote": "A multicolor source counts once for each color it produces."
     },
     "deckManaCurvePanel": {
+      "averageWithoutLands": "Average without lands",
       "manaCurve": "Mana curve",
       "mainDeckByManaValue": "Main deck by mana value.",
       "permanents": "Permanents",

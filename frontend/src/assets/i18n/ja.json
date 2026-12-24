@@ -1458,17 +1458,28 @@
       }
     },
     "deckAnalysisPanel": {
+      "tutors": "サーチ",
+      "recursion": "墓地回収",
+      "protection": "防御",
+      "ramp": "マナ加速",
+      "cardDraw": "カードのドロー",
+      "spotRemoval": "単体除去",
+      "boardWipes": "全体除去",
       "typeBreakdown": "タイプの内訳",
-      "utilityCounts": "ユーティリティカウント",
+      "utilityCounts": "役割別の枚数",
       "reloadPageForData": "分析データを取得するにはページを再読み込みしてください。"
     },
     "deckManaBalancePanel": {
+      "manaSources": "マナ源",
       "manaBalance": "マナバランス",
-      "coloredSourceShareVersusColorDemand": "カラーソースのシェアとカラー需要。",
+      "coloredSourceShareVersusColorDemand": "マナ源とコストに含まれるマナ・シンボルの割合を比較します。",
       "sources": "ソース",
-      "sourceMix": "ソースミックス"
+      "sourceMix": "ソースミックス",
+      "demand": "需要",
+      "multicolorSourcesNote": "多色の供給源は、生み出す色ごとに1回ずつ数えます。"
     },
     "deckManaCurvePanel": {
+      "averageWithoutLands": "土地を除く平均",
       "manaCurve": "マナカーブ",
       "mainDeckByManaValue": "マナ総量別のメインデッキ。",
       "permanents": "パーマネント",

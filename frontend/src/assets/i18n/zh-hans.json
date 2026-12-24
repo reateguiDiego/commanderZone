@@ -254,10 +254,10 @@
         "maybeboard": "候选区"
       },
       "workInProgress": "We are still working on this page. It is currently provisional, and some details may change. Sorry for the inconvenience.",
-      "sourceCount": "{{ count }} sources",
+      "sourceCount": "{{ count }} 个来源",
       "availablePercentage": "{{ percent }}% available",
-      "symbolsInCosts": "{{ count }} symbols in costs",
-      "colorNeedsPercentage": "{{ percent }}% of color needs",
+      "symbolsInCosts": "{{ count }} 个费用中的法术力符号",
+      "colorNeedsPercentage": "占有色法术力需求的 {{ percent }}%",
       "deckCountSingular": "{{ count }}副牌",
       "deckCount": "{{ count }} 副牌",
       "playerCount": "{{ count }} players",
@@ -1458,17 +1458,28 @@
       }
     },
     "deckAnalysisPanel": {
+      "tutors": "检索",
+      "recursion": "墓地回收",
+      "protection": "保护",
+      "ramp": "法术力加速",
+      "cardDraw": "抓牌",
+      "spotRemoval": "单体去除",
+      "boardWipes": "全场清除",
       "typeBreakdown": "类型细分",
       "utilityCounts": "功能统计",
       "reloadPageForData": "重新加载页面以获取分析数据。"
     },
     "deckManaBalancePanel": {
+      "manaSources": "法术力来源",
       "manaBalance": "法术力平衡",
-      "coloredSourceShareVersusColorDemand": "有色来源占比与颜色需求对比。",
+      "coloredSourceShareVersusColorDemand": "比较法术力来源与费用中法术力符号的占比。",
       "sources": "来源",
-      "sourceMix": "来源构成"
+      "sourceMix": "来源构成",
+      "demand": "需求",
+      "multicolorSourcesNote": "多色法术力来源按其能产生的每种颜色各计一次。"
     },
     "deckManaCurvePanel": {
+      "averageWithoutLands": "不含地牌的平均值",
       "manaCurve": "法术力曲线",
       "mainDeckByManaValue": "按法术力值显示主套牌。",
       "permanents": "永久物",

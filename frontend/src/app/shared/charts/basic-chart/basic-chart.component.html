@@ -1,0 +1,6 @@
+<canvas
+  #canvas
+  [attr.role]="description() ? 'img' : null"
+  [attr.aria-label]="description() || null"
+  [attr.aria-hidden]="description() ? null : 'true'"
+></canvas>

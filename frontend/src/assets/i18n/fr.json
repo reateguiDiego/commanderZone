@@ -256,8 +256,8 @@
       "workInProgress": "We are still working on this page. It is currently provisional, and some details may change. Sorry for the inconvenience.",
       "sourceCount": "{{ count }} sources",
       "availablePercentage": "{{ percent }}% available",
-      "symbolsInCosts": "{{ count }} symbols in costs",
-      "colorNeedsPercentage": "{{ percent }}% of color needs",
+      "symbolsInCosts": "{{ count }} symboles dans les coûts",
+      "colorNeedsPercentage": "{{ percent }} % des besoins en mana coloré",
       "deckCountSingular": "{{ count }} deck",
       "deckCount": "{{ count }} decks",
       "playerCount": "{{ count }} players",
@@ -1458,17 +1458,28 @@
       }
     },
     "deckAnalysisPanel": {
+      "tutors": "Tuteurs",
+      "recursion": "Récursion",
+      "protection": "Protection",
+      "ramp": "Accélération de mana",
+      "cardDraw": "Pioche de cartes",
+      "spotRemoval": "Retrait ciblé",
+      "boardWipes": "Nettoyage de table",
       "typeBreakdown": "Répartition des types",
-      "utilityCounts": "Décompte des utilitaires",
+      "utilityCounts": "Répartition par fonction",
       "reloadPageForData": "Rechargez la page pour obtenir les données d'analyse."
     },
     "deckManaBalancePanel": {
+      "manaSources": "Sources de mana",
       "manaBalance": "Équilibre du mana",
-      "coloredSourceShareVersusColorDemand": "Part de source colorée par face à la demande de couleur.",
+      "coloredSourceShareVersusColorDemand": "Comparez les proportions des sources et des symboles de mana dans les coûts.",
       "sources": "sources",
-      "sourceMix": "Mélange de sources"
+      "sourceMix": "Mélange de sources",
+      "demand": "Demande",
+      "multicolorSourcesNote": "Une source multicolore compte une fois pour chaque couleur produite."
     },
     "deckManaCurvePanel": {
+      "averageWithoutLands": "Moyenne sans terrains",
       "manaCurve": "Courbe de mana",
       "mainDeckByManaValue": "Deck principal par valeur de mana.",
       "permanents": "Permanents",

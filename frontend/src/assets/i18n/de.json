@@ -1458,17 +1458,28 @@
       }
     },
     "deckAnalysisPanel": {
+      "tutors": "Tutoren",
+      "recursion": "Rückholung",
+      "protection": "Schutz",
+      "ramp": "Mana-Beschleunigung",
+      "cardDraw": "Kartenziehen",
+      "spotRemoval": "Gezieltes Entfernen",
+      "boardWipes": "Massenentfernung",
       "typeBreakdown": "Typaufschlüsselung",
       "utilityCounts": "Funktionskategorien",
       "reloadPageForData": "Lade die Seite neu, um Analysedaten zu erhalten."
     },
     "deckManaBalancePanel": {
+      "manaSources": "Manaquellen",
       "manaBalance": "Manabalance",
-      "coloredSourceShareVersusColorDemand": "Anteil farbiger Quellen im Verhältnis zum Bedarf an farbigem Mana.",
+      "coloredSourceShareVersusColorDemand": "Vergleiche die Anteile der Manaquellen und der Manasymbole in den Kosten.",
       "sources": "Quellen",
-      "sourceMix": "Quellenmischung"
+      "sourceMix": "Quellenmischung",
+      "demand": "Bedarf",
+      "multicolorSourcesNote": "Eine mehrfarbige Quelle zählt einmal pro Farbe, die sie erzeugt."
     },
     "deckManaCurvePanel": {
+      "averageWithoutLands": "Durchschnitt ohne Länder",
       "manaCurve": "Manakurve",
       "mainDeckByManaValue": "Hauptdeck nach Manawert.",
       "permanents": "Bleibende Karten",

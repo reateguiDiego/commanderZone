@@ -254,10 +254,10 @@
         "maybeboard": "в зоне рассмотрения"
       },
       "workInProgress": "We are still working on this page. It is currently provisional, and some details may change. Sorry for the inconvenience.",
-      "sourceCount": "{{ count }} sources",
+      "sourceCount": "Источников: {{ count }}",
       "availablePercentage": "{{ percent }}% available",
-      "symbolsInCosts": "{{ count }} symbols in costs",
-      "colorNeedsPercentage": "{{ percent }}% of color needs",
+      "symbolsInCosts": "{{ count }} символов в стоимости",
+      "colorNeedsPercentage": "{{ percent }}% потребности в цветной мане",
       "deckCountSingular": "{{ count }} колода",
       "deckCount": "Колоды: {{ count }}",
       "playerCount": "{{ count }} players",
@@ -1458,17 +1458,28 @@
       }
     },
     "deckAnalysisPanel": {
-      "typeBreakdown": "Разбивка по типам",
-      "utilityCounts": "Служебные показатели",
+      "tutors": "Поиск карт",
+      "recursion": "Возврат с кладбища",
+      "protection": "Защита",
+      "ramp": "Ускорение маны",
+      "cardDraw": "Добор карт",
+      "spotRemoval": "Точечное удаление",
+      "boardWipes": "Массовое удаление",
+      "typeBreakdown": "Распределение по типам",
+      "utilityCounts": "Количество карт по функциям",
       "reloadPageForData": "Перезагрузите страницу, чтобы получить данные анализа."
     },
     "deckManaBalancePanel": {
+      "manaSources": "Источники маны",
       "manaBalance": "Баланс маны",
-      "coloredSourceShareVersusColorDemand": "Доля цветных источников относительно потребности в цветах.",
+      "coloredSourceShareVersusColorDemand": "Сравните доли источников маны и символов маны в стоимостях.",
       "sources": "источники",
-      "sourceMix": "Состав источников"
+      "sourceMix": "Состав источников",
+      "demand": "Потребность",
+      "multicolorSourcesNote": "Разноцветный источник учитывается один раз для каждого создаваемого цвета."
     },
     "deckManaCurvePanel": {
+      "averageWithoutLands": "Среднее без земель",
       "manaCurve": "Кривая маны",
       "mainDeckByManaValue": "Основная колода по мановой стоимости.",
       "permanents": "Перманенты",
@@ -2678,7 +2689,7 @@
       "countSections": "Разделы {{ count }}",
       "text": "Текст",
       "spoiler": "Спойлер",
-      "planeswalkers": "Planeswalkers",
+      "planeswalkers": "Мироходцы",
       "creatures": "Существа",
       "instants": "Мгновенные заклинания",
       "sorceries": "Волшебства",

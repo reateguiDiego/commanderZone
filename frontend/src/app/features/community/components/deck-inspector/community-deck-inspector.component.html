@@ -1,17 +1,19 @@
 <section class="community-inspector">
-  <app-tab-list
-    class="community-inspector-tabs"
-    [items]="tabItems()"
-    [activeId]="activeTab()"
-    ariaLabel="deckBuilder.deckEditor.deckEditorSections"
-    (tabSelected)="selectTab($event)"
-  />
+  <app-deck-section-navigation
+    [analysisLink]="activeTab() === 'analysis' ? advancedAnalysisLink() : null"
+    analysisAriaLabel="deckBuilder.advancedAnalysis.openCommunityAria"
+  >
+    <app-tab-list
+      class="community-inspector-tabs"
+      [items]="tabItems()"
+      [activeId]="activeTab()"
+      ariaLabel="deckBuilder.deckEditor.deckEditorSections"
+      (tabSelected)="selectTab($event)"
+    />
+  </app-deck-section-navigation>
 
   @if (activeTab() === 'analysis') {
-    <app-deck-analysis-panel
-      [advancedAnalysisLink]="advancedAnalysisLink()"
-      advancedAnalysisAriaLabel="deckBuilder.advancedAnalysis.openCommunityAria"
-    />
+    <app-deck-analysis-panel />
   } @else if (activeTab() === 'considering') {
     <section class="analysis-panel">
       <div class="analysis-panel-header">
@@ -64,32 +66,10 @@
   }
 
   @if (store.hoverList(); as hover) {
-    <div class="analysis-hover-list" [style.top.px]="hover.top" [style.left.px]="hover.left">
-      <strong>{{ hover.title | runtimeTranslate }}</strong>
-      @if (hover.sections?.length) {
-        @for (section of hover.sections; track section.title) {
-          <section class="analysis-hover-section">
-            <h4>{{ section.title | runtimeTranslate }}</h4>
-            @if (section.items.length > 0) {
-              <ul>
-                @for (item of section.items; track item) {
-                  <li>{{ item }}</li>
-                }
-              </ul>
-            } @else {
-              <span>{{ 'deckBuilder.deckEditor.noCards' | runtimeTranslate }}</span>
-            }
-          </section>
-        }
-      } @else if (hover.items.length > 0) {
-        <ul>
-          @for (item of hover.items; track item) {
-            <li>{{ item }}</li>
-          }
-        </ul>
-      } @else {
-        <span>{{ 'deckBuilder.deckEditor.noCards' | runtimeTranslate }}</span>
-      }
-    </div>
+    <app-deck-analysis-tooltip
+      [hover]="hover"
+      (entered)="store.cancelHideHoverList()"
+      (dismissed)="store.hideHoverList()"
+    />
   }
 </section>

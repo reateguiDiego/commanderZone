@@ -178,16 +178,22 @@
 }
 
 .spoiler-card {
-  display: grid;
-  gap: 0.4rem;
+  position: relative;
   min-width: 0;
   width: min(100%, 16.5rem);
   cursor: pointer;
   justify-self: start;
   border-radius: 10px;
-  transition:
-    transform 180ms ease,
-    filter 180ms ease;
+}
+
+.spoiler-card-visual {
+  display: grid;
+  min-width: 0;
+  transform-origin: center;
+}
+
+.spoiler-card--motion-active {
+  z-index: 4;
 }
 
 .spoiler-card--token {
@@ -234,23 +240,59 @@
     box-shadow 180ms ease;
 }
 
-.spoiler-card--recently-updated .spoiler-image-frame::before {
+.spoiler-card--recently-updated .spoiler-image-frame:not(.spoiler-image-frame--battle-stage),
+.spoiler-card--recently-updated .spoiler-battle-face {
+  outline: 3px solid rgb(var(--cz-accent-rgb) / 95%);
+  outline-offset: 2px;
+  box-shadow:
+    0 0 0 1px rgb(var(--cz-bg-rgb) / 90%),
+    0 0 1.15rem rgb(var(--cz-primary-rgb) / 60%),
+    0 0 2rem rgb(var(--cz-accent-rgb) / 32%);
+  animation: spoiler-change-frame 10s ease-out both;
+}
+
+.spoiler-card--recently-updated .spoiler-image-frame:not(.spoiler-image-frame--battle-stage)::before {
   position: absolute;
   z-index: 2;
   inset: 0;
-  border: 2px solid rgb(var(--cz-secondary-rgb) / 85%);
+  border: 3px solid rgb(var(--cz-accent-rgb) / 90%);
   border-radius: inherit;
-  box-shadow: inset 0 0 1.4rem rgb(var(--cz-primary-rgb) / 30%);
+  box-shadow: inset 0 0 1.4rem rgb(var(--cz-primary-rgb) / 42%);
   content: '';
   pointer-events: none;
   animation: spoiler-change-aura 10s ease-out both;
 }
 
+.spoiler-change-slot {
+  display: grid;
+  grid-template-rows: 0fr;
+  min-width: 0;
+  transition: grid-template-rows 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.spoiler-change-slot--visible {
+  grid-template-rows: 1fr;
+}
+
+.spoiler-change-slot-clip {
+  min-height: 0;
+  overflow: hidden;
+}
+
 .spoiler-change-indicator {
   display: flex;
   min-width: 0;
+  padding: 0.4rem 0.2rem 0.25rem;
   pointer-events: none;
-  animation: spoiler-change-aura 10s ease-out both;
+  transform-origin: left center;
+}
+
+.spoiler-change-enter {
+  animation: spoiler-change-enter 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.spoiler-change-leave {
+  animation: spoiler-change-leave 420ms cubic-bezier(0.4, 0, 0.6, 1) both;
 }
 
 .spoiler-change-indicator .deck-card-change-badge {
@@ -276,11 +318,37 @@
   100% { opacity: 0; }
 }
 
+@keyframes spoiler-change-enter {
+  from { opacity: 0; transform: translateY(-0.45rem) scale(0.94); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes spoiler-change-leave {
+  from { opacity: 1; transform: translateY(0) scale(1); }
+  to { opacity: 0; transform: translateY(-0.35rem) scale(0.96); }
+}
+
+@keyframes spoiler-change-frame {
+  0%, 65% {
+    outline-color: rgb(var(--cz-accent-rgb) / 95%);
+  }
+  100% {
+    outline-color: rgb(var(--cz-accent-rgb) / 0%);
+    box-shadow: 0 0 0 rgb(var(--cz-primary-rgb) / 0%);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .spoiler-card--recently-updated .spoiler-image-frame:not(.spoiler-image-frame--battle-stage),
+  .spoiler-card--recently-updated .spoiler-battle-face,
   .spoiler-card--recently-updated .spoiler-image-frame::before,
   .spoiler-change-indicator,
   .spoiler-change-indicator .deck-card-change-badge {
     animation: none;
+  }
+
+  .spoiler-change-slot {
+    transition: none;
   }
 }
 
@@ -405,6 +473,7 @@
   position: absolute;
   top: calc(71.76% + 0.4rem);
   left: 0;
+  margin-top: 0;
   transition: top var(--battle-motion), left var(--battle-motion);
 }
 
@@ -419,10 +488,6 @@
 
 .spoiler-image-frame--battle-flipped .face-toggle-button lucide-icon {
   transform: rotate(180deg);
-}
-
-.spoiler-card--recently-updated .spoiler-battle-face {
-  border-color: rgb(var(--cz-secondary-rgb) / 85%);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -552,6 +617,7 @@
   gap: 0.25rem;
   align-items: center;
   min-width: 0;
+  margin-top: 0.4rem;
   overflow-wrap: anywhere;
   white-space: normal;
   color: var(--muted);
@@ -569,6 +635,7 @@
   flex-wrap: wrap;
   gap: 0.25rem;
   min-width: 0;
+  margin-top: 0.4rem;
 }
 
 .spoiler-card-functional-badges span {
@@ -586,13 +653,12 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .spoiler-card:hover,
+  .spoiler-card--motion-active,
   .spoiler-card--menu-open {
     filter: saturate(1.08);
-    transform: translateY(-4px);
   }
 
-  .spoiler-card:hover .spoiler-image-frame,
+  .spoiler-card--motion-active .spoiler-image-frame,
   .spoiler-card--menu-open .spoiler-image-frame {
     border-color: var(--deck-spoiler-hover-border);
     background: var(--deck-spoiler-hover-surface);
@@ -601,16 +667,15 @@
       0 0 0 2px var(--deck-spoiler-hover-ring),
       0 0.85rem 1.8rem var(--deck-spoiler-hover-shadow),
       0 0 2.2rem var(--deck-spoiler-hover-glow);
-    transform: scale(1.015);
   }
 
-  .spoiler-card:hover .spoiler-image-frame::after,
+  .spoiler-card--motion-active .spoiler-image-frame::after,
   .spoiler-card--menu-open .spoiler-image-frame::after {
     border-color: var(--deck-spoiler-hover-ring);
     box-shadow: inset 0 0 1.4rem var(--deck-spoiler-hover-glow);
   }
 
-  .spoiler-card:hover .spoiler-card-name,
+  .spoiler-card--motion-active .spoiler-card-name,
   .spoiler-card--menu-open .spoiler-card-name {
     color: var(--deck-spoiler-hover-name);
     text-shadow: 0 0 0.8rem var(--deck-spoiler-hover-glow);
@@ -632,7 +697,7 @@
   box-shadow: inset 0 0 1.4rem var(--deck-spoiler-hover-glow);
 }
 
-.spoiler-card:hover .spoiler-image-frame--battle-stage,
+.spoiler-card--motion-active .spoiler-image-frame--battle-stage,
 .spoiler-card--menu-open .spoiler-image-frame--battle-stage {
   border: 0;
   background: transparent;
@@ -641,7 +706,7 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .spoiler-card:hover .spoiler-battle-face,
+  .spoiler-card--motion-active .spoiler-battle-face,
   .spoiler-card--menu-open .spoiler-battle-face {
     border-color: var(--deck-spoiler-hover-border);
     box-shadow: 0 0 1.2rem var(--deck-spoiler-hover-glow);
@@ -656,6 +721,12 @@
 @media (max-width: 720px) {
   .spoiler-sections {
     gap: 1.25rem 1.25rem;
+    justify-content: center;
+  }
+
+  .spoiler-section--full,
+  .spoiler-section--triple {
+    container: spoiler-section / inline-size;
   }
 
   .spoiler-card-grid {
@@ -705,6 +776,49 @@
 
   .spoiler-image-frame {
     border-radius: 10px;
+  }
+
+  // Center each wrapped row when the available width fits at most three cards.
+  @container spoiler-section (width < 51.7rem) {
+    .spoiler-sections:not(.spoiler-sections--full) {
+      .spoiler-section--full .spoiler-card-grid:not(.spoiler-card-grid--tokens) {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+      }
+    }
+  }
+
+  @container spoiler-section (width < 42.7rem) {
+    .spoiler-sections--full .spoiler-card-grid:not(.spoiler-card-grid--tokens) {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+  }
+
+  @container spoiler-section (width < 51.55rem) {
+    .spoiler-section--full .spoiler-card-grid--tokens {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .spoiler-section--full .spoiler-card--token {
+      width: min(100%, 12.25rem);
+    }
+  }
+
+  @container spoiler-section (width < 38.55rem) {
+    .spoiler-section--triple:not(.spoiler-section--full) .spoiler-card-grid {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+
+      > .spoiler-card {
+        width: min(100%, var(--spoiler-card-width));
+      }
+    }
   }
 }
 

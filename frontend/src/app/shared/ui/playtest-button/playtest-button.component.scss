@@ -1,0 +1,27 @@
+:host {
+  position: relative;
+  display: inline-flex;
+  flex: 0 0 auto;
+}
+
+:host(.is-unavailable) {
+  display: none;
+}
+
+.playtest-notice {
+  position: absolute;
+  z-index: 25;
+  top: calc(100% + 0.4rem);
+  right: 0;
+  width: max-content;
+}
+
+.playtest-notice:not(:empty) {
+  padding: 0.35rem 0.65rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--cz-surface);
+  color: var(--gold);
+  font-size: 0.8rem;
+  box-shadow: 0 0.3rem 0.9rem rgb(0 0 0 / 25%);
+}

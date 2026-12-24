@@ -1,0 +1,65 @@
+<section class="opening-hand-panel">
+  <header class="opening-hand-header">
+    <div>
+      <h3>{{ 'deckBuilder.deckManaCurvePanel.sampleHand' | runtimeTranslate }}</h3>
+      <p>{{ 'deckBuilder.deckManaCurvePanel.sevenRandomCardsFromTheMainDeck' | runtimeTranslate }}</p>
+    </div>
+    <div class="opening-hand-actions">
+      <app-playtest-button />
+      <button
+        czButton="secondary"
+        czButtonSize="sm"
+        type="button"
+        class="draw-hand-button"
+        [class.is-animating]="animationPhase() !== 'idle'"
+        [attr.aria-disabled]="animationPhase() !== 'idle' ? 'true' : null"
+        (click)="drawNewHand()"
+      >
+        <lucide-icon name="shuffle" size="16" />
+        {{ 'deckBuilder.deckManaCurvePanel.drawAgain' | runtimeTranslate }}
+      </button>
+    </div>
+  </header>
+
+  <div
+    #handList
+    class="opening-hand-list"
+    [style.--hand-columns]="columns()"
+    [style.--hand-gap]="gap + 'px'"
+    [style.--hand-edge-space]="cardWidth() * 0.125 + 'px'"
+    [style.--hand-vertical-space]="cardWidth() * 0.18 + 5 + 'px'"
+    [class.is-collecting]="animationPhase() === 'collecting'"
+    [class.is-dealing]="animationPhase() === 'dealing'"
+  >
+    @for (row of handRows(); track $index; let rowIndex = $index) {
+      <div class="opening-hand-row">
+        @for (card of row; track card.id; let columnIndex = $index) {
+          <button
+            type="button"
+            class="opening-hand-card"
+            [attr.data-card-id]="card.id"
+            [class.is-active]="activeCardId() === card.id"
+            [style.--card-index]="rowIndex * columns() + columnIndex"
+            [attr.aria-pressed]="activeCardId() === card.id"
+            (focus)="focusCard($event, card.id)"
+            (blur)="clearCard(card.id)"
+            (click)="clickCard($event, card.id)"
+            (animationend)="onCardAnimationEnd($event, rowIndex * columns() + columnIndex)"
+          >
+            <span class="opening-hand-card-content">
+              <app-card-face-image [card]="card.card" variant="detail" [showToggle]="false" aria-hidden="true" />
+              <span class="opening-hand-card-name">
+                <span>{{ store.displayCardName(card.card) }}</span>
+                @if (card.card.isGameChanger) {
+                  <app-game-changer-icon />
+                }
+              </span>
+            </span>
+          </button>
+        }
+      </div>
+    } @empty {
+      <p class="empty-hand">{{ 'deckBuilder.deckManaCurvePanel.noCardsAvailable' | runtimeTranslate }}</p>
+    }
+  </div>
+</section>

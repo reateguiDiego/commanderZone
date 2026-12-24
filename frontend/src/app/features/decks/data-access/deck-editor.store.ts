@@ -27,6 +27,9 @@ import { DeckViewModePreferenceService } from '../services/deck-view-mode-prefer
 import { normalizedCardTypeLine, resolveCardTypeLine, resolvedDeckCardTypeLine } from '../utils/deck-card-type-line';
 import { balanceDeckCardColumns, deckCardGroupColumnWeight } from '../utils/deck-card-column-layout';
 import { deckEditorIdentifier } from '../utils/deck-route';
+import { manaSourceProfilesForIdentity, type ManaSourceColor } from '../utils/deck-mana-source-profiles';
+import { manaSourceCardsByColor } from '../utils/deck-mana-source-cards';
+import { AnalysisHoverDismiss } from '../utils/analysis-hover-dismiss';
 import { bestCardArtImage, bestCardFaceImage } from '../../../shared/utils/card-image';
 import { cardDisplayFace, hasAlternateCardFace } from '../../../shared/utils/card-faces';
 import { isLandscapeCardFace } from '../../../shared/utils/card-reading-orientation';
@@ -144,6 +147,7 @@ export class DeckEditorStore implements DeckAnalysisStore {
   readonly history = signal<DeckHistoryEntry[]>([]);
   readonly cardPreview = signal<CardPreviewState | null>(null);
   readonly hoverList = signal<HoverListState | null>(null);
+  private readonly hoverDismiss = new AnalysisHoverDismiss();
   readonly cardMenu = signal<CardMenuState | null>(null);
   readonly collapsedGroups = signal<Set<string>>(new Set(['sideboard', 'considering', 'tokens']));
   readonly flippedFaces = signal<Record<string, boolean>>({});
@@ -210,12 +214,21 @@ export class DeckEditorStore implements DeckAnalysisStore {
   });
   readonly utilityMetrics = computed(() => {
     const analysis = this.analysis();
-    return [analysis.ramp, analysis.draw, analysis.removal, analysis.wipes];
+    return [analysis.ramp, analysis.draw, analysis.removal, analysis.wipes, analysis.tutors, analysis.recursion, analysis.protection];
   });
   readonly visibleTypeMetrics = computed(() => this.typeMetrics().filter((metric) => metric.count > 0));
   readonly visibleUtilityMetrics = computed(() => this.utilityMetrics().filter((metric) => metric.count > 0));
   readonly manaSourceProfiles = computed(() => this.buildManaSourceProfiles());
+  private readonly manaSourceData = computed(() => {
+    const colors = this.deckColorIdentity();
+    const entries = (this.deck()?.cards ?? [])
+      .filter((entry) => entry.section === 'main' && this.isManaSourceCard(entry));
+    return manaSourceCardsByColor(entries, (entry) => this.manaSourceColors(entry, colors), (card) => this.displayCardName(card));
+  });
   readonly manaSourceTotal = computed(() => this.manaSourceProfiles().reduce((sum, profile) => sum + profile.sourceCount, 0));
+  readonly manaSourceCardCount = computed(() => (this.deck()?.cards ?? [])
+    .filter((entry) => entry.section === 'main' && this.isManaSourceCard(entry))
+    .reduce((sum, entry) => sum + entry.quantity, 0));
   readonly manaSourceDonutBackground = computed(() => this.buildManaSourceDonutBackground());
   readonly deckColorIdentitySymbols = computed(() => this.commanderColorIdentitySymbols());
   readonly deckbuilderSearchFilters = computed<CardSearchFilters>(() => {
@@ -252,6 +265,7 @@ export class DeckEditorStore implements DeckAnalysisStore {
   }
 
   destroy(): void {
+    this.hideHoverList();
     if (this.previewEnterTimeout) {
       clearTimeout(this.previewEnterTimeout);
     }
@@ -529,21 +543,8 @@ export class DeckEditorStore implements DeckAnalysisStore {
   }
 
   curveSegmentHeight(count: number): number {
-    const max = Math.max(...this.analysis().manaCurve.map((bucket) => bucket.total), 1) + 20;
+    const max = Math.max(...this.analysis().manaCurve.map((bucket) => bucket.total), 1);
     return Math.max((count / max) * 100, count > 0 ? 12 : 0);
-  }
-
-  curveTotalHeight(total: number): number {
-    const max = Math.max(...this.analysis().manaCurve.map((bucket) => bucket.total), 1) + 20;
-    if (total <= 0) {
-      return 0;
-    }
-
-    return Math.max((total / max) * 100, 12);
-  }
-
-  curvePermanentShare(permanents: number, total: number): string {
-    return `${total > 0 ? Math.round((permanents / total) * 100) : 0}%`;
   }
 
   curveSpellShare(spells: number, total: number): string {
@@ -561,6 +562,7 @@ export class DeckEditorStore implements DeckAnalysisStore {
   }
 
   showCurveHoverList(event: MouseEvent, manaValue: number): void {
+    this.cancelHideHoverList();
     this.hoverList.set({
       title: this.translateText('deckBuilder.deckManaCurvePanel.manaValue', { value: this.curveManaValueLabel(manaValue) }),
       items: [],
@@ -574,8 +576,8 @@ export class DeckEditorStore implements DeckAnalysisStore {
           items: this.curveHoverItems(manaValue, 'spell'),
         },
       ],
-      top: Math.min(event.clientY + 16, window.innerHeight - 220),
-      left: Math.min(event.clientX + 16, window.innerWidth - 280),
+      pointerY: event.clientY,
+      pointerX: event.clientX,
     });
   }
 
@@ -941,12 +943,14 @@ export class DeckEditorStore implements DeckAnalysisStore {
     }));
   }
 
-  showHoverList(event: MouseEvent, title: string, items: readonly string[]): void {
+  showHoverList(event: Pick<MouseEvent, 'clientX' | 'clientY'>, title: string, items: readonly string[], manaSymbol?: string): void {
+    this.cancelHideHoverList();
     this.hoverList.set({
       title,
       items: [...items],
-      top: Math.min(event.clientY + 16, window.innerHeight - 220),
-      left: Math.min(event.clientX + 16, window.innerWidth - 280),
+      manaSymbol,
+      pointerY: event.clientY,
+      pointerX: event.clientX,
     });
   }
 
@@ -958,13 +962,22 @@ export class DeckEditorStore implements DeckAnalysisStore {
 
     this.hoverList.set({
       ...current,
-      top: Math.min(event.clientY + 16, window.innerHeight - 220),
-      left: Math.min(event.clientX + 16, window.innerWidth - 280),
+      pointerY: event.clientY,
+      pointerX: event.clientX,
     });
   }
 
   hideHoverList(): void {
+    this.cancelHideHoverList();
     this.hoverList.set(null);
+  }
+
+  scheduleHideHoverList(): void {
+    this.hoverDismiss.schedule(() => this.hideHoverList());
+  }
+
+  cancelHideHoverList(): void {
+    this.hoverDismiss.cancel();
   }
 
   shouldShowManaCost(card: Card): boolean {
@@ -1517,6 +1530,10 @@ export class DeckEditorStore implements DeckAnalysisStore {
     }));
   }
 
+  manaSourceCards(color: ManaSourceColor): readonly string[] {
+    return this.manaSourceData().items[color];
+  }
+
   private buildManaSourceProfiles(): Array<{
     color: 'W' | 'U' | 'B' | 'R' | 'G' | 'C';
     label: string;
@@ -1526,39 +1543,8 @@ export class DeckEditorStore implements DeckAnalysisStore {
     sourcePercent: number;
   }> {
     const demandProfiles = this.analysis().colorProfiles;
-    const sourceCounts: Record<'W' | 'U' | 'B' | 'R' | 'G' | 'C', number> = { W: 0, U: 0, B: 0, R: 0, G: 0, C: 0 };
     const deckColors = this.deckColorIdentity();
-    const sourceEntries = (this.deck()?.cards ?? []).filter((entry) => entry.section === 'main' && this.isManaSourceCard(entry));
-
-    for (const entry of sourceEntries) {
-      for (const color of this.manaSourceColors(entry, deckColors)) {
-        sourceCounts[color] += entry.quantity;
-      }
-    }
-
-    const totalSources = Object.values(sourceCounts).reduce((sum, value) => sum + value, 0);
-    const labels: Record<'W' | 'U' | 'B' | 'R' | 'G' | 'C', string> = {
-      W: 'White',
-      U: 'Blue',
-      B: 'Black',
-      R: 'Red',
-      G: 'Green',
-      C: 'Colorless',
-    };
-
-    return (['W', 'U', 'B', 'R', 'G', 'C'] as const)
-      .map((color) => {
-        const demand = demandProfiles.find((entry) => entry.color === color);
-        return {
-          color,
-          label: labels[color],
-          demandCount: demand?.count ?? 0,
-          demandPercent: demand?.percent ?? 0,
-          sourceCount: sourceCounts[color],
-          sourcePercent: totalSources > 0 ? Math.round((sourceCounts[color] / totalSources) * 100) : 0,
-        };
-      })
-      .filter((entry) => entry.demandCount > 0 || entry.sourceCount > 0);
+    return manaSourceProfilesForIdentity(this.manaSourceData().counts, demandProfiles, deckColors);
   }
 
   private buildManaSourceDonutBackground(): string {
@@ -1615,7 +1601,7 @@ export class DeckEditorStore implements DeckAnalysisStore {
 
   private deckColorIdentity(): Array<'W' | 'U' | 'B' | 'R' | 'G'> {
     const commanderColors = this.commanderColorIdentity();
-    if (commanderColors.length > 0) {
+    if (this.commanderCards().length > 0) {
       return commanderColors;
     }
 
@@ -1695,7 +1681,7 @@ export class DeckEditorStore implements DeckAnalysisStore {
       }
     }
 
-    if (oracle.includes('{c}') || /colorless/.test(oracle) || entry.card.colorIdentity?.length === 0) {
+    if (oracle.includes('{c}') || /colorless|mana of any type/.test(oracle)) {
       colors.add('C');
     }
 

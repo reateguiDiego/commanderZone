@@ -73,8 +73,9 @@ export interface HoverListState {
   title: string;
   items: string[];
   sections?: HoverListSection[];
-  top: number;
-  left: number;
+  manaSymbol?: string;
+  pointerX: number;
+  pointerY: number;
 }
 
 export interface HoverListSection {

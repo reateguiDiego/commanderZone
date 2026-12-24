@@ -254,10 +254,10 @@
         "maybeboard": "na zona de consideração"
       },
       "workInProgress": "We are still working on this page. It is currently provisional, and some details may change. Sorry for the inconvenience.",
-      "sourceCount": "{{ count }} sources",
+      "sourceCount": "{{ count }} fontes",
       "availablePercentage": "{{ percent }}% available",
-      "symbolsInCosts": "{{ count }} symbols in costs",
-      "colorNeedsPercentage": "{{ percent }}% of color needs",
+      "symbolsInCosts": "{{ count }} símbolos nos custos",
+      "colorNeedsPercentage": "{{ percent }}% da demanda de mana colorido",
       "deckCountSingular": "{{ count }} deck",
       "deckCount": "{{ count }} decks",
       "playerCount": "{{ count }} players",
@@ -1458,21 +1458,32 @@
       }
     },
     "deckAnalysisPanel": {
-      "typeBreakdown": "Divisão de tipo",
-      "utilityCounts": "Contagens de utilidades",
+      "tutors": "Tutores",
+      "recursion": "Recursão",
+      "protection": "Proteção",
+      "ramp": "Aceleração de mana",
+      "cardDraw": "Compra de cartas",
+      "spotRemoval": "Remoção pontual",
+      "boardWipes": "Limpeza de mesa",
+      "typeBreakdown": "Distribuição por tipo",
+      "utilityCounts": "Distribuição por função",
       "reloadPageForData": "Recarregue a página para obter dados de análise."
     },
     "deckManaBalancePanel": {
+      "manaSources": "Fontes de mana",
       "manaBalance": "Equilíbrio de mana",
-      "coloredSourceShareVersusColorDemand": "Compartilhamento de origem colorida versus demanda de cor.",
+      "coloredSourceShareVersusColorDemand": "Compare as proporções de fontes e de símbolos de mana nos custos.",
       "sources": "fontes",
-      "sourceMix": "Mistura de fontes"
+      "sourceMix": "Mistura de fontes",
+      "demand": "Demanda",
+      "multicolorSourcesNote": "Uma fonte multicolorida conta uma vez por cada cor que produz."
     },
     "deckManaCurvePanel": {
+      "averageWithoutLands": "Média sem terrenos",
       "manaCurve": "Curva de mana",
       "mainDeckByManaValue": "Deck principal por valor de mana.",
       "permanents": "Permanentes",
-      "spells": "Feitiços",
+      "spells": "Mágicas",
       "sampleHand": "Mão de amostra",
       "sevenRandomCardsFromTheMainDeck": "Sete cartas aleatórias do deck principal.",
       "drawAgain": "Comprar novamente",

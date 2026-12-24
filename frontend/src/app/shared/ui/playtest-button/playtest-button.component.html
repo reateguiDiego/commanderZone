@@ -1,0 +1,11 @@
+@if (available()) {
+  <button czButton="secondary" czButtonSize="sm" type="button" (click)="showNotice()">
+    <lucide-icon [img]="playIcon" size="16" aria-hidden="true" />
+    Playtest
+  </button>
+  <span class="playtest-notice" role="status">
+    @if (noticeVisible()) {
+      Coming soon
+    }
+  </span>
+}

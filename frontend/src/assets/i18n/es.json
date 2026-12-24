@@ -254,10 +254,10 @@
         "maybeboard": "en la zona de consideración"
       },
       "workInProgress": "We are still working on this page. It is currently provisional, and some details may change. Sorry for the inconvenience.",
-      "sourceCount": "{{ count }} sources",
+      "sourceCount": "{{ count }} fuentes",
       "availablePercentage": "{{ percent }}% available",
-      "symbolsInCosts": "{{ count }} symbols in costs",
-      "colorNeedsPercentage": "{{ percent }}% of color needs",
+      "symbolsInCosts": "{{ count }} símbolos en los costes",
+      "colorNeedsPercentage": "{{ percent }}% de la demanda de maná de color",
       "deckCountSingular": "{{ count }} mazo",
       "deckCount": "{{ count }} mazos",
       "playerCount": "{{ count }} players",
@@ -1458,17 +1458,28 @@
       }
     },
     "deckAnalysisPanel": {
+      "tutors": "Tutores",
+      "recursion": "Recursión",
+      "protection": "Protección",
+      "ramp": "Aceleración de maná",
+      "cardDraw": "Robo de cartas",
+      "spotRemoval": "Eliminación puntual",
+      "boardWipes": "Limpieza de mesa",
       "typeBreakdown": "Desglose de tipos",
       "utilityCounts": "Recuento de utilidad",
       "reloadPageForData": "Recarga la página para obtener datos de análisis."
     },
     "deckManaBalancePanel": {
+      "manaSources": "Fuentes de maná",
       "manaBalance": "Equilibrio de maná",
-      "coloredSourceShareVersusColorDemand": "Proporción de fuentes de color frente a demanda de color.",
+      "coloredSourceShareVersusColorDemand": "Compara la proporción de fuentes y de símbolos de maná en los costes.",
       "sources": "Fuentes",
-      "sourceMix": "Mezcla de fuentes"
+      "sourceMix": "Mezcla de fuentes",
+      "demand": "Demanda",
+      "multicolorSourcesNote": "Una fuente multicolor cuenta una vez por cada color que produce."
     },
     "deckManaCurvePanel": {
+      "averageWithoutLands": "Media sin tierras",
       "manaCurve": "Curva de maná",
       "mainDeckByManaValue": "Mazo principal por valor de maná.",
       "permanents": "Permanentes",

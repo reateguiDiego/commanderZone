@@ -1,31 +1,24 @@
 import { RuntimeTranslatePipe } from '../../../../core/localization/runtime-translate.pipe';
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { LucideAngularModule } from 'lucide-angular';
-import { CzButtonDirective } from '../../../../shared/ui/button/button.directive';
 import { DeckManaBalancePanelComponent } from './deck-mana-balance-panel/deck-mana-balance-panel.component';
 import { DeckManaCurvePanelComponent } from './deck-mana-curve-panel/deck-mana-curve-panel.component';
-import { DECK_ANALYSIS_STORE } from './deck-analysis-store.token';
+import { DeckOpeningHandPanelComponent } from './deck-opening-hand-panel/deck-opening-hand-panel.component';
+import { DECK_ANALYSIS_STORE, type DeckAnalysisMetric } from './deck-analysis-store.token';
 
 type AnalysisTogglePanel = 'type-breakdown' | 'utility-counts';
-type AdvancedAnalysisRouteState = {
-  readonly deck?: object;
-  readonly routeIdentifier?: string;
-};
-
 @Component({
   selector: 'app-deck-analysis-panel',
-  imports: [RuntimeTranslatePipe, RouterLink, LucideAngularModule, CzButtonDirective, DeckManaBalancePanelComponent, DeckManaCurvePanelComponent],
+  imports: [RuntimeTranslatePipe, LucideAngularModule, DeckManaBalancePanelComponent, DeckManaCurvePanelComponent, DeckOpeningHandPanelComponent],
   templateUrl: './deck-analysis-panel.component.html',
   styleUrl: './deck-analysis-panel.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DeckAnalysisPanelComponent {
   readonly store = inject(DECK_ANALYSIS_STORE);
-  readonly advancedAnalysisLink = input<readonly string[] | null>(null);
-  readonly advancedAnalysisState = input<AdvancedAnalysisRouteState | null>(null);
-  readonly advancedAnalysisAriaLabel = input('shared.text.advancedAnalysis');
   readonly hasAnalysisData = computed(() => this.store.analysis().mainDeckCards > 0);
+  readonly typeMetrics = computed(() => sortMetricsByCount(this.store.visibleTypeMetrics()));
+  readonly utilityMetrics = computed(() => sortMetricsByCount(this.store.visibleUtilityMetrics()));
   private readonly collapsedPanels = signal<ReadonlySet<AnalysisTogglePanel>>(new Set());
 
   isPanelCollapsed(panel: AnalysisTogglePanel): boolean {
@@ -44,4 +37,8 @@ export class DeckAnalysisPanelComponent {
       return next;
     });
   }
+}
+
+function sortMetricsByCount(metrics: readonly DeckAnalysisMetric[]): DeckAnalysisMetric[] {
+  return [...metrics].sort((left, right) => right.count - left.count);
 }
