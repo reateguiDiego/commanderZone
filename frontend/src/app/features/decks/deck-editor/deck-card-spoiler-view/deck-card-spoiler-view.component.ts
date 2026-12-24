@@ -19,7 +19,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { LucideAngularModule } from 'lucide-angular';
 import { Card } from '../../../../core/models/card.model';
-import { type DeckCosmeticsSectionState } from '../../models/deck-editor.models';
+import { type DeckCardGroup, type DeckCosmeticsSectionState } from '../../models/deck-editor.models';
 import {
   FormatSelectComponent,
   type FormatSelectOption,
@@ -30,16 +30,36 @@ import { DeckCardMenuComponent } from '../deck-card-menu/deck-card-menu.componen
 import { DeckCosmeticsSectionComponent } from '../deck-cosmetics-section.component';
 import { type DeckCosmeticSelectionKind } from '../../components/deck-cosmetic-selection/deck-cosmetic-selection.component';
 import { deckEditorDisplayGroups } from '../utils/deck-editor-display-groups';
+import { DeckCardChangeTracker } from '../utils/deck-card-change-tracker';
 import { runDeckFaceToggleAnimation } from '../deck-face-toggle-animation';
 import { DECK_VIEW_STORE } from '../deck-view-store.token';
 import { deckSectionLucideIcon } from '../deck-section-icons';
 import { DeckTokenSourcesComponent } from '../deck-token-sources/deck-token-sources.component';
 import { DeviceProfileService } from '../../../../shared/services/device-profile.service';
 import { PreloadCardAlternateFaceDirective } from '../../../../shared/directives/preload-card-alternate-face.directive';
+import { bestCardFaceImage, bestCardImage } from '../../../../shared/utils/card-image';
+import { isLandscapeCardFace } from '../../../../shared/utils/card-reading-orientation';
 import { ImagePreloadQueueService, type ImagePreloadRequest } from '../../../../shared/services/image-preload-queue.service';
 
 const MOBILE_IMAGE_BATCH_SIZE = 12;
 const MOBILE_IMAGE_PRELOAD_MARGIN = '720px 0px';
+
+type SpoilerSectionSize = 'single' | 'double' | 'triple' | 'full';
+
+function spoilerSectionSize(group: DeckCardGroup): SpoilerSectionSize {
+  if (group.id === 'cosmetics') {
+    return 'double';
+  }
+  if (group.unresolvedTokenGroups?.length) {
+    return 'full';
+  }
+
+  const count = group.id === 'tokens' ? (group.tokenGroups?.length ?? 0) : group.cards.length;
+  if (count > 3) return 'full';
+  if (count === 3) return 'triple';
+  if (count === 2) return 'double';
+  return 'single';
+}
 
 @Component({
   selector: 'app-deck-card-spoiler-view',
@@ -75,10 +95,13 @@ export class DeckCardSpoilerViewComponent implements AfterViewInit {
     this.store.cardGroups(),
     this.cosmetics() !== null,
     this.device.isMobileLayout() ? 'end' : 'start',
-  ));
+  ).map((group) => ({ ...group, spoilerSize: spoilerSectionSize(group) })));
   private readonly imagePreloadQueue = inject(ImagePreloadQueueService);
   private readonly documentRef = inject(DOCUMENT);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly changeTracker = new DeckCardChangeTracker(undefined, true);
+  readonly recentlyUpdatedEntryIds = this.changeTracker.recentlyUpdatedEntryIds;
+  readonly battleFaces = [false, true] as const;
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
   private readonly prioritizedCardIds = signal<ReadonlySet<string>>(new Set());
   private readonly preloadedImageUrls = new Set<string>();
@@ -89,6 +112,7 @@ export class DeckCardSpoilerViewComponent implements AfterViewInit {
 
   constructor() {
     this.store.hideCardPreview();
+    effect(() => this.changeTracker.track(this.store.cardGroups()));
 
     effect(() => {
       const groups = this.store.cardGroups();
@@ -131,6 +155,7 @@ export class DeckCardSpoilerViewComponent implements AfterViewInit {
     });
 
     this.destroyRef.onDestroy(() => {
+      this.changeTracker.destroy();
       this.imageObserver?.disconnect();
       for (const preload of this.pendingImagePreloads.values()) {
         preload.cancel();
@@ -166,7 +191,19 @@ export class DeckCardSpoilerViewComponent implements AfterViewInit {
   }
 
   isBattleVisibleFace(card: Card): boolean {
-    return (this.store.displayCardTypeLine(card) ?? '').trim().toLowerCase().startsWith('battle');
+    const typeLine = this.store.displayCardTypeLine(card);
+    const source = !card.cardFaces?.length && typeLine && typeLine !== card.typeLine ? { ...card, typeLine } : card;
+    return isLandscapeCardFace(source, this.store.isFaceFlipped(card) ? 1 : 0);
+  }
+
+  hasBattleFlip(card: Card): boolean {
+    const frontType = card.cardFaces?.[0]?.typeLine ?? card.typeLine;
+    const isBattle = card.layout === 'battle' || frontType?.trim().toLowerCase().startsWith('battle');
+    return !!isBattle && this.store.hasAlternateFace(card);
+  }
+
+  battleFaceImage(card: Card, flipped: boolean): string | null {
+    return bestCardFaceImage(card.cardFaces?.[flipped ? 1 : 0]) ?? (flipped ? null : bestCardImage(card));
   }
 
   sectionIcon(groupId: string): string | null {
@@ -179,9 +216,10 @@ export class DeckCardSpoilerViewComponent implements AfterViewInit {
 
   spoilerCardName(card: Card): string {
     const name = this.store.displayCardListName(card);
-    const frontName = name.split(/\s*\/\/\s*/, 1)[0].trim();
+    const faceIndex = this.store.isFaceFlipped(card) ? 1 : 0;
+    const faceName = card.cardFaces?.[faceIndex]?.name?.trim();
 
-    return frontName || name;
+    return faceName || name.split(/\s*\/\/\s*/)[faceIndex]?.trim() || name;
   }
 
   toggleCardFace(event: MouseEvent, card: Card): void {
@@ -189,7 +227,9 @@ export class DeckCardSpoilerViewComponent implements AfterViewInit {
     event.stopPropagation();
     event.stopImmediatePropagation?.();
     this.store.toggleCardFace(event, card, { updatePreview: false });
-    runDeckFaceToggleAnimation(event.currentTarget, 'card-image');
+    if (!this.hasBattleFlip(card)) {
+      runDeckFaceToggleAnimation(event.currentTarget, 'card-image');
+    }
   }
 
   private usesProgressiveMobileLoading(): boolean {

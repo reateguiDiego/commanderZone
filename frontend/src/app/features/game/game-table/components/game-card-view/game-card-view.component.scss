@@ -101,6 +101,10 @@
   transform: rotate(90deg) scale(0.96);
 }
 
+.game-card.tapped.landscape-tapped {
+  transform: rotate(180deg) scale(0.96);
+}
+
 .game-card.free-position {
   position: absolute;
 }
@@ -947,6 +951,10 @@
 
 .mini-battlefield-card.tapped {
   transform: rotate(90deg) scale(0.82);
+}
+
+.mini-battlefield-card.tapped.landscape-tapped {
+  transform: rotate(180deg) scale(0.82);
 }
 
 .mini-battlefield-card img {

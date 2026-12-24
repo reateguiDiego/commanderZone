@@ -130,6 +130,45 @@ describe('AppModalComponent', () => {
     }
   });
 
+  it('keeps the page fixed when the root already reserves a scrollbar gutter', () => {
+    const fixture = TestBed.createComponent(AppModalComponent);
+    const html = document.documentElement;
+    const originalGutter = html.style.getPropertyValue('scrollbar-gutter');
+    const originalPadding = document.body.style.paddingRight;
+    const viewportWidth = Object.getOwnPropertyDescriptor(window, 'innerWidth');
+    const clientWidth = Object.getOwnPropertyDescriptor(html, 'clientWidth');
+    const scrollY = Object.getOwnPropertyDescriptor(window, 'scrollY');
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+
+    try {
+      html.style.setProperty('scrollbar-gutter', 'stable');
+      Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1200 });
+      Object.defineProperty(html, 'clientWidth', { configurable: true, value: 1184 });
+      Object.defineProperty(window, 'scrollY', { configurable: true, value: 120 });
+      document.body.style.paddingRight = '8px';
+
+      fixture.componentRef.setInput('open', true);
+      fixture.detectChanges();
+      expect(document.body.style.paddingRight).toBe('8px');
+
+      fixture.componentRef.setInput('open', false);
+      fixture.detectChanges();
+      expect(scrollTo).not.toHaveBeenCalled();
+    } finally {
+      fixture.componentRef.setInput('open', false);
+      fixture.detectChanges();
+      html.style.setProperty('scrollbar-gutter', originalGutter);
+      document.body.style.paddingRight = originalPadding;
+      if (viewportWidth) Object.defineProperty(window, 'innerWidth', viewportWidth);
+      else Reflect.deleteProperty(window, 'innerWidth');
+      if (clientWidth) Object.defineProperty(html, 'clientWidth', clientWidth);
+      else Reflect.deleteProperty(html, 'clientWidth');
+      if (scrollY) Object.defineProperty(window, 'scrollY', scrollY);
+      else Reflect.deleteProperty(window, 'scrollY');
+      scrollTo.mockRestore();
+    }
+  });
+
   it('can open without locking body scroll', () => {
     const fixture = TestBed.createComponent(AppModalComponent);
     document.documentElement.style.overflow = '';

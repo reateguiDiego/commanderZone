@@ -1,6 +1,6 @@
 import { importProvidersFrom, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { LucideAngularModule, RotateCw } from 'lucide-angular';
+import { Eye, Image, LucideAngularModule, Plus, RotateCw, ScrollText } from 'lucide-angular';
 import { CardFace } from '../../../core/models/card.model';
 import { DeviceProfileService } from '../../services/device-profile.service';
 import { ImagePreloadQueueService } from '../../services/image-preload-queue.service';
@@ -12,7 +12,7 @@ describe('CardPreviewResultsComponent', () => {
     await TestBed.configureTestingModule({
       imports: [CardPreviewResultsComponent],
       providers: [
-        importProvidersFrom(LucideAngularModule.pick({ RotateCw })),
+        importProvidersFrom(LucideAngularModule.pick({ Eye, Image, Plus, RotateCw, ScrollText })),
         { provide: DeviceProfileService, useValue: { isMobile: signal(true), isDesktopLayout: signal(false), hasCoarsePointer: signal(true), hasHover: signal(false) } },
         {
           provide: ImagePreloadQueueService,

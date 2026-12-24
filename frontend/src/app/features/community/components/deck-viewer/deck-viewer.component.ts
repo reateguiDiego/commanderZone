@@ -1,14 +1,11 @@
-import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
   computed,
   HostListener,
-  PLATFORM_ID,
   inject,
   input,
   output,
-  signal,
 } from '@angular/core';
 import { RuntimeTranslatePipe } from '../../../../core/localization/runtime-translate.pipe';
 import { Card } from '../../../../core/models/card.model';
@@ -24,9 +21,9 @@ import {
 import { CommonCardMenuComponent } from '../../../../shared/ui/common-card-menu/common-card-menu.component';
 import { DeviceProfileService } from '../../../../shared/services/device-profile.service';
 import { CardFaceImageComponent } from '../../../../shared/components/card-face-image/card-face-image.component';
+import { isLandscapeCardFace } from '../../../../shared/utils/card-reading-orientation';
 import { TabListComponent, type TabListItem } from '../../../../shared/ui/tab-list/tab-list.component';
-
-const COMMUNITY_DECK_VIEWER_SESSION_KEY = 'community.deckViewer.viewMode';
+import { DeckViewModePreferenceService } from '../../../decks/services/deck-view-mode-preference.service';
 
 @Component({
   selector: 'app-deck-viewer',
@@ -53,9 +50,10 @@ export class DeckViewerComponent {
   readonly cardActionSelected = output<CommunityDeckCardActionEvent>();
   readonly store = inject(CommunityDeckViewerStore);
   private readonly device = inject(DeviceProfileService);
-  private readonly documentRef = inject(DOCUMENT);
-  private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
-  readonly viewMode = signal<DeckEditorViewMode>(this.resolveInitialViewMode());
+  private readonly viewModePreference = inject(DeckViewModePreferenceService);
+  readonly viewMode = computed<DeckEditorViewMode>(() =>
+    this.viewModePreference.mode() ?? (this.shouldDefaultToSpoilerView() ? 'spoiler' : 'text'),
+  );
   readonly viewModeTabItems: readonly TabListItem[] = [
     { id: 'text', label: 'shared.text.text', icon: 'list' },
     { id: 'spoiler', label: 'shared.text.spoiler', icon: 'image' },
@@ -97,8 +95,7 @@ export class DeckViewerComponent {
   }
 
   selectViewMode(value: DeckEditorViewMode): void {
-    this.viewMode.set(value);
-    this.rememberViewMode(value);
+    this.viewModePreference.remember(value);
   }
 
   selectViewModeTab(value: string): void {
@@ -108,7 +105,7 @@ export class DeckViewerComponent {
   }
 
   isBattlePreviewCard(card: Card): boolean {
-    return (this.store.displayCardTypeLine(card) ?? '').trim().toLowerCase().startsWith('battle');
+    return isLandscapeCardFace(card, this.store.isFaceFlipped(card) ? 1 : 0);
   }
 
   handleContextAction(action: CommunityDeckCardAction): void {
@@ -126,35 +123,7 @@ export class DeckViewerComponent {
     this.cardActionSelected.emit({ action, card: menu.card });
   }
 
-  private resolveInitialViewMode(): DeckEditorViewMode {
-    const remembered = this.readRememberedViewMode();
-    if (remembered) {
-      return remembered;
-    }
-
-    return this.shouldDefaultToSpoilerView() ? 'spoiler' : 'text';
-  }
-
   private shouldDefaultToSpoilerView(): boolean {
     return !this.device.hasHover() && !this.device.isDesktopLayout();
-  }
-
-  private readRememberedViewMode(): DeckEditorViewMode | null {
-    const storage = this.sessionStorage();
-    const storedValue = storage?.getItem(COMMUNITY_DECK_VIEWER_SESSION_KEY);
-
-    return storedValue === 'text' || storedValue === 'spoiler' ? storedValue : null;
-  }
-
-  private rememberViewMode(value: DeckEditorViewMode): void {
-    this.sessionStorage()?.setItem(COMMUNITY_DECK_VIEWER_SESSION_KEY, value);
-  }
-
-  private sessionStorage(): Storage | null {
-    if (!this.isBrowser) {
-      return null;
-    }
-
-    return this.documentRef.defaultView?.sessionStorage ?? null;
   }
 }

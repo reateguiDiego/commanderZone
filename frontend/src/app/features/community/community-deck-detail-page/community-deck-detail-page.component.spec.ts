@@ -250,6 +250,7 @@ describe('CommunityDeckDetailPageComponent', () => {
         },
       })),
       printings: vi.fn().mockReturnValue(of({ data: [] })),
+      strategy: vi.fn().mockReturnValue(of({ strategy: { gameChanger: false, signals: [] } })),
     };
 
     await TestBed.configureTestingModule({

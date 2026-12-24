@@ -244,8 +244,15 @@
       "counters": "жетоны «{{ counter }}»",
       "noManaCost": "Без мана-стоимости",
       "legal": "Легально",
-      "notLegal": "Нелегально",
-      "copySummary": "{{ count }} copies in {{ section }}",
+      "notLegal": "Нелегально",      "copySummary": "{{ count }} копий {{ section }}",
+      "copySummaryOne": "{{ count }} копия {{ section }}",
+      "copySummaryFew": "{{ count }} копии {{ section }}",
+      "copySummarySection": {
+        "main": "в основной колоде",
+        "commander": "в командной зоне",
+        "sideboard": "в сайдборде",
+        "maybeboard": "в зоне рассмотрения"
+      },
       "workInProgress": "We are still working on this page. It is currently provisional, and some details may change. Sorry for the inconvenience.",
       "sourceCount": "{{ count }} sources",
       "availablePercentage": "{{ percent }}% available",
@@ -1352,6 +1359,7 @@
           "viewPrintings": "Посмотреть все издания"
         },
         "details": {
+          "viewSet": "Посмотреть весь выпуск",
           "close": "Закрыть детали",
           "couldNotLoad": "Не удалось загрузить эту карту.",
           "oracleText": "Текст",
@@ -1520,6 +1528,8 @@
       "loadFile": "Загрузить файл",
       "lastImport": "Последний импорт",
       "missingCardsFromLatestImport": "Отсутствуют карты из последнего импорта",
+      "selectedPrintVersion": "Выбрано",
+      "printVersionIntro": "Выберите издание {{ card }}, которое хотите использовать в колоде. Количество и раздел останутся без изменений.",
       "chooseTheExactPrintingFor": "Выберите точную печать для",
       "quantityAndSectionWillStayUnchanged": "Количество и раздел останутся неизменными.",
       "loadingPrintVersions": "Загрузка печатных версий...",

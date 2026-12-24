@@ -244,8 +244,15 @@
       "counters": "{{ counter }} 指示物",
       "noManaCost": "无法术力费用",
       "legal": "合法",
-      "notLegal": "不合法",
-      "copySummary": "{{ count }} copies in {{ section }}",
+      "notLegal": "不合法",      "copySummary": "{{ section }}中有 {{ count }} 张",
+      "copySummaryOne": "{{ section }}中有 {{ count }} 张",
+      "copySummaryFew": "{{ section }}中有 {{ count }} 张",
+      "copySummarySection": {
+        "main": "主牌库",
+        "commander": "指挥官区",
+        "sideboard": "备牌",
+        "maybeboard": "候选区"
+      },
       "workInProgress": "We are still working on this page. It is currently provisional, and some details may change. Sorry for the inconvenience.",
       "sourceCount": "{{ count }} sources",
       "availablePercentage": "{{ percent }}% available",
@@ -1352,6 +1359,7 @@
           "viewPrintings": "查看所有版本"
         },
         "details": {
+          "viewSet": "查看完整系列",
           "close": "关闭详情",
           "couldNotLoad": "无法加载此卡。",
           "oracleText": "文本",
@@ -1520,6 +1528,8 @@
       "loadFile": "加载文件",
       "lastImport": "上次导入",
       "missingCardsFromLatestImport": "最新导入的牌缺失",
+      "selectedPrintVersion": "已选择",
+      "printVersionIntro": "选择要在套牌中使用的 {{ card }} 的具体印刷版本。数量和区域将保持不变。",
       "chooseTheExactPrintingFor": "选择准确的打印",
       "quantityAndSectionWillStayUnchanged": "数量和截面保持不变。",
       "loadingPrintVersions": "正在加载打印版本...",

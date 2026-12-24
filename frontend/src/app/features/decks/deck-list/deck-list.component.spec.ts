@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { importProvidersFrom } from '@angular/core';
+import { importProvidersFrom, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { ArrowLeft, Ban, BarChart3, Bell, Biohazard, BookmarkPlus, Bug, Building2, Camera, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Circle, CircleHelp, CircleQuestionMark, CircleUserRound, Copy, Crown, Dices, DoorOpen, EllipsisVertical, Eye, EyeOff, FileDown, FileUp, Flag, FlaskConical, Folder, FolderPlus, Ghost, Gift, Globe, Hammer, Heart, HeartHandshake, History, Image, Info, KeyRound, Layers3, LayoutGrid, Library, Link, Link2Off, List, LoaderCircle, Lock, LogIn, LogOut, LucideAngularModule, MapPin, Maximize2, Menu, MessageCircle, MessageSquare, Minus, MoonStar, MoreVertical, MoveDown, MoveUp, Palette, Pencil, Play, Plus, Radiation, RefreshCcw, Repeat, RotateCcw, RotateCw, Save, ScrollText, Search, SearchX, Send, Settings, ShieldAlert, ShieldCheck, Shuffle, Skull, SlidersHorizontal, Sparkles, Square, Sun, Swords, TabletSmartphone, Tickets, Trash, Trash2, TriangleAlert, Trophy, Unlink2, Upload, UserPlus, UserRoundX, Users, Vote, X, Zap } from 'lucide-angular';
@@ -12,6 +12,7 @@ import { ContentSafetyService } from '../../../core/content-safety/content-safet
 import { Card } from '../../../core/models/card.model';
 import { Deck, DeckFolder } from '../../../core/models/deck.model';
 import { DeckListComponent } from './deck-list.component';
+import { DeviceProfileService } from '../../../shared/services/device-profile.service';
 import { PLAYMAT_OPTIONS } from './components/create-playmat-spoiler/create-playmat-spoiler.component';
 import { SLEEVE_OPTIONS } from './components/create-sleeve-spoiler/create-sleeve-spoiler.component';
 
@@ -554,22 +555,36 @@ describe('DeckListComponent', () => {
     ]);
   });
 
-  it('shows deck search inside the expandable filter options', async () => {
+  it('only collapses filter options on mobile layouts', async () => {
+    const isMobileLayout = signal(false);
+    TestBed.overrideProvider(DeviceProfileService, { useValue: { isMobileLayout } });
     const fixture = TestBed.createComponent(DeckListComponent);
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
 
     const element = fixture.nativeElement as HTMLElement;
+    const options = element.querySelector<HTMLElement>('#deck-list-filter-options')!;
+    expect(element.querySelector('.deck-filters-toggle')).toBeNull();
+    expect(options.classList.contains('is-collapsed')).toBe(false);
+    expect(options.querySelector('input[type="search"]')).not.toBeNull();
+
+    isMobileLayout.set(true);
+    fixture.detectChanges();
     const toggle = element.querySelector<HTMLButtonElement>('.deck-filters-toggle')!;
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
-    expect(element.querySelector('#deck-list-filter-options input[type="search"]')).not.toBeNull();
+    expect(options.classList.contains('is-collapsed')).toBe(true);
     toggle.click();
     fixture.detectChanges();
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(options.classList.contains('is-collapsed')).toBe(false);
     toggle.click();
     fixture.detectChanges();
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    isMobileLayout.set(false);
+    fixture.detectChanges();
+    expect(element.querySelector('.deck-filters-toggle')).toBeNull();
+    expect(options.classList.contains('is-collapsed')).toBe(false);
   });
 
   it('filters decks by deck name and not commander name', async () => {

@@ -1683,6 +1683,27 @@ paths:
           $ref: '#/components/responses/Error'
         '404':
           $ref: '#/components/responses/Error'
+  /cards/{scryfallId}/strategy:
+    get:
+      tags: [Cards]
+      security: []
+      summary: Get concise strategic signals for a card printing.
+      description: Returns Game Changer status and a small set of indexed role signals without loading full card-analysis profiles.
+      parameters:
+        - $ref: '#/components/parameters/ScryfallId'
+      responses:
+        '200':
+          description: Card strategic signals.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [strategy]
+                properties:
+                  strategy:
+                    $ref: '#/components/schemas/CardStrategy'
+        '404':
+          $ref: '#/components/responses/Error'
   /cards/{scryfallId}/image:
     get:
       tags: [Cards]
@@ -5981,6 +6002,19 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/CardSearchOption'
+    CardStrategy:
+      type: object
+      required: [gameChanger, signals]
+      properties:
+        gameChanger:
+          type: boolean
+        signals:
+          type: array
+          maxItems: 4
+          uniqueItems: true
+          items:
+            type: string
+            enum: [ramp, draw, interaction, combos]
     Card:
       type: object
       description: Card catalog and deck-builder payloads may include fully localized card text. Gameplay projections preserve card identity and gameplay metadata, and localize only imageUris/cardFaces imageUris per viewer language.
@@ -6125,6 +6159,8 @@ components:
           items:
             type: string
         cardType:
+          type: [string, 'null']
+        layout:
           type: [string, 'null']
         cardTypeIcon:
           type: [string, 'null']

@@ -7,6 +7,7 @@ import { bestCardFaceImage, bestCardImage } from '../../../../shared/utils/card-
 import { cardDisplayFace, hasAlternateCardFace } from '../../../../shared/utils/card-faces';
 import { commanderColorIdentityUnion } from '../../../../shared/utils/deck-commander';
 import { CommonCardMenuAction } from '../../../../shared/ui/common-card-menu/common-card-menu.component';
+import { CARD_MENU_ACTIONS } from '../../../../shared/ui/common-card-menu/common-card-menu-actions';
 import { CardMenuState, CardPreviewState, DeckCardColumn, DeckCardGroup, HoverListState, OpeningHandCard } from '../../../decks/models/deck-editor.models';
 import { DeckAnalysisStore } from '../../../decks/deck-editor/deck-analysis-panel/deck-analysis-store.token';
 import { DeckViewStore, DeckViewToggleFaceOptions } from '../../../decks/deck-editor/deck-view-store.token';
@@ -37,8 +38,8 @@ const GROUPS: Array<{ id: string; title: string; matcher: (entry: DeckCard) => b
 
 const DECK_TEXT_VIEW_TARGET_COLUMN_WEIGHT = 42;
 const DECK_TEXT_VIEW_MAX_COLUMNS = 2;
-const CARD_CONTEXT_MENU_WIDTH = 12 * 16;
-const CARD_CONTEXT_MENU_HEIGHT = 10.5 * 16;
+const CARD_CONTEXT_MENU_WIDTH = 300;
+const CARD_CONTEXT_MENU_HEIGHT = 250;
 
 export type CommunityDeckCardAction = 'details' | 'addToDeck' | 'rulings' | 'printings';
 
@@ -98,12 +99,7 @@ export class CommunityDeckViewerStore implements DeckViewStore, DeckAnalysisStor
   readonly manaSourceProfiles = computed(() => this.buildManaSourceProfiles());
   readonly manaSourceTotal = computed(() => this.manaSourceProfiles().reduce((sum, profile) => sum + profile.sourceCount, 0));
   readonly manaSourceDonutBackground = computed(() => this.buildManaSourceDonutBackground());
-  readonly contextMenuActions: ReadonlyArray<CommonCardMenuAction<CommunityDeckCardAction>> = [
-    { id: 'details', label: 'deckBuilder.cards.cardSearch.actions.showDetails' },
-    { id: 'addToDeck', label: 'deckBuilder.cards.cardSearch.actions.addToDeck' },
-    { id: 'rulings', label: 'deckBuilder.cards.cardSearch.actions.showRulings' },
-    { id: 'printings', label: 'deckBuilder.cards.cardSearch.actions.viewPrintings' },
-  ];
+  readonly contextMenuActions: ReadonlyArray<CommonCardMenuAction<CommunityDeckCardAction>> = CARD_MENU_ACTIONS;
 
   private previewEnterTimeout: ReturnType<typeof setTimeout> | null = null;
   private lastPreviewPointer: { x: number; y: number } | null = null;

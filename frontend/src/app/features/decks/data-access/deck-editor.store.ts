@@ -23,11 +23,13 @@ import { MissingCardsStore } from './missing-cards.store';
 import { ClientCommanderValidationService } from '../services/client-commander-validation.service';
 import { DeckAnalysisService } from '../services/deck-analysis.service';
 import { DeckImportExportService, DecklistEntry } from '../services/deck-import-export.service';
+import { DeckViewModePreferenceService } from '../services/deck-view-mode-preference.service';
 import { normalizedCardTypeLine, resolveCardTypeLine, resolvedDeckCardTypeLine } from '../utils/deck-card-type-line';
 import { balanceDeckCardColumns, deckCardGroupColumnWeight } from '../utils/deck-card-column-layout';
 import { deckEditorIdentifier } from '../utils/deck-route';
-import { bestCardArtImage, bestCardFaceImage, bestCardImage } from '../../../shared/utils/card-image';
+import { bestCardArtImage, bestCardFaceImage } from '../../../shared/utils/card-image';
 import { cardDisplayFace, hasAlternateCardFace } from '../../../shared/utils/card-faces';
+import { isLandscapeCardFace } from '../../../shared/utils/card-reading-orientation';
 import { deckCommanders } from '../../../shared/utils/deck-commander';
 import {
   CardMenuState,
@@ -100,6 +102,7 @@ export class DeckEditorStore implements DeckAnalysisStore {
   private readonly historyStore = inject(DeckHistoryStore);
   private readonly imageCache = inject(DeckCardImageCache);
   private readonly imagePreloadQueue = inject(ImagePreloadQueueService);
+  private readonly viewModePreference = inject(DeckViewModePreferenceService);
   readonly missingStore = inject(MissingCardsStore);
 
   readonly deck = signal<Deck | null>(null);
@@ -120,14 +123,23 @@ export class DeckEditorStore implements DeckAnalysisStore {
   readonly bracket = signal<DeckBracketEstimate | null>(null);
   readonly visibleBracket = computed(() => this.deck()?.valid === false ? null : this.bracket());
   readonly activeTab = signal<DeckEditorTab>('analysis');
-  readonly viewMode = signal<DeckEditorViewMode>('text');
+  readonly viewMode = computed<DeckEditorViewMode>(() => this.viewModePreference.mode() ?? 'text');
   readonly importModalOpen = signal(false);
   readonly restoreModalOpen = signal(false);
   readonly clearHistoryModalOpen = signal(false);
+  readonly detailsCard = signal<Card | null>(null);
   readonly printVersionModalOpen = signal(false);
   readonly printVersionEntry = signal<DeckCard | null>(null);
+  readonly printVersionInitialCard = signal<Card | null>(null);
   readonly printVersionOptions = signal<Card[]>([]);
+  readonly selectedPrintVersion = signal<Card | null>(null);
   readonly loadingPrintVersions = signal(false);
+  readonly savingPrintVersionId = signal<string | null>(null);
+  readonly printVersionSelectionError = signal<string | null>(null);
+  readonly canSavePrintVersion = computed(() => {
+    const selected = this.selectedPrintVersion();
+    return !!selected && !this.savingPrintVersionId() && !this.isCurrentPrintVersion(selected);
+  });
   readonly restoreTarget = signal<DeckHistoryEntry | null>(null);
   readonly history = signal<DeckHistoryEntry[]>([]);
   readonly cardPreview = signal<CardPreviewState | null>(null);
@@ -234,6 +246,11 @@ export class DeckEditorStore implements DeckAnalysisStore {
     void this.load();
   }
 
+  setViewMode(mode: DeckEditorViewMode): void {
+    this.viewModePreference.remember(mode);
+    this.closeTransientOverlays();
+  }
+
   destroy(): void {
     if (this.previewEnterTimeout) {
       clearTimeout(this.previewEnterTimeout);
@@ -254,8 +271,11 @@ export class DeckEditorStore implements DeckAnalysisStore {
   closePrintVersionModal(): void {
     this.printVersionModalOpen.set(false);
     this.printVersionEntry.set(null);
+    this.printVersionInitialCard.set(null);
+    this.selectedPrintVersion.set(null);
     this.printVersionOptions.set([]);
     this.loadingPrintVersions.set(false);
+    this.printVersionSelectionError.set(null);
   }
 
   async load(): Promise<void> {
@@ -828,37 +848,71 @@ export class DeckEditorStore implements DeckAnalysisStore {
     event.stopPropagation();
     this.cardMenu.set(null);
     this.printVersionEntry.set(entry);
+    this.printVersionInitialCard.set(entry.card);
+    this.selectedPrintVersion.set(null);
     this.printVersionOptions.set([]);
+    this.printVersionSelectionError.set(null);
     this.printVersionModalOpen.set(true);
     void this.loadPrintVersions(entry);
   }
 
-  async selectPrintVersion(card: Card): Promise<void> {
+  openCardDetails(event: MouseEvent, entry: DeckCard): void {
+    event.stopPropagation();
+    this.closeCardMenu();
+    this.detailsCard.set(entry.card);
+  }
+
+  closeCardDetails(): void {
+    this.detailsCard.set(null);
+  }
+
+  selectPrintVersion(card: Card): void {
+    if (this.savingPrintVersionId()) return;
+
+    this.printVersionSelectionError.set(null);
+    this.selectedPrintVersion.set(this.isCurrentPrintVersion(card) ? null : card);
+  }
+
+  isSelectedPrintVersion(card: Card): boolean {
+    const selected = this.selectedPrintVersion() ?? this.printVersionEntry()?.card;
+    return selected?.scryfallId === card.scryfallId;
+  }
+
+  async savePrintVersion(): Promise<void> {
     const currentDeck = this.deck();
     const entry = this.printVersionEntry();
-    if (!currentDeck || !entry || this.isCurrentPrintVersion(card)) {
-      this.closePrintVersionModal();
+    const card = this.selectedPrintVersion();
+    if (!currentDeck || !entry || !card || !this.canSavePrintVersion()) {
       return;
     }
 
+    this.savingPrintVersionId.set(card.scryfallId);
+    this.printVersionSelectionError.set(null);
     try {
       const response = await firstValueFrom(this.decksApi.selectPrinting(currentDeck.id, entry.id, card.scryfallId));
       this.applyDeckUpdate(response.deck, `Change print version ${entry.card.name}`, {
         clearValidation: false,
         refreshValidation: false,
       });
-      this.closePrintVersionModal();
+      if (this.printVersionEntry()?.id === entry.id) {
+        // The API can merge this entry into an existing printing in the same section.
+        const updatedEntry = response.deck.cards?.find((candidate) =>
+          candidate.section === entry.section && candidate.card.scryfallId === card.scryfallId
+        );
+        this.printVersionEntry.set(updatedEntry ?? { ...entry, card });
+        this.selectedPrintVersion.set(null);
+      }
     } catch (error) {
-      this.error.set(this.apiErrorMessage(error, 'Could not select print version.'));
+      if (this.printVersionEntry()?.id === entry.id) {
+        this.printVersionSelectionError.set(this.apiErrorMessage(error, 'Could not select print version.'));
+      }
+    } finally {
+      this.savingPrintVersionId.set(null);
     }
   }
 
   isCurrentPrintVersion(card: Card): boolean {
     return this.printVersionEntry()?.card.scryfallId === card.scryfallId;
-  }
-
-  printVersionImage(card: Card): string | null {
-    return bestCardImage(card);
   }
 
   printVersionMeta(card: Card): string {
@@ -873,11 +927,18 @@ export class DeckEditorStore implements DeckAnalysisStore {
       return [];
     }
 
-    const language = this.printVersionLanguage(cards[0]!) ?? 'en';
-    return [{
+    const groups = new Map<SupportedCardLanguageCode, Card[]>();
+    for (const card of cards) {
+      const language = this.printVersionLanguage(card) ?? 'en';
+      const group = groups.get(language) ?? [];
+      group.push(card);
+      groups.set(language, group);
+    }
+
+    return Array.from(groups, ([language, groupCards]) => ({
       title: this.localizedLanguageName(language),
-      cards,
-    }];
+      cards: groupCards,
+    }));
   }
 
   showHoverList(event: MouseEvent, title: string, items: readonly string[]): void {
@@ -1660,12 +1721,16 @@ export class DeckEditorStore implements DeckAnalysisStore {
     const cards = this.printVersionOptions();
     const preferredLanguage = this.languagePreferences.cardLanguage();
     const preferredCards = cards.filter((card) => this.printVersionLanguage(card) === preferredLanguage);
+    const visibleCards = preferredCards.length > 0
+      ? preferredCards
+      : cards.filter((card) => this.printVersionLanguage(card) === 'en');
+    const initial = this.printVersionInitialCard() ?? this.printVersionEntry()?.card;
 
-    if (preferredCards.length > 0) {
-      return preferredCards;
+    if (initial && cards.length > 0 && !visibleCards.some((card) => card.scryfallId === initial.scryfallId)) {
+      return [initial, ...visibleCards];
     }
 
-    return cards.filter((card) => this.printVersionLanguage(card) === 'en');
+    return visibleCards;
   }
 
   private printVersionLanguage(card: Card): SupportedCardLanguageCode | null {
@@ -1703,7 +1768,7 @@ export class DeckEditorStore implements DeckAnalysisStore {
     const bounds = anchor.getBoundingClientRect();
     const margin = 12;
     const gap = 12;
-    const isBattle = (this.displayCardTypeLine(card) ?? '').toLowerCase().includes('battle');
+    const isBattle = isLandscapeCardFace(card, this.isFaceFlipped(card) ? 1 : 0);
     const maxWidth = isBattle ? 384 : 280;
     const width = Math.min(maxWidth, Math.max(0, window.innerWidth - margin * 2));
     const height = isBattle ? width * (488 / 680) : width * (680 / 488);

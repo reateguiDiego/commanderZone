@@ -2,7 +2,11 @@
   @for (group of displayCardGroups(); track group.id) {
     <section
       class="spoiler-section"
-      [class.spoiler-section--full]="full() || group.cards.length > 3 || (group.tokenGroups?.length ?? 0) > 3"
+      [class.spoiler-section--single]="group.spoilerSize === 'single'"
+      [class.spoiler-section--double]="group.spoilerSize === 'double'"
+      [class.spoiler-section--triple]="group.spoilerSize === 'triple'"
+      [class.spoiler-section--battle]="group.id === 'battle'"
+      [class.spoiler-section--full]="full() || group.spoilerSize === 'full'"
     >
       <div class="spoiler-section-header">
         <button
@@ -142,16 +146,39 @@
                 <article
                   #spoilerCard
                   class="spoiler-card"
-                  [class.spoiler-card--battle]="isBattleVisibleFace(entry.card)"
+                  [class.spoiler-card--recently-updated]="recentlyUpdatedEntryIds().has(entry.id)"
+                  [class.spoiler-card--battle]="hasBattleFlip(entry.card) || isBattleVisibleFace(entry.card)"
                   [class.spoiler-card--menu-open]="isRowMenuOpen(entry.id)"
                   [attr.data-card-entry-id]="entry.id"
                   (click)="cardClickEnabled() ? store.toggleCardMenu($event, entry) : null"
                 >
                   <div
                     class="spoiler-image-frame"
-                    [class.spoiler-image-frame--battle]="isBattleVisibleFace(entry.card)"
+                    [class.spoiler-image-frame--battle]="!hasBattleFlip(entry.card) && isBattleVisibleFace(entry.card)"
+                    [class.spoiler-image-frame--battle-stage]="hasBattleFlip(entry.card)"
+                    [class.spoiler-image-frame--battle-flipped]="hasBattleFlip(entry.card) && store.isFaceFlipped(entry.card)"
                   >
-                    @if (store.displayCardImageUrl(entry.card); as imageUrl) {
+                    @if (hasBattleFlip(entry.card)) {
+                      @for (flipped of battleFaces; track flipped) {
+                        <div
+                          class="spoiler-battle-face"
+                          [class.spoiler-battle-face--front]="!flipped"
+                          [class.spoiler-battle-face--back]="flipped"
+                          [attr.aria-hidden]="store.isFaceFlipped(entry.card) !== flipped"
+                        >
+                          @if (battleFaceImage(entry.card, flipped); as imageUrl) {
+                            <img
+                              [src]="imageUrl"
+                              [alt]="entry.card.cardFaces?.[flipped ? 1 : 0]?.name ?? entry.card.name"
+                              [loading]="imageLoading(entry.id)"
+                              decoding="async"
+                            />
+                          } @else {
+                            <div class="spoiler-card-fallback">{{ entry.card.name }}</div>
+                          }
+                        </div>
+                      }
+                    } @else if (store.displayCardImageUrl(entry.card); as imageUrl) {
                       <img
                         [src]="imageUrl"
                         [alt]="store.displayCardName(entry.card)"
@@ -184,11 +211,13 @@
                         class="face-toggle-button"
                         type="button"
                         [title]="'shared.text.flipFace' | runtimeTranslate"
+                        [attr.aria-label]="'shared.text.flipFace' | runtimeTranslate"
+                        [attr.aria-pressed]="store.isFaceFlipped(entry.card)"
                         (pointerdown)="stopFaceTogglePointer($event)"
                         (contextmenu)="stopFaceToggleContextMenu($event)"
                         (click)="toggleCardFace($event, entry.card)"
                       >
-                        <lucide-icon name="rotate-cw" size="15" />
+                        <lucide-icon name="rotate-cw" size="17" aria-hidden="true" />
                       </button>
                     }
                     @if (store.isCardInvalidForDeck(entry.card)) {
@@ -199,13 +228,31 @@
                         <lucide-icon name="triangle-alert" size="15" />
                       </span>
                     }
-                  </div>
-                  <strong class="spoiler-card-name">
-                    <span>{{ spoilerCardName(entry.card) }}</span>
-                    @if (entry.card.isGameChanger) {
-                      <app-game-changer-icon />
+                    @if (hasBattleFlip(entry.card)) {
+                      <strong class="spoiler-card-name spoiler-battle-caption">
+                        <span>{{ spoilerCardName(entry.card) }}</span>
+                        @if (entry.card.isGameChanger) {
+                          <app-game-changer-icon />
+                        }
+                      </strong>
                     }
-                  </strong>
+                  </div>
+                  @if (recentlyUpdatedEntryIds().has(entry.id)) {
+                    <span class="spoiler-change-indicator">
+                      <span class="deck-card-change-badge">
+                        <lucide-icon name="repeat" size="14" aria-hidden="true" />
+                        <span>{{ 'deckBuilder.deckEditor.changeMade' | runtimeTranslate }}</span>
+                      </span>
+                    </span>
+                  }
+                  @if (!hasBattleFlip(entry.card)) {
+                    <strong class="spoiler-card-name">
+                      <span>{{ spoilerCardName(entry.card) }}</span>
+                      @if (entry.card.isGameChanger) {
+                        <app-game-changer-icon />
+                      }
+                    </strong>
+                  }
                   @if (entry.analysisBadges; as badges) {
                     @if (
                       badges.length > 1 || (badges.length === 1 && entry.showSingleAnalysisBadge)

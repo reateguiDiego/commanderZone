@@ -7,12 +7,12 @@ import { DeckCard } from '../../../../core/models/deck.model';
 import { DeckCardMenuComponent } from '../deck-card-menu/deck-card-menu.component';
 import { runDeckFaceToggleAnimation } from '../deck-face-toggle-animation';
 import { DECK_VIEW_STORE } from '../deck-view-store.token';
-import { PreloadCardAlternateFaceDirective } from '../../../../shared/directives/preload-card-alternate-face.directive';
+import { CardFaceImageComponent } from '../../../../shared/components/card-face-image/card-face-image.component';
 import { GameChangerIconComponent } from '../../../../shared/ui/game-changer-icon/game-changer-icon.component';
 
 @Component({
   selector: 'app-deck-commander-showcase',
-  imports: [RuntimeTranslatePipe, LucideAngularModule, ManaSymbolsComponent, DeckCardMenuComponent, PreloadCardAlternateFaceDirective, GameChangerIconComponent],
+  imports: [RuntimeTranslatePipe, LucideAngularModule, ManaSymbolsComponent, DeckCardMenuComponent, CardFaceImageComponent, GameChangerIconComponent],
   templateUrl: './deck-commander-showcase.component.html',
   styleUrl: './deck-commander-showcase.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

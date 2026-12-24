@@ -1,16 +1,20 @@
 @if (store.cardMenu(); as menu) {
   <div class="card-menu-backdrop" (click)="store.closeCardMenu()"></div>
-  <div class="card-menu-popover" [class.with-image-preview]="menu.showImagePreview" [style.top.px]="menu.top" [style.left.px]="menu.left" (click)="$event.stopPropagation()">
+  <div #popover class="card-menu-popover" animate.enter="card-menu-enter" animate.leave="card-menu-leave" [class.with-image-preview]="menu.showImagePreview" [style.top.px]="position().top" [style.left.px]="position().left" (click)="$event.stopPropagation()">
     <div appPrettyScroll class="card-row-menu">
       <header class="card-menu-header">
-        <span>{{ 'deckBuilder.deckCardMenu.editingCard' | runtimeTranslate }}</span>
-        <strong class="card-menu-card-name">
+        <strong
+          class="card-menu-card-name"
+          [class.card-menu-title--long]="entry().card.name.length > 40"
+          [class.card-menu-title--extended]="entry().card.name.length > 70"
+        >
           <span>{{ entry().card.name }}</span>
           @if (entry().card.isGameChanger) {
             <app-game-changer-icon />
           }
         </strong>
-        <small>{{ 'common.ui.copySummary' | runtimeTranslate: { count: entry().quantity, section: entry().section } }}</small>
+        @let section = sectionKeys[entry().section] | runtimeTranslate;
+        <small>{{ copySummaryKey(entry().quantity) | runtimeTranslate: { count: entry().quantity, section: section } }}</small>
       </header>
 
       <section class="card-menu-quantity-panel" [attr.aria-label]="'deckBuilder.deckCardMenu.copyQuantityControls' | runtimeTranslate">
@@ -26,6 +30,7 @@
         </label>
         <div class="card-menu-copy-controls">
           <button class="copy-action add-action" type="button" (click)="store.addCardCopy($event, entry())">
+            <lucide-icon name="plus" size="16" />
             <span>{{ 'shared.text.add' | runtimeTranslate }}</span>
           </button>
           <button class="copy-action remove-action" type="button" (click)="store.removeCardCopy($event, entry())">
@@ -35,40 +40,52 @@
         </div>
       </section>
 
+      <button class="move-action details-action" type="button" (click)="store.openCardDetails($event, entry())">
+        <lucide-icon name="eye" size="17" />
+        <span>{{ 'deckBuilder.cards.cardSearch.actions.showDetails' | runtimeTranslate }}</span>
+      </button>
+
       <button class="move-action print-action" type="button" (click)="store.openPrintVersionModal($event, entry())">
+        <lucide-icon name="image" size="17" />
         <span>{{ 'shared.text.selectPrintVersion' | runtimeTranslate }}</span>
       </button>
 
-      @if (entry().section !== 'main') {
-        <button class="move-action" type="button" (click)="store.moveCardToSection($event, entry(), 'main')">
-          <span>{{ 'deckBuilder.deckCardMenu.moveToMain' | runtimeTranslate }}</span>
-        </button>
-      }
-      @if (entry().section !== 'commander') {
-        <button class="move-action" type="button" (click)="store.moveCardToSection($event, entry(), 'commander')">
-          <span>{{ 'deckBuilder.deckCardMenu.moveToCommander' | runtimeTranslate }}</span>
-        </button>
-      }
-      @if (entry().section !== 'sideboard') {
-        <button class="move-action" type="button" (click)="store.moveCardToSection($event, entry(), 'sideboard')">
-          <span>{{ 'deckBuilder.deckCardMenu.moveToSideboard' | runtimeTranslate }}</span>
-        </button>
-      }
-      @if (entry().section !== 'maybeboard') {
-        <button class="move-action" type="button" (click)="store.moveCardToSection($event, entry(), 'maybeboard')">
-          <span>{{ 'deckBuilder.deckCardMenu.moveToConsidering' | runtimeTranslate }}</span>
-        </button>
-      }
+      <div class="card-menu-moves">
+        @if (entry().section !== 'main') {
+          <button class="move-action" type="button" (click)="store.moveCardToSection($event, entry(), 'main')">
+            <lucide-icon name="list" size="17" />
+            <span>{{ 'deckBuilder.deckCardMenu.moveToMain' | runtimeTranslate }}</span>
+          </button>
+        }
+        @if (entry().section !== 'commander') {
+          <button class="move-action" type="button" (click)="store.moveCardToSection($event, entry(), 'commander')">
+            <lucide-icon name="crown" size="17" />
+            <span>{{ 'deckBuilder.deckCardMenu.moveToCommander' | runtimeTranslate }}</span>
+          </button>
+        }
+        @if (entry().section !== 'sideboard') {
+          <button class="move-action" type="button" (click)="store.moveCardToSection($event, entry(), 'sideboard')">
+            <lucide-icon name="layers-3" size="17" />
+            <span>{{ 'deckBuilder.deckCardMenu.moveToSideboard' | runtimeTranslate }}</span>
+          </button>
+        }
+        @if (entry().section !== 'maybeboard') {
+          <button class="move-action" type="button" (click)="store.moveCardToSection($event, entry(), 'maybeboard')">
+            <lucide-icon name="move-down" size="17" />
+            <span>{{ 'deckBuilder.deckCardMenu.moveToConsidering' | runtimeTranslate }}</span>
+          </button>
+        }
+      </div>
     </div>
 
     @if (menu.showImagePreview) {
       <aside class="card-menu-image-preview" [attr.aria-label]="'deckBuilder.deckCardMenu.selectedCardPreview' | runtimeTranslate">
         @if (store.displayCardImageUrl(entry().card); as imageUrl) {
-          <img
-            [src]="imageUrl"
-            [alt]="store.displayCardName(entry().card)"
-            [appPreloadCardAlternateFace]="entry().card"
-            [cardVisibleFaceIndex]="store.isFaceFlipped(entry().card) ? 1 : 0"
+          <app-card-face-image
+            [card]="entry().card"
+            [controlledFlipped]="store.isFaceFlipped(entry().card)"
+            [showToggle]="false"
+            variant="printing"
           />
         } @else {
           <div class="card-menu-image-fallback">{{ store.displayCardName(entry().card) }}</div>

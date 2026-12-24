@@ -1,9 +1,10 @@
 import { CardFace, CardImageUris } from '../../core/models/card.model';
 import { bestCardFaceImage, bestCardFaceThumbnailImage, bestCardImage, bestCardThumbnailImage } from './card-image';
+import { type CardReadingSource } from './card-reading-orientation';
 
 export type CardFaceImageResolution = 'small' | 'normal';
 
-export interface CardFaceImageSource {
+export interface CardFaceImageSource extends CardReadingSource {
   readonly name: string;
   readonly imageUris?: CardImageUris | null;
   readonly cardFaces?: readonly CardFace[] | null;

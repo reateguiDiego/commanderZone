@@ -96,22 +96,29 @@
       </div>
 
       <div class="deck-filters">
-        <button
-          class="deck-filters-toggle"
-          type="button"
-          aria-controls="deck-list-filter-options"
-          [attr.aria-expanded]="filtersExpanded()"
-          (click)="filtersExpanded.set(!filtersExpanded())"
-        >
-          <lucide-icon name="sliders-horizontal" size="17" aria-hidden="true" />
-          <span>{{ 'deckBuilder.cards.cardSearch.form.filterOptions' | runtimeTranslate }}</span>
-          @if (activeFilterCount()) {
-            <span class="deck-filters-count" aria-hidden="true">{{ activeFilterCount() }}</span>
-          }
-          <lucide-icon class="deck-filters-chevron" name="chevron-down" size="17" aria-hidden="true" />
-        </button>
+        @if (deviceProfile.isMobileLayout()) {
+          <button
+            class="deck-filters-toggle"
+            type="button"
+            aria-controls="deck-list-filter-options"
+            [attr.aria-expanded]="filtersExpanded()"
+            (click)="filtersExpanded.set(!filtersExpanded())"
+          >
+            <lucide-icon name="sliders-horizontal" size="17" aria-hidden="true" />
+            <span>{{ 'deckBuilder.cards.cardSearch.form.filterOptions' | runtimeTranslate }}</span>
+            @if (activeFilterCount()) {
+              <span class="deck-filters-count" aria-hidden="true">{{ activeFilterCount() }}</span>
+            }
+            <lucide-icon class="deck-filters-chevron" name="chevron-down" size="17" aria-hidden="true" />
+          </button>
+        }
 
-        <div id="deck-list-filter-options" class="deck-filter-options" [class.is-expanded]="filtersExpanded()">
+        <div
+          id="deck-list-filter-options"
+          class="deck-filter-options"
+          [class.is-collapsed]="deviceProfile.isMobileLayout() && !filtersExpanded()"
+          [class.is-expanded]="deviceProfile.isMobileLayout() && filtersExpanded()"
+        >
           <label class="deck-search">
             <lucide-icon name="search" size="18" aria-hidden="true" />
             <input

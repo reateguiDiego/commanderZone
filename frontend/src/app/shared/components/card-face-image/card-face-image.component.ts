@@ -6,6 +6,7 @@ import { PreloadCardAlternateFaceDirective } from '../../directives/preload-card
 import { CardFaceToggleButtonComponent, CardFaceToggleButtonSize } from '../card-face-toggle-button/card-face-toggle-button.component';
 import { CardFaceImageResolution, CardFaceImageSource, cardDisplayFace, cardFaceImage, hasAlternateCardFace } from '../../utils/card-faces';
 import { ImagePreloadQueueService } from '../../services/image-preload-queue.service';
+import { isLandscapeCardFace } from '../../utils/card-reading-orientation';
 
 export type CardFaceImageVariant = 'result' | 'spoiler' | 'detail' | 'printing';
 
@@ -35,6 +36,8 @@ export class CardFaceImageComponent implements OnDestroy {
   readonly visibleFace = computed<CardFace | null>(() => cardDisplayFace(this.card(), this.flipped()));
   readonly visibleFaceIndex = computed(() => this.flipped() ? 1 : 0);
   readonly imageUrl = computed(() => this.imageUrlForFace(this.flipped()));
+  readonly landscape = computed(() => isLandscapeCardFace(this.card(), this.visibleFaceIndex())
+    || (this.battle() && !this.flipped() && !this.card().layout && !this.card().typeLine));
   readonly displayName = computed(() => this.fallback()?.trim() || this.card().name);
   readonly toggleSize = computed<CardFaceToggleButtonSize>(() => {
     switch (this.variant()) {
@@ -95,6 +98,11 @@ export class CardFaceImageComponent implements OnDestroy {
     }
 
     return this.battle();
+  }
+
+  @HostBinding('class.card-face-image--landscape')
+  get isLandscape(): boolean {
+    return this.landscape();
   }
 
   @HostBinding('class.card-face-image--result')

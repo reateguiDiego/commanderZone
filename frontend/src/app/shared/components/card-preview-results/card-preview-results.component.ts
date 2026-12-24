@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, HostListener, OnDestroy, input, output, signal } from '@angular/core';
+import { isLandscapeCardFace } from '../../utils/card-reading-orientation';
 import { CardPreviewItem } from '../../../core/models/card-preview.model';
 import { RuntimeTranslatePipe } from '../../../core/localization/runtime-translate.pipe';
 import { CardFaceImageComponent } from '../card-face-image/card-face-image.component';
@@ -6,6 +7,7 @@ import { CardFaceToggleButtonComponent } from '../card-face-toggle-button/card-f
 import { MTGIconComponent } from '../../mtg/mtg-icon/mtg-icon.component';
 import { ManaSymbolsComponent } from '../../mana/mana-symbols/mana-symbols.component';
 import { CommonCardMenuAction, CommonCardMenuComponent } from '../../ui/common-card-menu/common-card-menu.component';
+import { CARD_MENU_ACTIONS } from '../../ui/common-card-menu/common-card-menu-actions';
 import { cardPreviewFaceSource, primaryCardPreviewTypeLabel, resolveCardPreviewTypeIcon } from '../../utils/card-preview-item';
 import { cardFaceImage, hasAlternateCardFace } from '../../utils/card-faces';
 
@@ -36,8 +38,8 @@ interface PendingCardPreviewHover {
   readonly clientY: number;
 }
 
-const CARD_PREVIEW_RESULT_MENU_WIDTH_REM = 12;
-const CARD_PREVIEW_RESULT_MENU_HEIGHT_REM = 10.5;
+const CARD_PREVIEW_RESULT_MENU_WIDTH_REM = 18.75;
+const CARD_PREVIEW_RESULT_MENU_HEIGHT_REM = 15.625;
 const HOVER_PREVIEW_WIDTH_PX = 360;
 const HOVER_PREVIEW_HEIGHT_PX = 502;
 const HOVER_PREVIEW_DELAY_MS = 180;
@@ -66,12 +68,7 @@ export class CardPreviewResultsComponent implements OnDestroy {
   readonly contextMenu = signal<CardPreviewResultMenuState | null>(null);
   readonly hoverPreview = signal<CardPreviewHoverState | null>(null);
   readonly flippedFaces = signal<Record<string, boolean>>({});
-  readonly contextMenuActions: ReadonlyArray<CommonCardMenuAction<CardPreviewResultAction>> = [
-    { id: 'details', label: 'deckBuilder.cards.cardSearch.actions.showDetails' },
-    { id: 'addToDeck', label: 'deckBuilder.cards.cardSearch.actions.addToDeck' },
-    { id: 'rulings', label: 'deckBuilder.cards.cardSearch.actions.showRulings' },
-    { id: 'printings', label: 'deckBuilder.cards.cardSearch.actions.viewPrintings' },
-  ];
+  readonly contextMenuActions: ReadonlyArray<CommonCardMenuAction<CardPreviewResultAction>> = CARD_MENU_ACTIONS;
   private hoverPreviewTimer: ReturnType<typeof setTimeout> | null = null;
   private pendingHoverPreview: PendingCardPreviewHover | null = null;
 
@@ -167,7 +164,7 @@ export class CardPreviewResultsComponent implements OnDestroy {
   }
 
   isBattle(item: CardPreviewItem): boolean {
-    return this.itemTypeLine(item).startsWith('battle');
+    return isLandscapeCardFace(this.faceSource(item), this.isFaceFlipped(item) ? 1 : 0);
   }
 
   hasAlternateFace(item: CardPreviewItem): boolean {

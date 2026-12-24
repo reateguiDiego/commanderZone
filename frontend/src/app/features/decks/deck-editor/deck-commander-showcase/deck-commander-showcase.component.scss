@@ -47,6 +47,10 @@
     transform 180ms ease;
 }
 
+.commander-card-image:has(.card-face-image--landscape) {
+  aspect-ratio: 680 / 488;
+}
+
 .commander-card-image::after {
   content: "";
   position: absolute;

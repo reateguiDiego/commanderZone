@@ -12,6 +12,7 @@ export interface CardPreviewItem {
   cardFaces?: readonly CardFace[] | null;
   colors?: readonly ManaColor[];
   cardType?: string | null;
+  layout?: string | null;
   cardTypeIcon?: string | null;
   isGameChanger?: boolean;
   timesPlayed?: number;

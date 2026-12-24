@@ -10,7 +10,7 @@ import { BattleCounterComponent } from '../game-card-view/battle-counter/battle-
 import { LoyaltyCounterComponent } from '../game-card-view/loyalty-counter/loyalty-counter.component';
 import { SagaCounterComponent } from '../game-card-view/saga-counter/saga-counter.component';
 import { dungeonMarkerForCard } from '../../utils/dungeon-marker';
-import { isBattleCard } from '../../utils/gameplay-card-kind';
+import { isLandscapeCardFace } from '../../../../../shared/utils/card-reading-orientation';
 import { PreloadCardAlternateFaceDirective } from '../../../../../shared/directives/preload-card-alternate-face.directive';
 import { GameScheduledImageDirective } from '../../directives/game-scheduled-image.directive';
 
@@ -91,7 +91,10 @@ export class CardPreviewOverlayComponent implements OnChanges, OnDestroy {
   );
   readonly dungeonMarker = computed(() => this.dungeonMarkerOverride() ?? dungeonMarkerForCard(this.card()));
   readonly faceFlipAnimating = signal(false);
-  readonly battlePreviewRotated = computed(() => !this.card().faceDown && isBattleCard(this.card()));
+  readonly battlePreviewRotated = computed(() => {
+    const card = this.card();
+    return !card.faceDown && isLandscapeCardFace(card, card.activeFaceIndex ?? 0);
+  });
   readonly previewMode = computed<CardPreviewMode>(() => (this.battlePreviewRotated() ? 'horizontal' : 'vertical'));
 
   readonly previewStyle = computed(() => this.computePreviewStyle());

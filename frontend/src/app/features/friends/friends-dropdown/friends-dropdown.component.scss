@@ -12,6 +12,7 @@
   --friend-row-action-column: 5.25rem;
   --friend-row-gap: 0.95rem;
   --friend-row-min-height: 4.15rem;
+  --friend-icon-action-size: 2.45rem;
 
   position: relative;
   z-index: 5000;
@@ -464,9 +465,6 @@
 .row-delete-action {
   display: inline-grid;
   place-items: center;
-  justify-self: end;
-  width: 2rem;
-  height: 2rem;
   border: 1px solid rgb(var(--cz-danger-rgb) / 34%);
   border-radius: 8px;
   background: rgb(var(--cz-danger-rgb) / 10%);
@@ -492,9 +490,6 @@
 .profile-action {
   display: inline-grid;
   place-items: center;
-  width: 2rem;
-  min-width: 2rem;
-  height: 2rem;
   border: 1px solid rgb(var(--cz-warning-rgb) / 38%);
   border-radius: 8px;
   background: rgb(var(--cz-warning-rgb) / 12%);
@@ -540,9 +535,6 @@
 .add-friend-action {
   display: inline-grid;
   place-items: center;
-  width: 2.75rem;
-  min-width: 2.75rem;
-  height: 2.75rem;
   border: 1px solid rgb(var(--cz-success-rgb) / 42%);
   border-radius: 10px;
   background:
@@ -597,8 +589,31 @@
 }
 
 .icon-action {
-  width: 2.45rem;
+  display: inline-grid;
+  place-items: center;
+}
+
+.icon-action,
+.row-delete-action,
+.profile-action,
+.add-friend-action {
+  box-sizing: border-box;
+  flex: 0 0 auto;
+  width: var(--friend-icon-action-size);
+  min-width: var(--friend-icon-action-size);
+  height: var(--friend-icon-action-size);
+  min-height: var(--friend-icon-action-size);
   padding: 0;
+  line-height: 0;
+}
+
+.icon-action lucide-icon,
+.row-delete-action lucide-icon,
+.profile-action lucide-icon,
+.add-friend-action lucide-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .action-pair {
@@ -608,7 +623,8 @@
   justify-self: end;
   gap: 0.35rem;
   width: max-content;
-  min-width: calc((2 * 2.45rem) + 0.35rem);
+  align-items: center;
+  min-width: calc((2 * var(--friend-icon-action-size)) + 0.35rem);
 }
 
 .single-action {
@@ -616,7 +632,8 @@
   justify-content: flex-end;
   justify-self: end;
   width: max-content;
-  min-width: 2.45rem;
+  align-items: center;
+  min-width: var(--friend-icon-action-size);
 }
 
 .action-pair app-tooltip,
@@ -664,6 +681,7 @@
     --friend-row-action-column: 4.35rem;
     --friend-row-gap: 0.75rem;
     --friend-row-min-height: 3.5rem;
+    --friend-icon-action-size: 2.1rem;
 
     width: min(var(--friends-menu-width), calc(100vw - 1rem));
     max-height: min(var(--friends-menu-height), calc(100dvh - var(--device-sidebar-height, 100px) - 5.4rem));
@@ -718,15 +736,6 @@
     font-size: 0.72rem;
   }
 
-  .icon-action {
-    width: 2rem;
-    min-height: 1.85rem;
-  }
-
-  .action-pair {
-    min-width: calc((2 * 2rem) + 0.35rem);
-  }
-
   .invitation-card {
     min-height: 5.4rem;
     gap: 0.7rem;
@@ -760,27 +769,19 @@
 }
 
 @media (hover: none), (pointer: coarse) {
+  .friends-menu {
+    --friend-icon-action-size: 2.75rem;
+  }
+
   .row-delete-action,
   .profile-action {
     opacity: 1;
     pointer-events: auto;
   }
 
-  .action-button,
-  .icon-action,
-  .row-delete-action,
-  .profile-action,
-  .add-friend-action {
+  .action-button {
     min-width: 2.75rem;
     min-height: 2.75rem;
-  }
-
-  .action-pair {
-    min-width: calc((2 * 2.75rem) + 0.35rem);
-  }
-
-  .single-action {
-    min-width: 2.75rem;
   }
 }
 

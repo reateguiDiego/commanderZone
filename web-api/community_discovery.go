@@ -101,7 +101,7 @@ func communityCardSlug(name, id string) string {
 }
 
 func communityPreviewSource(row map[string]any) map[string]any {
-	return map[string]any{"id": row["id"], "scryfallId": row["scryfall_id"], "name": row["name"], "printedName": row["printed_name"], "typeLine": row["type_line"], "colors": phpArray(row["colors"]), "imageUris": phpArray(row["image_uris"]), "cardFaces": phpArray(row["card_faces"])}
+	return map[string]any{"id": row["id"], "scryfallId": row["scryfall_id"], "name": row["name"], "printedName": row["printed_name"], "typeLine": row["type_line"], "layout": row["layout"], "colors": phpArray(row["colors"]), "imageUris": phpArray(row["image_uris"]), "cardFaces": phpArray(row["card_faces"])}
 }
 
 // PHP uses raw face payloads when localization is omitted, and the localized
@@ -152,7 +152,7 @@ func communityPreviewItems(ctx context.Context, q queryer, rows []map[string]any
 		if kind == "" {
 			kind = nil
 		}
-		items = append(items, map[string]any{"id": card["id"], "scryfallId": id, "name": name, "cropImage": communityCrop(card), "imageUris": card["imageUris"], "cardFaces": card["cardFaces"], "colors": source["colors"], "cardType": kind, "cardTypeIcon": communityTypeIcon(source), "timesPlayed": played, "updatedAt": updated, "slug": slug, "canonicalPath": "/community/cards/" + slug + "/"})
+		items = append(items, map[string]any{"id": card["id"], "scryfallId": id, "name": name, "cropImage": communityCrop(card), "imageUris": card["imageUris"], "cardFaces": card["cardFaces"], "colors": source["colors"], "cardType": kind, "layout": source["layout"], "cardTypeIcon": communityTypeIcon(source), "timesPlayed": played, "updatedAt": updated, "slug": slug, "canonicalPath": "/community/cards/" + slug + "/"})
 	}
 	sort.SliceStable(items, func(i, j int) bool {
 		a, b := items[i], items[j]
@@ -167,7 +167,7 @@ func communityPreviewItems(ctx context.Context, q queryer, rows []map[string]any
 	return items, nil
 }
 
-const communityPreviewColumns = "c.id,c.scryfall_id,c.name,c.printed_name,c.colors,c.image_uris,c.card_faces,c.type_line"
+const communityPreviewColumns = "c.id,c.scryfall_id,c.name,c.printed_name,c.colors,c.image_uris,c.card_faces,c.type_line,c.layout"
 
 func communityRandomPreviewSQL(where string, limitParameter int) string {
 	return "WITH selected AS MATERIALIZED(SELECT c.id,random() AS position FROM card c WHERE " + where + " ORDER BY position LIMIT $" + strconv.Itoa(limitParameter) + ") SELECT to_jsonb(p) FROM (SELECT " + communityPreviewColumns + " FROM selected JOIN card c ON c.id=selected.id ORDER BY selected.position) p"

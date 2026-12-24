@@ -1,9 +1,9 @@
 import { importProvidersFrom, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { ArrowLeft, Ban, BarChart3, Bell, Biohazard, BookmarkPlus, Bug, Building2, Camera, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Circle, CircleHelp, CircleQuestionMark, CircleUserRound, Copy, Crown, Dices, DoorOpen, EllipsisVertical, Eye, EyeOff, FileDown, FileUp, Flag, FlaskConical, Folder, FolderPlus, Ghost, Gift, Globe, Hammer, Heart, HeartHandshake, History, Image, Info, KeyRound, Layers3, LayoutGrid, Library, Link, Link2Off, List, LoaderCircle, Lock, LogIn, LogOut, LucideAngularModule, MapPin, Maximize2, Menu, MessageCircle, MessageSquare, Minus, MoonStar, MoreVertical, MoveDown, MoveUp, Palette, Pencil, Play, Plus, Radiation, RefreshCcw, Repeat, RotateCcw, RotateCw, Save, ScrollText, Search, SearchX, Send, Settings, ShieldAlert, ShieldCheck, Shuffle, Skull, SlidersHorizontal, Sparkles, Square, Sun, Swords, TabletSmartphone, Tickets, Trash, Trash2, TriangleAlert, Trophy, Unlink2, Upload, UserPlus, UserRoundX, Users, Vote, X, Zap } from 'lucide-angular';
-import { of, Subject } from 'rxjs';
+import { BehaviorSubject, of, Subject } from 'rxjs';
 import { CardsApi } from '../../../core/api/cards.api';
 import { CardsLanguageService } from '../../../core/api/cards-language.service';
 import { DecksApi } from '../../../core/api/decks.api';
@@ -127,6 +127,52 @@ describe('CardSearchComponent', () => {
     expect(fixture.nativeElement.querySelector('.cards-main app-card-search-results')).not.toBeNull();
     expect(cardsApi.searchOptions).toHaveBeenCalled();
     expect(cardsLanguageService.list).toHaveBeenCalled();
+  });
+
+  it('searches and selects the set from the URL when the set changes', async () => {
+    const queryParams = new BehaviorSubject(convertToParamMap({ set: 'CMM' }));
+    TestBed.overrideProvider(ActivatedRoute, {
+      useValue: { queryParamMap: queryParams.asObservable() },
+    });
+
+    const fixture = TestBed.createComponent(CardSearchComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const form = fixture.debugElement.query(By.css('app-card-advanced-search-form')).componentInstance;
+    expect(form.model.enabledFilters.sets).toBe(true);
+    expect(form.model.sets).toEqual(['cmm']);
+    expect(cardsApi.search).toHaveBeenCalledWith('', 1, 20, { sets: ['cmm'] });
+
+    queryParams.next(convertToParamMap({ set: 'm21' }));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(form.model.sets).toEqual(['m21']);
+    expect(cardsApi.search).toHaveBeenLastCalledWith('', 1, 20, { sets: ['m21'] });
+  });
+
+  it('shows collection names and codes in the active search when options arrive', async () => {
+    const fixture = TestBed.createComponent(CardSearchComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    await fixture.componentInstance.search({
+      query: '',
+      filters: { sets: ['uma', 'cmm'] },
+      viewMode: 'list',
+    });
+    expect(fixture.componentInstance.filterPills()[0].value).toBe('UMA, CMM');
+
+    fixture.componentInstance.options.set({
+      types: [], subtypes: [], rarities: [], formats: [],
+      sets: [
+        { code: 'uma', name: 'Ultimate Masters' },
+        { code: 'cmm', name: 'Commander Masters' },
+      ],
+    });
+    fixture.detectChanges();
+    expect(fixture.componentInstance.filterPills()[0].value).toBe('Ultimate Masters (UMA), Commander Masters (CMM)');
   });
 
   it('adds a clickable title action disclaimer when the selected card language is not English', async () => {

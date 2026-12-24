@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API_BASE_URL } from './api.config';
 import { withGlobalLoadingForFeature, withoutGlobalLoading } from '../loading/loading-context';
-import { Card } from '../models/card.model';
+import { Card, CardStrategy } from '../models/card.model';
 import { CardImageResponse, CardResponse, CardsResponse, DataResponse } from '../models/api-responses.model';
 import { LanguagePreferencesService } from '../localization/language-preferences.service';
 
@@ -144,6 +144,12 @@ export class CardsApi {
   getSilently(scryfallId: string): Observable<CardResponse> {
     return this.http.get<CardResponse>(`${API_BASE_URL}/cards/${scryfallId}`, {
       params: { lang: this.languagePreferences.cardLanguage() },
+      context: withoutGlobalLoading(),
+    });
+  }
+
+  strategy(scryfallId: string): Observable<{ strategy: CardStrategy }> {
+    return this.http.get<{ strategy: CardStrategy }>(`${API_BASE_URL}/cards/${scryfallId}/strategy`, {
       context: withoutGlobalLoading(),
     });
   }

@@ -1,6 +1,8 @@
-import { afterRenderEffect, ChangeDetectionStrategy, Component, ElementRef, HostListener, OnDestroy, OnInit, computed, effect, inject, signal } from '@angular/core';
+import { afterRenderEffect, ChangeDetectionStrategy, Component, DestroyRef, ElementRef, HostListener, OnDestroy, OnInit, computed, effect, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router } from '@angular/router';
 import { LucideAngularModule } from 'lucide-angular';
-import { firstValueFrom } from 'rxjs';
+import { distinctUntilChanged, firstValueFrom, map } from 'rxjs';
 import { CardSearchOptionsResponse, CardsApi } from '../../../core/api/cards.api';
 import { CardLanguageCoverage, CardsLanguageService } from '../../../core/api/cards-language.service';
 import { AppShellI18nService } from '../../../core/localization/app-shell-i18n.service';
@@ -75,6 +77,9 @@ export class CardSearchComponent implements OnInit, OnDestroy {
   private readonly bodyScrollLock = inject(BodyScrollLockService);
   private readonly device = inject(DeviceProfileService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly results = signal<Card[]>([]);
   readonly options = signal<CardSearchOptionsResponse | null>(null);
@@ -90,8 +95,16 @@ export class CardSearchComponent implements OnInit, OnDestroy {
   readonly totalResults = signal(0);
   readonly totalPages = computed(() => Math.max(1, Math.ceil(this.totalResults() / CARD_SEARCH_PAGE_SIZE)));
   readonly formattedTotalResults = computed(() => this.formatCount(this.totalResults()));
-  readonly filterPills = signal<CardSearchFilterPill[]>([]);
+  private readonly lastSearch = signal<CardAdvancedSearchSubmit | null>(null);
+  private readonly setNamesByCode = computed(() => new Map(
+    (this.options()?.sets ?? []).map((set) => [set.code.toLowerCase(), set.name]),
+  ));
+  readonly filterPills = computed(() => {
+    const request = this.lastSearch();
+    return request ? this.buildFilterPills(request) : [];
+  });
   readonly searchHelpOpen = signal(false);
+  readonly setFromRoute = signal<string | null>(null);
   readonly isFiltersModalViewport = computed(() => {
     const width = this.device.profile().width;
     return width > 0 && width <= CARD_FILTERS_MODAL_MAX_WIDTH;
@@ -164,8 +177,8 @@ export class CardSearchComponent implements OnInit, OnDestroy {
     { id: 'mana_value_desc', labelKey: 'deckBuilder.cards.cardSearch.sort.manaValueDesc' },
     { id: 'mana_value_asc', labelKey: 'deckBuilder.cards.cardSearch.sort.manaValueAsc' },
   ];
-  private readonly lastSearch = signal<CardAdvancedSearchSubmit | null>(null);
   private readonly pageCache = new Map<string, CardSearchPageCacheEntry>();
+  private searchVersion = 0;
   private readonly syncPageHeader = effect(() => {
     const titleActions = this.titleActions();
     this.pageHeader.set({
@@ -220,11 +233,29 @@ export class CardSearchComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     void this.loadOptions();
     void this.loadCardLanguageCoverage();
+    this.route.queryParamMap.pipe(
+      map((params) => params.get('set')?.trim().toLowerCase() || null),
+      distinctUntilChanged(),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe((set) => {
+      this.setFromRoute.set(set);
+      if (!set) {
+        return;
+      }
+
+      this.searchFormInteracted.set(true);
+      void this.search({ query: '', filters: { sets: [set] }, viewMode: this.effectiveViewMode() });
+    });
   }
 
   ngOnDestroy(): void {
     this.setFiltersScrollLock(false);
     this.pageHeader.clear(this);
+  }
+
+  submitSearch(request: CardAdvancedSearchSubmit): void {
+    this.clearSetQueryParam();
+    void this.search(request);
   }
 
   async search(request: CardAdvancedSearchSubmit): Promise<void> {
@@ -234,7 +265,6 @@ export class CardSearchComponent implements OnInit, OnDestroy {
       viewMode: this.effectiveViewMode(),
     };
     this.lastSearch.set(nextRequest);
-    this.filterPills.set(this.buildFilterPills(nextRequest));
     this.pageCache.clear();
     await this.runSearch(nextRequest, 1);
   }
@@ -345,6 +375,9 @@ export class CardSearchComponent implements OnInit, OnDestroy {
   }
 
   clear(): void {
+    this.clearSetQueryParam();
+    this.searchVersion++;
+    this.loading.set(false);
     this.filtersExpanded.set(true);
     this.results.set([]);
     this.error.set(null);
@@ -353,7 +386,6 @@ export class CardSearchComponent implements OnInit, OnDestroy {
     this.page.set(1);
     this.hasMore.set(false);
     this.totalResults.set(0);
-    this.filterPills.set([]);
     this.lastSearch.set(null);
     this.pageCache.clear();
   }
@@ -385,6 +417,7 @@ export class CardSearchComponent implements OnInit, OnDestroy {
   }
 
   private async runSearch(request: CardAdvancedSearchSubmit, page: number): Promise<void> {
+    const version = ++this.searchVersion;
     this.loading.set(true);
     this.error.set(null);
     this.searched.set(true);
@@ -397,6 +430,7 @@ export class CardSearchComponent implements OnInit, OnDestroy {
     const cachedPage = this.pageCache.get(cacheKey);
     if (cachedPage) {
       await Promise.resolve();
+      if (version !== this.searchVersion) return;
       this.results.set([...cachedPage.results]);
       this.hasMore.set(cachedPage.hasMore);
       this.totalResults.set(cachedPage.total);
@@ -406,6 +440,7 @@ export class CardSearchComponent implements OnInit, OnDestroy {
 
     try {
       const response = await firstValueFrom(this.cardsApi.search(request.query, page, CARD_SEARCH_PAGE_SIZE, request.filters));
+      if (version !== this.searchVersion) return;
       this.results.set(response.data);
       this.hasMore.set(response.hasMore ?? response.data.length === CARD_SEARCH_PAGE_SIZE);
       this.totalResults.set(response.total ?? ((page - 1) * CARD_SEARCH_PAGE_SIZE) + response.data.length);
@@ -415,12 +450,24 @@ export class CardSearchComponent implements OnInit, OnDestroy {
         total: response.total ?? ((page - 1) * CARD_SEARCH_PAGE_SIZE) + response.data.length,
       });
     } catch {
+      if (version !== this.searchVersion) return;
       this.error.set('errors.runtime.could-not-search-cards');
       this.hasMore.set(false);
       this.totalResults.set(0);
     } finally {
-      this.loading.set(false);
+      if (version === this.searchVersion) this.loading.set(false);
     }
+  }
+
+  private clearSetQueryParam(): void {
+    if (!this.setFromRoute()) return;
+
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { set: null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
   }
 
   private async loadOptions(): Promise<void> {
@@ -475,7 +522,7 @@ export class CardSearchComponent implements OnInit, OnDestroy {
     this.pushPillKey(pills, 'shared.text.types', filters.basic ? 'shared.text.basic' : null);
     this.pushPillKey(pills, 'shared.text.types', filters.legendary ? 'deckBuilder.cards.cardSearch.form.legendary' : null);
     this.pushPill(pills, 'shared.text.subtypes', this.optionNames(options?.subtypes, filters.subtypes));
-    this.pushPill(pills, 'shared.text.sets', this.optionNames(options?.sets, filters.sets));
+    this.pushPill(pills, 'shared.text.sets', this.setOptionNames(filters.sets));
     this.pushPill(pills, 'shared.text.rarity', this.optionNames(options?.rarities, filters.rarities));
     this.pushManaSymbolsPill(pills, 'shared.text.colors', filters.colors);
     this.pushPill(pills, 'deckBuilder.cards.cardSearch.summary.filters.cardKind', [
@@ -545,6 +592,17 @@ export class CardSearchComponent implements OnInit, OnDestroy {
 
     const names = new Map((options ?? []).map((option) => [option.code, option.name]));
     return codes.map((code) => names.get(code) ?? code).join(', ');
+  }
+
+  private setOptionNames(codes: readonly string[] | undefined): string {
+    if (!codes?.length) return '';
+
+    const names = this.setNamesByCode();
+    return codes.map((code) => {
+      const name = names.get(code.toLowerCase());
+      const label = code.toUpperCase();
+      return name ? `${name} (${label})` : label;
+    }).join(', ');
   }
 
   private rangeLabel(min: number | undefined, max: number | undefined): string {

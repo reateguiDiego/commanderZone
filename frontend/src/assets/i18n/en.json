@@ -244,8 +244,15 @@
       "counters": "{{ counter }} counters",
       "noManaCost": "No mana cost",
       "legal": "Legal",
-      "notLegal": "Not legal",
-      "copySummary": "{{ count }} copies in {{ section }}",
+      "notLegal": "Not legal",      "copySummary": "{{ count }} copies {{ section }}",
+      "copySummaryOne": "{{ count }} copy {{ section }}",
+      "copySummaryFew": "{{ count }} copies {{ section }}",
+      "copySummarySection": {
+        "main": "in the main deck",
+        "commander": "in the command zone",
+        "sideboard": "in the sideboard",
+        "maybeboard": "in the maybeboard"
+      },
       "workInProgress": "We are still working on this page. It is currently provisional, and some details may change. Sorry for the inconvenience.",
       "sourceCount": "{{ count }} sources",
       "availablePercentage": "{{ percent }}% available",
@@ -1352,6 +1359,7 @@
           "viewPrintings": "View all printings"
         },
         "details": {
+          "viewSet": "View full set",
           "close": "Close details",
           "couldNotLoad": "Could not load this card.",
           "oracleText": "Text",
@@ -1520,6 +1528,8 @@
       "loadFile": "Load file",
       "lastImport": "Last import",
       "missingCardsFromLatestImport": "Missing cards from latest import",
+      "selectedPrintVersion": "Selected",
+      "printVersionIntro": "Choose the exact printing of {{ card }} to use in your deck. The quantity and section will remain unchanged.",
       "chooseTheExactPrintingFor": "Choose the exact printing for",
       "quantityAndSectionWillStayUnchanged": "Quantity and section will stay unchanged.",
       "loadingPrintVersions": "Loading print versions...",

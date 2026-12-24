@@ -4,7 +4,6 @@ import { Card } from '../../../core/models/card.model';
 import { AppModalComponent } from '../../ui/app-modal/app-modal.component';
 import { GlobalLoaderComponent } from '../../ui/global-loader/global-loader.component';
 import { CardFaceImageComponent } from '../card-face-image/card-face-image.component';
-import { isBattleCard } from '../../utils/card-details';
 
 @Component({
   selector: 'app-card-printings-modal',
@@ -26,7 +25,4 @@ export class CardPrintingsModalComponent {
   readonly errorKey = input<string | null>(null);
   readonly closeRequested = output<void>();
 
-  isBattle(card: Card): boolean {
-    return isBattleCard(card);
-  }
 }

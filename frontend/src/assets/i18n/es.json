@@ -244,8 +244,15 @@
       "counters": "Contadores de {{ counter }}",
       "noManaCost": "Sin coste de maná",
       "legal": "Legal",
-      "notLegal": "Not legal",
-      "copySummary": "{{ count }} copies in {{ section }}",
+      "notLegal": "Not legal",      "copySummary": "{{ count }} copias {{ section }}",
+      "copySummaryOne": "{{ count }} copia {{ section }}",
+      "copySummaryFew": "{{ count }} copias {{ section }}",
+      "copySummarySection": {
+        "main": "en el mazo principal",
+        "commander": "en la zona de mando",
+        "sideboard": "en el banquillo",
+        "maybeboard": "en la zona de consideración"
+      },
       "workInProgress": "We are still working on this page. It is currently provisional, and some details may change. Sorry for the inconvenience.",
       "sourceCount": "{{ count }} sources",
       "availablePercentage": "{{ percent }}% available",
@@ -1352,6 +1359,7 @@
           "viewPrintings": "Ver todas las impresiones"
         },
         "details": {
+          "viewSet": "Ver colección completa",
           "close": "Cerrar detalles",
           "couldNotLoad": "No se pudo cargar esta carta.",
           "oracleText": "Texto",
@@ -1520,6 +1528,8 @@
       "loadFile": "Cargar archivo",
       "lastImport": "Última importación",
       "missingCardsFromLatestImport": "Cartas faltantes de la última importación",
+      "selectedPrintVersion": "Seleccionada",
+      "printVersionIntro": "Elige la edición exacta de {{ card }} que quieres usar en tu mazo. La cantidad y la sección permanecerán sin cambios.",
       "chooseTheExactPrintingFor": "Elige la edición exacta para",
       "quantityAndSectionWillStayUnchanged": "La cantidad y la sección permanecerán sin cambios.",
       "loadingPrintVersions": "Cargando impresiones...",

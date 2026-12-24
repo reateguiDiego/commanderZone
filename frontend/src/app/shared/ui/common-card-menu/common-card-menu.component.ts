@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { LucideAngularModule } from 'lucide-angular';
 import { RuntimeTranslatePipe } from '../../../core/localization/runtime-translate.pipe';
 import { GameChangerIconComponent } from '../game-changer-icon/game-changer-icon.component';
 
@@ -8,11 +9,12 @@ export interface CommonCardMenuAction<ActionId extends string = string> {
   readonly translateLabel?: boolean;
   readonly danger?: boolean;
   readonly disabled?: boolean;
+  readonly icon?: string;
 }
 
 @Component({
   selector: 'app-common-card-menu',
-  imports: [RuntimeTranslatePipe, GameChangerIconComponent],
+  imports: [RuntimeTranslatePipe, GameChangerIconComponent, LucideAngularModule],
   templateUrl: './common-card-menu.component.html',
   styleUrl: './common-card-menu.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

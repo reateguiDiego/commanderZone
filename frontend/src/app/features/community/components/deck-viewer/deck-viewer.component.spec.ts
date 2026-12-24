@@ -57,6 +57,7 @@ describe('DeckViewerComponent', () => {
 
   beforeEach(async () => {
     sessionStorage.clear();
+    localStorage.removeItem('community.deckViewer.viewMode');
 
     await TestBed.configureTestingModule({
       imports: [DeckViewerComponent],
@@ -114,7 +115,7 @@ describe('DeckViewerComponent', () => {
     fixture.detectChanges();
 
     expect(fixture.componentInstance.viewMode()).toBe('spoiler');
-    expect(sessionStorage.getItem('community.deckViewer.viewMode')).toBe('spoiler');
+    expect(localStorage.getItem('community.deckViewer.viewMode')).toBe('spoiler');
     expect(fixture.nativeElement.querySelector('app-deck-card-spoiler-view')).not.toBeNull();
   });
 
@@ -132,6 +133,7 @@ describe('DeckViewerComponent', () => {
   it('defaults to spoiler on first session open without hover and outside desktop layout', async () => {
     TestBed.resetTestingModule();
     sessionStorage.clear();
+    localStorage.removeItem('community.deckViewer.viewMode');
 
     await TestBed.configureTestingModule({
       imports: [DeckViewerComponent],
@@ -163,9 +165,9 @@ describe('DeckViewerComponent', () => {
     expect(fixture.nativeElement.querySelector('app-deck-card-spoiler-view')).not.toBeNull();
   });
 
-  it('reuses the user session preference even on touch-first layouts', async () => {
+  it('reuses the stored preference even on touch-first layouts', async () => {
     TestBed.resetTestingModule();
-    sessionStorage.setItem('community.deckViewer.viewMode', 'text');
+    localStorage.setItem('community.deckViewer.viewMode', 'text');
 
     await TestBed.configureTestingModule({
       imports: [DeckViewerComponent],

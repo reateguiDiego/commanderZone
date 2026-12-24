@@ -5,6 +5,7 @@ interface ScrollLockSnapshot {
   readonly htmlOverflow: string;
   readonly bodyOverflow: string;
   readonly bodyPaddingRight: string;
+  readonly scrollX: number;
   readonly scrollY: number;
 }
 
@@ -37,6 +38,7 @@ export class BodyScrollLockService {
   private applyLock(): void {
     const body = this.documentRef.body;
     const html = this.documentRef.documentElement;
+    const scrollX = this.documentRef.defaultView?.scrollX ?? 0;
     const scrollY = this.documentRef.defaultView?.scrollY ?? 0;
     const scrollbarWidth = this.getScrollbarWidth(html);
 
@@ -44,6 +46,7 @@ export class BodyScrollLockService {
       htmlOverflow: html.style.overflow,
       bodyOverflow: body.style.overflow,
       bodyPaddingRight: body.style.paddingRight,
+      scrollX,
       scrollY,
     };
 
@@ -62,19 +65,26 @@ export class BodyScrollLockService {
 
     const body = this.documentRef.body;
     const html = this.documentRef.documentElement;
-    const scrollY = this.snapshot.scrollY;
+    const { scrollX, scrollY } = this.snapshot;
 
     html.style.overflow = this.snapshot.htmlOverflow;
     body.style.overflow = this.snapshot.bodyOverflow;
     body.style.paddingRight = this.snapshot.bodyPaddingRight;
-    if (scrollY > 0) {
-      this.documentRef.defaultView?.scrollTo(0, scrollY);
+    const view = this.documentRef.defaultView;
+    if (view && (view.scrollX !== scrollX || view.scrollY !== scrollY)) {
+      view.scrollTo({ left: scrollX, top: scrollY, behavior: 'instant' });
     }
     this.snapshot = null;
   }
 
   private getScrollbarWidth(html: HTMLElement): number {
-    const viewportWidth = this.documentRef.defaultView?.innerWidth ?? html.clientWidth;
+    const view = this.documentRef.defaultView;
+    // A stable root gutter already reserves scrollbar space while overflow is hidden.
+    if (view?.getComputedStyle(html).scrollbarGutter?.includes('stable')) {
+      return 0;
+    }
+
+    const viewportWidth = view?.innerWidth ?? html.clientWidth;
 
     // DOM test environments do not lay out the root element and report a
     // zero client width. That is not a scrollbar, so compensating with the
