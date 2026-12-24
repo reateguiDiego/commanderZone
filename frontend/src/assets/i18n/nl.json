@@ -244,8 +244,15 @@
       "counters": "{{ counter }} counters",
       "noManaCost": "No mana cost",
       "legal": "Legaal",
-      "notLegal": "Niet legaal",
-      "copySummary": "{{ count }} copies in {{ section }}",
+      "notLegal": "Niet legaal",      "copySummary": "{{ count }} kopieën {{ section }}",
+      "copySummaryOne": "{{ count }} kopie {{ section }}",
+      "copySummaryFew": "{{ count }} kopieën {{ section }}",
+      "copySummarySection": {
+        "main": "in het hoofddeck",
+        "commander": "in de command zone",
+        "sideboard": "in het sideboard",
+        "maybeboard": "in het maybeboard"
+      },
       "workInProgress": "We are still working on this page. It is currently provisional, and some details may change. Sorry for the inconvenience.",
       "sourceCount": "{{ count }} bronnen",
       "availablePercentage": "{{ percent }}% beschikbaar",
@@ -1352,6 +1359,7 @@
           "viewPrintings": "Bekijk alle prints"
         },
         "details": {
+          "viewSet": "Volledige set bekijken",
           "close": "Details sluiten",
           "couldNotLoad": "Kan deze kaart niet laden.",
           "oracleText": "Tekst",
@@ -1520,6 +1528,8 @@
       "loadFile": "Bestand laden",
       "lastImport": "Laatste import",
       "missingCardsFromLatestImport": "Ontbrekende kaarten van de laatste import",
+      "selectedPrintVersion": "Geselecteerd",
+      "printVersionIntro": "Kies de exacte uitgave van {{ card }} die je in je deck wilt gebruiken. Het aantal en de sectie blijven ongewijzigd.",
       "chooseTheExactPrintingFor": "Kies de exacte print voor",
       "quantityAndSectionWillStayUnchanged": "Aantal en sectie blijven ongewijzigd.",
       "loadingPrintVersions": "Gedrukte versies laden...",

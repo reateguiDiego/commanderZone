@@ -244,8 +244,15 @@
       "counters": "{{ counter }}-Marken",
       "noManaCost": "Keine Manakosten",
       "legal": "Zulässig",
-      "notLegal": "Nicht zulässig",
-      "copySummary": "{{ count }} Kopie(n) in {{ section }}",
+      "notLegal": "Nicht zulässig",      "copySummary": "{{ count }} Kopien {{ section }}",
+      "copySummaryOne": "{{ count }} Kopie {{ section }}",
+      "copySummaryFew": "{{ count }} Kopien {{ section }}",
+      "copySummarySection": {
+        "main": "im Hauptdeck",
+        "commander": "in der Kommandozone",
+        "sideboard": "im Sideboard",
+        "maybeboard": "im Maybeboard"
+      },
       "workInProgress": "An dieser Seite wird noch gearbeitet. Sie ist derzeit vorläufig; einzelne Details können sich noch ändern. Entschuldige bitte die Unannehmlichkeiten.",
       "sourceCount": "{{ count }} Quellen",
       "availablePercentage": "{{ percent }} % verfügbar",
@@ -1352,6 +1359,7 @@
           "viewPrintings": "Alle Drucke anzeigen"
         },
         "details": {
+          "viewSet": "Vollständiges Set ansehen",
           "close": "Details schließen",
           "couldNotLoad": "Diese Karte konnte nicht geladen werden.",
           "oracleText": "Text",
@@ -1520,6 +1528,8 @@
       "loadFile": "Datei laden",
       "lastImport": "Letzter Import",
       "missingCardsFromLatestImport": "Fehlende Karten aus dem letzten Import",
+      "selectedPrintVersion": "Ausgewählt",
+      "printVersionIntro": "Wähle die genaue Ausgabe von {{ card }} für dein Deck. Anzahl und Bereich bleiben unverändert.",
       "chooseTheExactPrintingFor": "Wähle den genauen Druck für",
       "quantityAndSectionWillStayUnchanged": "Menge und Abschnitt bleiben unverändert.",
       "loadingPrintVersions": "Druckversionen werden geladen...",

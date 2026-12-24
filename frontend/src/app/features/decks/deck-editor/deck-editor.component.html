@@ -556,7 +556,15 @@
       </div>
     </app-modal>
 
+    <app-card-details-modal
+      [open]="store.detailsCard() !== null"
+      [card]="store.detailsCard()"
+      [cardName]="store.detailsCard()?.name ?? ''"
+      (closeRequested)="store.closeCardDetails()"
+    />
+
     <app-modal
+      class="print-version-dialog"
       [open]="store.printVersionModalOpen()"
       [title]="
         store.hasSinglePrintVersionOption()
@@ -564,18 +572,36 @@
           : ('shared.text.selectPrintVersion' | runtimeTranslate)
       "
       [ariaLabel]="'shared.text.selectPrintVersion' | runtimeTranslate"
-      secondaryLabel="shared.text.close"
-      [showPrimary]="false"
-      [size]="store.hasSinglePrintVersionOption() ? 'narrow' : 'wide'"
+      [secondaryLabel]="store.hasSinglePrintVersionOption() ? 'shared.text.close' : 'shared.text.cancel'"
+      [closeLabel]="'shared.text.close' | runtimeTranslate"
+      [showCloseButton]="true"
+      [primaryLabel]="store.savingPrintVersionId() ? 'common.ui.saving' : 'shared.text.save'"
+      [primaryDisabled]="!store.canSavePrintVersion()"
+      [size]="store.loadingPrintVersions() || store.hasSinglePrintVersionOption() ? 'compact' : 'wide'"
+      (primary)="store.savePrintVersion()"
       (secondary)="store.closePrintVersionModal()"
+      (close)="store.closePrintVersionModal()"
     >
       @if (store.printVersionEntry(); as entry) {
         <div class="print-version-modal">
           @if (!store.hasSinglePrintVersionOption()) {
+            @let introParts = ('deckBuilder.deckEditor.printVersionIntro' | runtimeTranslate).split('{{ card }}');
             <p class="print-version-intro">
-              {{ 'deckBuilder.deckEditor.chooseTheExactPrintingFor' | runtimeTranslate }}
-              <strong>{{ entry.card.name }}</strong>
-              {{ 'deckBuilder.deckEditor.quantityAndSectionWillStayUnchanged' | runtimeTranslate }}
+              {{ introParts[0] }}<strong>{{ entry.card.name }}</strong>{{ introParts[1] }}
+            </p>
+          }
+
+          @if (store.printVersionSelectionError(); as error) {
+            <p class="notice warning" role="alert">{{ error }}</p>
+          }
+
+          @if (!store.loadingPrintVersions() && (store.hasSinglePrintVersionOption() || store.printVersionGroups().length > 0)) {
+            <p class="print-version-current">
+              <span>{{ 'shared.text.current' | runtimeTranslate }}</span>
+              <strong>{{ entry.card.setName || store.printVersionMeta(entry.card) }}</strong>
+              @if (entry.card.setName) {
+                <small>{{ store.printVersionMeta(entry.card) }}</small>
+              }
             </p>
           }
 
@@ -606,23 +632,40 @@
                         class="print-version-card"
                         type="button"
                         [class.current]="store.isCurrentPrintVersion(card)"
+                        [class.selected]="store.isSelectedPrintVersion(card)"
+                        [class.print-version-card--pending]="store.savingPrintVersionId() === card.scryfallId"
+                        [disabled]="store.savingPrintVersionId() !== null"
+                        [attr.aria-pressed]="store.isSelectedPrintVersion(card)"
+                        [attr.aria-busy]="store.savingPrintVersionId() === card.scryfallId ? 'true' : null"
+                        [attr.aria-current]="store.isCurrentPrintVersion(card) ? 'true' : null"
                         (click)="store.selectPrintVersion(card)"
                       >
-                        @if (store.printVersionImage(card); as imageUrl) {
-                          <img
-                            [src]="imageUrl"
-                            [alt]="card.name"
-                            [appPreloadCardAlternateFace]="card"
-                            loading="lazy"
+                        <span class="print-version-media">
+                          <app-card-face-image
+                            [card]="card"
+                            [battle]="isBattlePreviewCard(card)"
+                            variant="detail"
+                            [showToggle]="false"
                           />
-                        } @else {
-                          <span class="card-fallback tall">{{ card.name }}</span>
-                        }
-                        <span class="print-version-copy">
-                          <small>{{ store.printVersionMeta(card) }}</small>
-                          @if (store.isCurrentPrintVersion(card)) {
-                            <em>{{ 'shared.text.current' | runtimeTranslate }}</em>
+                          @if (store.isSelectedPrintVersion(card)) {
+                            <span class="print-version-selected-mark" aria-hidden="true">
+                              <lucide-icon name="check" size="14" />
+                              {{ (store.isCurrentPrintVersion(card) ? 'shared.text.current' : 'deckBuilder.deckEditor.selectedPrintVersion') | runtimeTranslate }}
+                            </span>
+                          } @else if (store.isCurrentPrintVersion(card)) {
+                            <span class="print-version-current-mark" aria-hidden="true">{{ 'shared.text.current' | runtimeTranslate }}</span>
                           }
+                          @if (!store.isSelectedPrintVersion(card)) {
+                            <span class="print-version-action" aria-hidden="true">
+                              <span><lucide-icon name="chevron-right" size="16" />{{ 'shared.text.select' | runtimeTranslate }}</span>
+                            </span>
+                          }
+                        </span>
+                        <span class="print-version-copy">
+                          @if (card.setName) {
+                            <strong>{{ card.setName }}</strong>
+                          }
+                          <small>{{ store.printVersionMeta(card) }}</small>
                         </span>
                       </button>
                     }

@@ -85,6 +85,7 @@ describe('DeckEditorComponent', () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
+    localStorage.removeItem('community.deckViewer.viewMode');
   });
 
   it('shows a missing deck slug error without a route identifier', async () => {
@@ -610,7 +611,16 @@ Deck
     fixture.detectChanges();
 
     expect(fixture.componentInstance.store.viewMode()).toBe('spoiler');
+    expect(localStorage.getItem('community.deckViewer.viewMode')).toBe('spoiler');
     expect(spoilerOption?.getAttribute('aria-selected')).toBe('true');
+  });
+
+  it('restores the shared view preference when opening a personal deck', async () => {
+    localStorage.setItem('community.deckViewer.viewMode', 'spoiler');
+    await setup({ id: 'deck-1' }, buildDeckWithSingleCard());
+
+    const fixture = TestBed.createComponent(DeckEditorComponent);
+    expect(fixture.componentInstance.store.viewMode()).toBe('spoiler');
   });
 
   it('detects alternate faces from second face image data instead of split names', async () => {
@@ -966,7 +976,9 @@ Deck
   });
 
   it('shows only preferred-language print versions when they exist', async () => {
-    const deck = buildDeckWithSingleCard();
+    const deck = buildDeckWithSingleCard({
+      cards: [deckCard('main-card', 'main', printCard('sol-ring-es-1', 'es', 'one', '1'))],
+    });
     await setup({ id: 'deck-1' }, deck, { cardLanguage: 'es', appLanguage: 'es' });
     const fixture = TestBed.createComponent(DeckEditorComponent);
     const { store } = fixture.componentInstance;
@@ -993,7 +1005,9 @@ Deck
   });
 
   it('shows only English print versions when preferred language is English', async () => {
-    const deck = buildDeckWithSingleCard();
+    const deck = buildDeckWithSingleCard({
+      cards: [deckCard('main-card', 'main', printCard('sol-ring-en-1', 'en', 'one', '1'))],
+    });
     await setup({ id: 'deck-1' }, deck, { cardLanguage: 'en', appLanguage: 'en' });
     const fixture = TestBed.createComponent(DeckEditorComponent);
     const { store } = fixture.componentInstance;
@@ -1018,6 +1032,8 @@ Deck
 
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.print-version-name')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.print-version-intro strong')?.textContent?.trim())
+      .toBe(deck.cards?.[0]?.card.name);
     expect(fixture.nativeElement.querySelector('.modal-panel')?.classList.contains('modal-panel-wide')).toBe(true);
     expect(fixture.nativeElement.querySelectorAll('.print-version-card small').length).toBe(2);
   });
@@ -1043,16 +1059,70 @@ Deck
     await fixture.whenStable();
 
     decksApi.validateCommander.mockClear();
-    fixture.componentInstance.store.printVersionEntry.set(deck.cards?.[0] ?? null);
+    const { store } = fixture.componentInstance;
+    store.printVersionEntry.set(deck.cards?.[0] ?? null);
+    store.printVersionModalOpen.set(true);
 
-    await fixture.componentInstance.store.selectPrintVersion(nextPrint);
+    expect(store.canSavePrintVersion()).toBe(false);
+    store.selectPrintVersion(nextPrint);
+    expect(decksApi.selectPrinting).not.toHaveBeenCalled();
+    expect(store.canSavePrintVersion()).toBe(true);
+    store.selectPrintVersion(store.printVersionEntry()!.card);
+    expect(store.canSavePrintVersion()).toBe(false);
+    store.selectPrintVersion(nextPrint);
+    await store.savePrintVersion();
 
     expect(decksApi.selectPrinting).toHaveBeenCalledWith('deck-1', 'main-card', 'sol-ring-alt-scryfall-id');
     expect(decksApi.validateCommander).not.toHaveBeenCalled();
+    expect(store.printVersionModalOpen()).toBe(true);
+    expect(store.isCurrentPrintVersion(nextPrint)).toBe(true);
+    store.selectPrintVersion(nextPrint);
+    await store.savePrintVersion();
+    expect(decksApi.selectPrinting).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the merged deck entry selected when changing a printing', async () => {
+    const deck = buildDeckWithSingleCard();
+    const nextPrint = { ...card('Sol Ring', 'Artifact'), scryfallId: 'other-print' };
+    const mergedEntry = deckCard('merged-card', 'main', nextPrint, 2);
+    const { decksApi } = await setup({ id: 'deck-1' }, deck);
+    decksApi.selectPrinting.mockReturnValue(of({ deck: { ...deck, cards: [mergedEntry] } }));
+    const fixture = TestBed.createComponent(DeckEditorComponent);
+    const { store } = fixture.componentInstance;
+    await store.load();
+    store.printVersionEntry.set(deck.cards?.[0] ?? null);
+    store.printVersionModalOpen.set(true);
+
+    store.selectPrintVersion(nextPrint);
+    await store.savePrintVersion();
+
+    expect(store.printVersionEntry()).toEqual(mergedEntry);
+    expect(store.printVersionModalOpen()).toBe(true);
+  });
+
+  it('keeps the current printing selected when the update fails', async () => {
+    const deck = buildDeckWithSingleCard();
+    const { decksApi } = await setup({ id: 'deck-1' }, deck);
+    decksApi.selectPrinting.mockReturnValue(throwError(() => new Error('Update failed')));
+    const fixture = TestBed.createComponent(DeckEditorComponent);
+    const { store } = fixture.componentInstance;
+    await store.load();
+    store.printVersionEntry.set(deck.cards?.[0] ?? null);
+    store.printVersionModalOpen.set(true);
+
+    store.selectPrintVersion({ ...card('Sol Ring', 'Artifact'), scryfallId: 'other-print' });
+    await store.savePrintVersion();
+
+    expect(store.printVersionEntry()).toEqual(deck.cards?.[0]);
+    expect(store.printVersionModalOpen()).toBe(true);
+    expect(store.printVersionSelectionError()).toBe('Update failed');
+    expect(store.canSavePrintVersion()).toBe(true);
   });
 
   it('returns only non-empty print version sections', async () => {
-    const deck = buildDeckWithSingleCard();
+    const deck = buildDeckWithSingleCard({
+      cards: [deckCard('main-card', 'main', printCard('sol-ring-en-1', 'en', 'one', '1'))],
+    });
     await setup({ id: 'deck-1' }, deck, { cardLanguage: 'es', appLanguage: 'es' });
     const fixture = TestBed.createComponent(DeckEditorComponent);
     const { store } = fixture.componentInstance;
@@ -1068,7 +1138,9 @@ Deck
   });
 
   it('does not render selectable print-version cards when the effective language has one version', async () => {
-    const deck = buildDeckWithSingleCard();
+    const deck = buildDeckWithSingleCard({
+      cards: [deckCard('main-card', 'main', printCard('sol-ring-es-1', 'es', 'one', '1'))],
+    });
     await setup({ id: 'deck-1' }, deck, { cardLanguage: 'es', appLanguage: 'es' });
     const fixture = TestBed.createComponent(DeckEditorComponent);
     const { store } = fixture.componentInstance;
@@ -1089,6 +1161,43 @@ Deck
     expect(fixture.nativeElement.querySelector('[role="dialog"]')?.getAttribute('aria-label')).toBeTruthy();
     expect(fixture.nativeElement.querySelector('.print-version-card')).toBeNull();
     expect(fixture.nativeElement.querySelector('.print-version-modal .ok-notice')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('[role="dialog"]')?.classList.contains('modal-panel-compact')).toBe(true);
+  });
+
+  it('shows the deck printing even when it is outside the preferred language', async () => {
+    const current = printCard('original-en', 'en', 'one', '1');
+    const alternative = printCard('alternative-es', 'es', 'two', '2');
+    const deck = buildDeckWithSingleCard({ cards: [deckCard('main-card', 'main', current)] });
+    const { decksApi } = await setup({ id: 'deck-1' }, deck, { cardLanguage: 'es', appLanguage: 'es' });
+    decksApi.selectPrinting.mockReturnValue(of({
+      deck: { ...deck, cards: [deckCard('main-card', 'main', alternative)] },
+    }));
+    const fixture = TestBed.createComponent(DeckEditorComponent);
+    const { store } = fixture.componentInstance;
+    await store.load();
+    store.printVersionEntry.set(deck.cards?.[0] ?? null);
+    store.printVersionInitialCard.set(current);
+    store.printVersionModalOpen.set(true);
+    store.printVersionOptions.set([alternative]);
+    fixture.detectChanges();
+
+    expect(store.visiblePrintVersionOptions().map((card) => card.scryfallId))
+      .toEqual(['original-en', 'alternative-es']);
+    expect(store.printVersionGroups().map((group) => group.title)).toEqual(['Inglés', 'Español']);
+    expect(fixture.nativeElement.querySelector('.print-version-card.current .print-version-selected-mark')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('.print-version-current')).not.toBeNull();
+    const originalCard = fixture.nativeElement.querySelector('.print-version-card.current');
+
+    store.selectPrintVersion(alternative);
+    expect(store.isSelectedPrintVersion(alternative)).toBe(true);
+    expect(store.isCurrentPrintVersion(current)).toBe(true);
+    await store.savePrintVersion();
+    fixture.detectChanges();
+
+    expect(store.visiblePrintVersionOptions().map((card) => card.scryfallId))
+      .toEqual(['original-en', 'alternative-es']);
+    expect(fixture.nativeElement.querySelector('.print-version-card')).toBe(originalCard);
+    expect(store.isCurrentPrintVersion(alternative)).toBe(true);
   });
 
   it('uses a reduced limit when searching missing cards in the deck editor', async () => {

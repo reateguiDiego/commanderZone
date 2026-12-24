@@ -1,3 +1,4 @@
+@use '../utils/deck-card-change-badge' as deck-card-change-badge;
 @use '../../deck-group-collapse' as deck-group-collapse;
 
 :host {
@@ -335,37 +336,7 @@
   visibility: visible;
 }
 
-.deck-card-change-badge {
-  display: inline-flex;
-  flex: 0 0 auto;
-  align-items: center;
-  gap: 0.3rem;
-  padding: 0.2rem 0.5rem 0.2rem 0.42rem;
-  border: 1px solid rgb(var(--cz-secondary-rgb) / 48%);
-  border-radius: 999px;
-  background:
-    radial-gradient(circle at 18% 0, rgb(var(--cz-text-rgb) / 12%), transparent 52%),
-    linear-gradient(115deg, rgb(var(--cz-primary-rgb) / 22%), rgb(var(--cz-secondary-rgb) / 10%));
-  color: var(--gold);
-  box-shadow:
-    inset 0 1px 0 rgb(var(--cz-text-rgb) / 16%),
-    0 0.22rem 0.6rem rgb(var(--cz-bg-rgb) / 28%),
-    0 0 0.65rem rgb(var(--cz-secondary-rgb) / 12%);
-  font-size: 0.55rem;
-  font-weight: 800;
-  letter-spacing: 0.1em;
-  line-height: 1;
-  opacity: 1;
-  text-transform: uppercase;
-  white-space: nowrap;
-  animation: deck-card-change-badge-glow 10s ease-out forwards;
-}
-
-.deck-card-change-badge lucide-icon {
-  display: inline-flex;
-  color: rgb(var(--cz-secondary-rgb));
-  filter: drop-shadow(0 0 0.3rem rgb(var(--cz-secondary-rgb) / 46%));
-}
+@include deck-card-change-badge.badge;
 
 .deck-card-change-rule {
   flex: 1 1 auto;
@@ -376,32 +347,6 @@
     rgb(var(--cz-primary-rgb) / 28%) 38%,
     transparent 100%
   );
-}
-
-@keyframes deck-card-change-badge-glow {
-  0% {
-    border-color: rgb(var(--cz-secondary-rgb) / 100%);
-    box-shadow:
-      inset 0 1px 0 rgb(var(--cz-text-rgb) / 24%),
-      0 0 1.2rem rgb(var(--cz-secondary-rgb) / 38%),
-      0 0 0.6rem rgb(var(--cz-primary-rgb) / 24%);
-  }
-
-  24% {
-    border-color: rgb(var(--cz-secondary-rgb) / 72%);
-    box-shadow:
-      inset 0 1px 0 rgb(var(--cz-text-rgb) / 20%),
-      0 0 0.8rem rgb(var(--cz-secondary-rgb) / 24%),
-      0 0 0.45rem rgb(var(--cz-primary-rgb) / 14%);
-  }
-
-  100% {
-    border-color: rgb(var(--cz-secondary-rgb) / 48%);
-    box-shadow:
-      inset 0 1px 0 rgb(var(--cz-text-rgb) / 16%),
-      0 0.22rem 0.6rem rgb(var(--cz-bg-rgb) / 28%),
-      0 0 0.65rem rgb(var(--cz-secondary-rgb) / 12%);
-  }
 }
 
 @keyframes deck-card-row-rail-aura {

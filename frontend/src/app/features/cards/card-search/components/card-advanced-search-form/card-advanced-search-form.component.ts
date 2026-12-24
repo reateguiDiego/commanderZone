@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, OnChanges, output, signal, SimpleChanges } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { LucideAngularModule } from 'lucide-angular';
 import { CardSearchFilters, CardSearchOption, CardSearchOptionsResponse } from '../../../../../core/api/cards.api';
@@ -75,11 +75,12 @@ const CARD_SEARCH_SORTS: readonly CardSearchSort[] = [
   styleUrl: './card-advanced-search-form.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class CardAdvancedSearchFormComponent {
+export class CardAdvancedSearchFormComponent implements OnChanges {
   private readonly defaultModel = createDefaultCardSearchFormValue();
 
   readonly options = input<CardSearchOptionsResponse | null>(null);
   readonly loadingOptions = input(false);
+  readonly setFromRoute = input<string | null>(null);
   readonly searchSubmitted = output<CardAdvancedSearchSubmit>();
   readonly cleared = output<void>();
 
@@ -98,6 +99,19 @@ export class CardAdvancedSearchFormComponent {
   readonly visibleSubtypeOptions = computed(() => this.filteredOptions(this.options()?.subtypes ?? [], this.subtypeFilter()));
 
   model: CardAdvancedSearchFormValue = createDefaultCardSearchFormValue();
+
+  ngOnChanges(changes: SimpleChanges): void {
+    const set = this.setFromRoute();
+    if (!changes['setFromRoute'] || !set) {
+      return;
+    }
+
+    this.model = createDefaultCardSearchFormValue();
+    this.model.enabledFilters.sets = true;
+    this.model.sets = [set];
+    this.setFilter.set('');
+    this.subtypeFilter.set('');
+  }
 
   submit(): void {
     if (!this.hasSearchCriteria()) {

@@ -244,8 +244,15 @@
       "counters": "{{ counter }}カウンター",
       "noManaCost": "マナ・コストなし",
       "legal": "使用可能",
-      "notLegal": "使用不可",
-      "copySummary": "{{ section }}に{{ count }}枚",
+      "notLegal": "使用不可",      "copySummary": "{{ section }}に{{ count }}枚",
+      "copySummaryOne": "{{ section }}に{{ count }}枚",
+      "copySummaryFew": "{{ section }}に{{ count }}枚",
+      "copySummarySection": {
+        "main": "メインデッキ",
+        "commander": "統率者領域",
+        "sideboard": "サイドボード",
+        "maybeboard": "検討中のカード"
+      },
       "workInProgress": "このページは現在作業中です。暫定版のため、内容が変更される場合があります。ご不便をおかけして申し訳ありません。",
       "sourceCount": "{{ count }}個の供給源",
       "availablePercentage": "{{ percent }}%利用可能",
@@ -1352,6 +1359,7 @@
           "viewPrintings": "すべての印刷を表示"
         },
         "details": {
+          "viewSet": "セット全体を見る",
           "close": "詳細を閉じる",
           "couldNotLoad": "このカードを読み込みできませんでした。",
           "oracleText": "テキスト",
@@ -1520,6 +1528,8 @@
       "loadFile": "ファイルをロードする",
       "lastImport": "最後のインポート",
       "missingCardsFromLatestImport": "最新のインポートでカードが欠落している",
+      "selectedPrintVersion": "選択中",
+      "printVersionIntro": "デッキで使用する{{ card }}の印刷版を選択してください。枚数とセクションは変更されません。",
       "chooseTheExactPrintingFor": "正確な印刷を選択",
       "quantityAndSectionWillStayUnchanged": "数量とセクションは変更されません。",
       "loadingPrintVersions": "印刷版を読み込み中...",

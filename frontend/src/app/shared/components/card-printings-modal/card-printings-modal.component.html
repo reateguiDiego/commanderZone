@@ -23,9 +23,9 @@
       </p>
       <div class="card-printings-grid">
         @for (printing of printings(); track printing.scryfallId) {
-          <article class="card-printing" [class.card-printing--battle]="isBattle(printing)">
-            <div class="card-printing__media" [class.card-printing__media--battle]="isBattle(printing)">
-              <app-card-face-image [card]="printing" [battle]="isBattle(printing)" variant="printing" />
+          <article class="card-printing">
+            <div class="card-printing__media">
+              <app-card-face-image [card]="printing" variant="printing" />
             </div>
             <div>
               <strong>{{ printing.setName || printing.set }}</strong>

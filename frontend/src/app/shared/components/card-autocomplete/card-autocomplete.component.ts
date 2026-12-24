@@ -9,6 +9,7 @@ import { ManaSymbolsComponent } from '../../mana/mana-symbols/mana-symbols.compo
 import { PrettyScrollDirective } from '../../ui/pretty-scroll/pretty-scroll.directive';
 import { isCommanderCandidate } from '../../utils/commander-candidate';
 import { filterDistinctCardsByQuery } from '../../utils/card-search';
+import { bestCardArtImage } from '../../utils/card-image';
 import { isEmblemCard, isSchemeCard, isTokenCard } from '../../utils/token-card';
 import { CzButtonDirective } from '../../ui/button/button.directive';
 
@@ -34,6 +35,7 @@ export interface CardAutocompleteSelection {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CardAutocompleteComponent implements OnDestroy {
+  readonly cardArtImage = bestCardArtImage;
   private readonly cardsApi = inject(CardsApi);
   private readonly hostElement = inject<ElementRef<HTMLElement>>(ElementRef);
 

@@ -150,13 +150,17 @@
               }
             }
             @if (headerState.titleWarning; as warning) {
-              <app-tooltip [text]="warning.tooltip | runtimeTranslate">
+              <app-tooltip #warningTooltip [text]="warning.tooltip | runtimeTranslate">
                 <span
                   class="page-title-warning"
                   [class.tone-danger]="warning.tone === 'danger'"
+                  role="img"
+                  tabindex="0"
                   [attr.aria-label]="warning.label | runtimeTranslate"
+                  (focus)="warningTooltip.show()"
+                  (blur)="warningTooltip.hide()"
                 >
-                  <lucide-icon [name]="warning.icon" size="20" aria-hidden="true" />
+                  <lucide-icon [name]="warning.icon" size="24" strokeWidth="2.5" aria-hidden="true" />
                 </span>
               </app-tooltip>
             }

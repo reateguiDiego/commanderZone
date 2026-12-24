@@ -53,3 +53,10 @@ export interface Card {
   printedName?: string | null;
   flavorName?: string | null;
 }
+
+export type CardStrategySignal = 'ramp' | 'draw' | 'interaction' | 'combos';
+
+export interface CardStrategy {
+  gameChanger: boolean;
+  signals: CardStrategySignal[];
+}

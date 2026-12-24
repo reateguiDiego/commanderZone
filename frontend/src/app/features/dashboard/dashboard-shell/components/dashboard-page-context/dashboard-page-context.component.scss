@@ -264,17 +264,30 @@
 }
 
 .page-title-warning {
+  box-sizing: border-box;
   display: inline-grid;
   place-items: center;
   flex: 0 0 auto;
-  width: 2rem;
-  height: 2rem;
+  width: 2.65rem;
+  height: 2.65rem;
+  border: 1px solid rgb(var(--cz-danger-rgb) / 78%);
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 35%, rgb(var(--cz-danger-rgb) / 22%), transparent 75%),
+    color-mix(in srgb, var(--cz-bg) 88%, var(--cz-danger) 12%);
   color: var(--cz-danger);
+  box-shadow: 0 0 0 2px rgb(var(--cz-danger-rgb) / 12%),
+    0 0 1rem rgb(var(--cz-danger-rgb) / 32%),
+    inset 0 0 0.6rem rgb(var(--cz-danger-rgb) / 14%);
+}
+
+.page-title-warning:focus-visible {
+  outline: 2px solid var(--cz-danger);
+  outline-offset: 3px;
 }
 
 .page-title-warning lucide-icon {
   display: flex;
-  filter: drop-shadow(0 0 0.35rem rgb(var(--cz-danger-rgb) / 40%));
+  filter: drop-shadow(0 0 0.3rem rgb(var(--cz-danger-rgb) / 55%));
 }
 
 .page-header-detail-row {

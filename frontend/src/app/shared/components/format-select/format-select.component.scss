@@ -13,7 +13,7 @@
 .format-select-field {
   position: relative;
   display: grid;
-  gap: 0.35rem;
+  gap: var(--format-select-field-gap, 0.35rem);
   min-width: 0;
 }
 
@@ -44,10 +44,10 @@
   justify-content: space-between;
   gap: 0.75rem;
   width: 100%;
-  min-height: 2.75rem;
+  min-height: var(--format-select-trigger-min-height, 2.75rem);
   border: 1px solid rgb(var(--cz-primary-rgb) / 24%);
   border-radius: 12px;
-  padding: 0 0.85rem;
+  padding: 0 var(--format-select-trigger-padding-inline, 0.85rem);
   background: rgb(var(--cz-bg-rgb) / 66%);
   color: var(--cz-text);
   font: inherit;
@@ -120,8 +120,10 @@
 .format-select-menu {
   position: fixed;
   z-index: 9998;
+  box-sizing: border-box;
   visibility: hidden;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.18rem;
   width: var(--format-select-menu-width, var(--format-select-trigger-width, auto));
   min-width: var(--format-select-menu-min-width, 0);
@@ -212,6 +214,7 @@
 
 .format-select-option {
   display: flex;
+  min-width: 0;
   align-items: center;
   justify-content: space-between;
   gap: 0.7rem;

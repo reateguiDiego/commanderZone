@@ -130,6 +130,51 @@ describe('DeckCardSpoilerViewComponent', () => {
     expect(secondChild?.textContent?.replace(/\s+/g, ' ').trim()).toContain('(1)');
   });
 
+  it('keeps both commanders in a compact section that can share a row', async () => {
+    const store = storeStub({ groupId: 'commander', groupTitle: 'Comandantes', groupCards: 2 });
+    await TestBed.configureTestingModule({
+      imports: [DeckCardSpoilerViewComponent],
+      providers: [
+        importProvidersFrom(LucideAngularModule.pick({ ChevronDown, ChevronRight, Crown })),
+        { provide: DECK_VIEW_STORE, useValue: store },
+      ],
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(DeckCardSpoilerViewComponent);
+    fixture.detectChanges();
+
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelector('.spoiler-section--full')).toBeNull();
+    expect(element.querySelector('.spoiler-section--double .spoiler-card-grid')?.children.length).toBe(2);
+  });
+
+  it('sizes small sections by their card count and leaves large sections full width', async () => {
+    const store = storeStub({ groupCards: 4 });
+    const group = store.cardGroups()[0];
+    store.cardGroups.set([1, 2, 3, 4].map((count) => ({
+      ...group,
+      id: `section-${count}`,
+      cards: group.cards.slice(0, count),
+      quantity: count,
+    })));
+    await TestBed.configureTestingModule({
+      imports: [DeckCardSpoilerViewComponent],
+      providers: [
+        importProvidersFrom(LucideAngularModule.pick({ ChevronDown, ChevronRight })),
+        { provide: DECK_VIEW_STORE, useValue: store },
+      ],
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(DeckCardSpoilerViewComponent);
+    fixture.detectChanges();
+    const sections = (fixture.nativeElement as HTMLElement).querySelectorAll('.spoiler-section');
+
+    expect(sections[0].classList.contains('spoiler-section--single')).toBe(true);
+    expect(sections[1].classList.contains('spoiler-section--double')).toBe(true);
+    expect(sections[2].classList.contains('spoiler-section--triple')).toBe(true);
+    expect(sections[3].classList.contains('spoiler-section--full')).toBe(true);
+  });
+
   it('does not render commander color identity when no commander identity exists', async () => {
     const store = storeStub({ groupId: 'commander', groupTitle: 'Comandante', groupCards: 0 });
     await TestBed.configureTestingModule({
@@ -366,6 +411,33 @@ describe('DeckCardSpoilerViewComponent', () => {
     expect(image?.classList.contains('card-image--battle')).toBe(true);
   });
 
+  it('keeps both battle faces in the same stage when switching to a non-battle face', async () => {
+    const store = storeStub({ cardTypeLine: 'Battle - Siege', hasAlternateFace: true });
+    const flipped = signal(false);
+    vi.spyOn(store, 'isFaceFlipped').mockImplementation(flipped);
+    await TestBed.configureTestingModule({
+      imports: [DeckCardSpoilerViewComponent],
+      providers: [
+        importProvidersFrom(LucideAngularModule.pick({ ChevronDown, ChevronRight, RotateCw })),
+        { provide: DECK_VIEW_STORE, useValue: store },
+      ],
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(DeckCardSpoilerViewComponent);
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    const stage = element.querySelector('.spoiler-image-frame--battle-stage');
+    expect(stage?.querySelectorAll('.spoiler-battle-face').length).toBe(2);
+    expect(stage?.querySelector('.spoiler-battle-face--front')?.getAttribute('aria-hidden')).toBe('false');
+
+    flipped.set(true);
+    store.visibleTypeLine.set('Creature');
+    fixture.detectChanges();
+
+    expect(stage?.classList.contains('spoiler-image-frame--battle-flipped')).toBe(true);
+    expect(stage?.querySelector('.spoiler-battle-face--back')?.getAttribute('aria-hidden')).toBe('false');
+  });
+
   it('spans spoiler sections across the full row when they contain more than three cards', async () => {
     const store = storeStub({ groupCards: 4 });
     await TestBed.configureTestingModule({
@@ -404,6 +476,38 @@ describe('DeckCardSpoilerViewComponent', () => {
     const name = fixture.nativeElement.querySelector('.spoiler-card-name') as HTMLElement | null;
 
     expect(name?.textContent?.trim()).toBe('Mila, Crafty Companion');
+  });
+
+  it('updates the caption to the visible face when toggling a non-battle card', async () => {
+    const store = storeStub({
+      hasAlternateFace: true,
+      cardName: 'Mila, Crafty Companion // Lukka, Wayward Bonder',
+    });
+    const flipped = signal(false);
+    vi.spyOn(store, 'isFaceFlipped').mockImplementation(flipped);
+    store.toggleCardFace.mockImplementation(() => flipped.update((value) => !value));
+
+    await TestBed.configureTestingModule({
+      imports: [DeckCardSpoilerViewComponent],
+      providers: [
+        importProvidersFrom(LucideAngularModule.pick({ ChevronDown, ChevronRight, RotateCw })),
+        { provide: DECK_VIEW_STORE, useValue: store },
+      ],
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(DeckCardSpoilerViewComponent);
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    const caption = element.querySelector('.spoiler-card-name');
+    const toggle = element.querySelector<HTMLButtonElement>('.face-toggle-button')!;
+
+    expect(caption?.textContent?.trim()).toBe('Mila, Crafty Companion');
+    toggle.click();
+    fixture.detectChanges();
+    expect(caption?.textContent?.trim()).toBe('Lukka, Wayward Bonder');
+    toggle.click();
+    fixture.detectChanges();
+    expect(caption?.textContent?.trim()).toBe('Mila, Crafty Companion');
   });
 
   it('can force full spoiler mode for compact embedded views', async () => {

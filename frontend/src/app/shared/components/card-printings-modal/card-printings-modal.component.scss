@@ -38,7 +38,7 @@
   width: 100%;
 }
 
-.card-printing__media--battle {
+.card-printing__media:has(.card-face-image--landscape) {
   position: relative;
   aspect-ratio: 680 / 488;
   overflow: visible;

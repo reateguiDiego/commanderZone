@@ -1,192 +1,78 @@
 # CommanderZone
 
-Monorepo for an online Magic: The Gathering Commander table.
+Monorepo for a manual online Magic: The Gathering Commander table.
 
-## Layout
+## Local architecture
 
-- `backend/`: Symfony API, PostgreSQL persistence, JWT auth, Scryfall import and Mercure events.
-- `frontend/`: Angular client for auth, cards, decks, rooms and the manual game table.
+- `web-api/` runs the Go HTTP API, database migrations and background workers.
+- `game-runtime/` runs the Go gameplay actor and WebSocket gateway.
+- `frontend/` contains the Angular client and Playwright tests.
+- Docker Compose provides PostgreSQL, Mercure and Mailpit.
 
-## Backend quick start
+The game remains a manual table. The runtime does not implement a complete Magic rules engine.
 
-```bash
-docker compose up -d
-docker compose exec api php bin/console doctrine:migrations:migrate
-docker compose exec api php bin/console doctrine:migrations:up-to-date
-```
+## Start locally on Windows
 
-The API runs through FrankenPHP at both `http://127.0.0.1:8000` and `http://localhost:8000`.
+Install Docker Desktop with the Compose plugin and Node.js 22. Go and PHP are not required on the host.
 
-For local CLI work outside Docker:
-
-```bash
-cd backend
-composer install
-php bin/console doctrine:database:create --if-not-exists
-php bin/console doctrine:migrations:migrate
-symfony serve
-```
-
-The backend expects PostgreSQL on `127.0.0.1:5433` from the host, PostgreSQL on `database:5432` from Docker, and Mercure on `http://127.0.0.1:3000/.well-known/mercure` or `http://localhost:3000/.well-known/mercure`.
-
-## Useful commands
-
-```bash
-cd backend
-php bin/console app:scryfall:sync --limit=100
-php bin/console app:scryfall:sync --memory-limit=1024M
-php -d memory_limit=1536M bin/console app:scryfall:sync --env=prod --no-debug --skip-existing --memory-limit=1536M
-docker compose exec api php -d memory_limit=1536M bin/console app:scryfall:sync --env=prod --no-debug --skip-existing --memory-limit=1536M
-php bin/console app:scryfall:prices-update --env=prod --no-debug
-php bin/phpunit
-```
-
-### Scheduled Scryfall price refresh
-
-`app:scryfall:prices-update` streams Scryfall's `all_cards` bulk file and updates only changed `card.prices` JSON values for local print ids. Run it once per day from cron, adapting paths for the server:
-
-```cron
-0 4 * * * cd /srv/commanderzone/backend && /usr/bin/php bin/console app:scryfall:prices-update --env=prod --no-debug >> var/log/scryfall-prices.log 2>&1
-```
-
-For a local fixture or a manually downloaded Scryfall file, pass `--cards-file=/path/to/all-cards.json` or Scryfall's current `all-cards.jsonl.gz` file. `--batch-size` (default `2000`) and `--limit` are available for controlled runs.
-
-## Backend test environment (reproducible)
-
-The backend test suite must run in `APP_ENV=test` and uses a separate database (`commanderzone_test` via Doctrine `dbname_suffix`).
-It does not use or modify the dev database.
-
-### Docker
-
-```bash
-docker compose exec -e APP_ENV=test api php bin/console doctrine:database:create --if-not-exists --no-interaction
-docker compose exec -e APP_ENV=test api php bin/console doctrine:migrations:migrate --no-interaction
-docker compose exec api php bin/phpunit
-```
-
-### Local CLI (outside Docker)
-
-```bash
-cd backend
-APP_ENV=test php bin/console doctrine:database:create --if-not-exists --no-interaction
-APP_ENV=test php bin/console doctrine:migrations:migrate --no-interaction
-APP_ENV=test php bin/phpunit
-```
-
-## API contract
-
-The OpenAPI contract is available at `docs/openapi.yaml`.
-
-## PHP memory
-
-The Scryfall bulk import is streaming and uses DBAL upserts, but the full file is large. The command defaults to `SCRYFALL_SYNC_MEMORY_LIMIT=1024M`; you can override it per run:
-
-```bash
-cd backend
-php -d memory_limit=1536M bin/console app:scryfall:sync --env=prod --no-debug --skip-existing --memory-limit=1536M
-```
-
-Use `--skip-existing` to resume after a failed import without rewriting cards already stored in PostgreSQL. The command still has to scan the Scryfall JSON from the beginning, but existing `scryfall_id` rows are skipped and the database is not reset.
-
-## Card catalog maintenance
-
-Do not use `doctrine:schema:update` for the card catalog. Some catalog/search tables are DBAL-managed and intentionally not ORM entities, so schema update can propose destructive drops. Use migrations plus explicit catalog maintenance commands instead.
-
-Read-only status:
-
-```bash
-cd backend
-php bin/console app:card-catalog:maintain --mode=check
-```
-
-Local Docker refresh after pulling model/catalog changes:
-
-```bash
-docker compose up -d --build
-docker compose exec api php bin/console doctrine:migrations:migrate --no-interaction
-docker compose exec api php bin/console app:card-catalog:maintain --mode=refresh-existing --apply --memory-limit=20G
-```
-
-Production-safe refresh preserves users, decks, rooms, and game history:
-
-```bash
-php bin/console doctrine:migrations:migrate --env=prod --no-debug --no-interaction
-php bin/console app:card-catalog:maintain --env=prod --no-debug --mode=refresh-existing --apply --memory-limit=1536M
-```
-
-`--mode=reset` is destructive and intended only after an external DB backup and a maintenance window. It requires `--apply --allow-destructive --confirm=RESET-CARD-CATALOG`.
-
-On Windows with the local Scoop PHP install, the CLI memory limit can also be checked with:
-
-```bash
-php -i | findstr memory_limit
-```
-
-## Frontend quick start
-
-```bash
-cd frontend
-npm install
-npm start
-```
-
-The frontend expects loopback local services and supports both hosts:
-
-- API: `http://localhost:8000` or `http://127.0.0.1:8000`
-- Mercure: `http://localhost:3000/.well-known/mercure` or `http://127.0.0.1:3000/.well-known/mercure`
-- Gameplay WebSocket ticket base: `ws://localhost:8081` or `ws://127.0.0.1:8081`
-
-Use one host consistently in the browser tab (`localhost` or `127.0.0.1`) to reduce local cookie/origin confusion.
-
-## Environments
-
-### Local/develop
-
-Use this mode for day-to-day development. It keeps the frontend connected to the local Docker/Symfony services, not production.
-
-```bash
-docker compose up -d
-docker compose exec api php bin/console doctrine:migrations:migrate --no-interaction
-docker compose exec api php bin/console doctrine:migrations:up-to-date
-
-cd frontend
-npm start
-```
-
-Local frontend URLs are defined in `frontend/src/environments/environment.ts`:
-
-- API: `http://localhost:8000`
-- Mercure: `http://localhost:3000/.well-known/mercure`
-
-### Local post-pull preflight (recommended before playing)
-
-Run the preflight script to fail fast on pending migrations and verify CORS + room creation from both local origins:
+From the repository root:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\local-room-preflight.ps1
-```
-
-### Production
-
-Production frontend builds use `frontend/src/environments/environment.production.ts` through Angular file replacement.
-
-```bash
+docker compose up -d --build --wait
+docker compose ps
+docker compose exec -T api /web-api database-migrate --check
 cd frontend
-npm run build:prod
+npm ci
+npm start
 ```
 
-The production frontend currently targets:
+Open [the frontend](http://localhost:4200). The API is available at [http://localhost:8000](http://localhost:8000), with readiness at [http://localhost:8000/readyz](http://localhost:8000/readyz). Mercure listens on port 3000, the game runtime on 8091 (with a compatibility mapping on 8081), PostgreSQL on 5433, and Mailpit on [http://localhost:8025](http://localhost:8025). Use the same hostname throughout a browser session.
 
-- API: `https://api.commanderzone.com`
-- Mercure: `https://api.commanderzone.com/.well-known/mercure`
+Compose runs the Go migration service before starting the API and runtime. Existing database data is stored in the `commanderzone_database_data` volume. Back up important local data before applying migrations after a pull. Avoid `docker compose down -v` unless you intend to delete local data.
 
-Backend production values must be provided by the hosting environment or by the untracked root `.env.prod`. Never commit real secrets.
+For a post-pull refresh on Windows, run:
+
+```powershell
+.\update-project.ps1
+.\scripts\local-room-preflight.ps1
+```
+
+The update script rebuilds the Go images by default, installs frontend dependencies, applies and checks migrations, runs Go tests and vet, and builds the frontend. The preflight creates a local test account and rooms to check CORS and room creation. See [update options](docs/update-project.md).
+
+## Validation
+
+Run Go checks using Docker when Go is not installed locally:
+
+```powershell
+$root = (Get-Location).Path
+foreach ($module in @('web-api', 'game-runtime')) {
+  docker run --rm -v "${root}:/workspace:ro" -v cz-mana-go-cache:/root/.cache/go-build -v cz-mana-go-mod:/go/pkg/mod -w "/workspace/$module" golang:1.22.12-bookworm sh -c 'go test ./... && go vet ./...'
+  if ($LASTEXITCODE -ne 0) { throw "Go checks failed for $module" }
+}
+cd frontend
+npm test -- --watch=false
+npm run build
+```
+
+The runtime's optional PostgreSQL integration tests are documented in [game-runtime/README.md](game-runtime/README.md). Playwright uses the running local backend and starts Angular when needed.
+
+## Catalog maintenance
+
+Check catalog counts before importing:
+
+```powershell
+docker compose exec -T api /web-api catalog-check
+```
+
+For a small Scryfall import, run `docker compose exec -T api /web-api scryfall-sync --limit=100`. A full import and catalog refresh can be expensive. See the Go command implementation before running maintenance against existing data. Catalog reset requires explicit destructive flags.
+
+The API contract is in [docs/openapi.yaml](docs/openapi.yaml).
 
 ## GitHub Actions (CI/CD)
 
 ### CI workflows for PRs
 
-- `backend-ci.yml`: backend tests on PRs touching `backend/**`.
+- `backend-ci.yml`: Go API tests, migrations and vet.
 - `frontend-ci.yml`: frontend build + unit tests on PRs touching `frontend/**`.
 
 Both are also reusable workflows (`workflow_call`) so the release pipeline can invoke them on merges to `main`.
@@ -228,4 +114,4 @@ offline game.
 ### E2E workflow (out of merge gate)
 
 - `frontend-e2e.yml` is manual (`workflow_dispatch`) and runs the Playwright suite with artifact upload.
-- It is intentionally outside the blocking PR/main merge gate to keep release validation focused on backend PHPUnit + frontend build/unit checks.
+- It is intentionally outside the blocking PR/main merge gate to keep release validation focused on Go backend and frontend build/unit checks.

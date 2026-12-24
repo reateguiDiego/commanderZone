@@ -16,8 +16,10 @@ import { LucideAngularModule } from 'lucide-angular';
 import { PageHeaderStore } from '../../../core/ui/page-header.store';
 import { LoadingStore } from '../../../core/loading/loading.store';
 import { Card } from '../../../core/models/card.model';
+import { isLandscapeCardFace } from '../../../shared/utils/card-reading-orientation';
 import { Deck } from '../../../core/models/deck.model';
 import { CardAutocompleteComponent } from '../../../shared/components/card-autocomplete/card-autocomplete.component';
+import { CardDetailsModalComponent } from '../../../shared/components/card-details-modal/card-details-modal.component';
 import { ManaSymbolsComponent } from '../../../shared/mana/mana-symbols/mana-symbols.component';
 import { AppModalComponent } from '../../../shared/ui/app-modal/app-modal.component';
 import { DeckCardImageCache } from '../data-access/deck-card-image-cache.service';
@@ -35,7 +37,6 @@ import { CardFaceImageComponent } from '../../../shared/components/card-face-ima
 import { DECK_VIEW_STORE } from './deck-view-store.token';
 import { DECK_ANALYSIS_STORE } from './deck-analysis-panel/deck-analysis-store.token';
 import { deckEditorIdentifier } from '../utils/deck-route';
-import { PreloadCardAlternateFaceDirective } from '../../../shared/directives/preload-card-alternate-face.directive';
 import { deckCommanders } from '../../../shared/utils/deck-commander';
 import { bestCardArtImage } from '../../../shared/utils/card-image';
 
@@ -48,6 +49,7 @@ import { bestCardArtImage } from '../../../shared/utils/card-image';
     LucideAngularModule,
     AppModalComponent,
     CardAutocompleteComponent,
+    CardDetailsModalComponent,
     ManaSymbolsComponent,
     DeckAnalysisPanelComponent,
     DeckCardSpoilerViewComponent,
@@ -57,7 +59,6 @@ import { bestCardArtImage } from '../../../shared/utils/card-image';
     TabListComponent,
     TooltipComponent,
     CardFaceImageComponent,
-    PreloadCardAlternateFaceDirective,
   ],
   templateUrl: './deck-editor.component.html',
   styleUrl: './deck-editor.component.scss',
@@ -289,8 +290,7 @@ export class DeckEditorComponent implements OnDestroy {
   }
 
   selectViewMode(value: 'text' | 'spoiler'): void {
-    this.store.viewMode.set(value);
-    this.store.closeTransientOverlays();
+    this.store.setViewMode(value);
   }
 
   selectViewModeTab(value: string): void {
@@ -320,7 +320,7 @@ export class DeckEditorComponent implements OnDestroy {
   }
 
   isBattlePreviewCard(card: Card): boolean {
-    return (this.store.displayCardTypeLine(card) ?? '').trim().toLowerCase().startsWith('battle');
+    return isLandscapeCardFace(card, this.store.isFaceFlipped(card) ? 1 : 0);
   }
 
   saveDeckCosmetics(cosmetics: DeckCosmeticsUpdate): void {

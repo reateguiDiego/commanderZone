@@ -42,12 +42,22 @@ describe('DeckCardMenuComponent', () => {
     expect(icon?.getAttribute('alt')).toBe('Game Changer');
     expect(icon?.getAttribute('alt')).toBe('Game Changer');
   });
+
+  it('opens details for the selected card', () => {
+    const button = fixture.nativeElement.querySelector('.details-action') as HTMLButtonElement;
+    const openDetails = vi.mocked(TestBed.inject(DeckEditorStore).openCardDetails);
+
+    button.click();
+
+    expect(openDetails).toHaveBeenCalledWith(expect.any(MouseEvent), fixture.componentInstance.entry());
+  });
 });
 
 function storeStub() {
   return {
     cardMenu: signal({ entryId: 'deck-card-1', top: 10, left: 20, amount: 2, showImagePreview: false }),
     setCardMenuAmount: vi.fn(),
+    openCardDetails: vi.fn(),
     addCardCopy: vi.fn(),
     removeCardCopy: vi.fn(),
     moveCardToSection: vi.fn(),

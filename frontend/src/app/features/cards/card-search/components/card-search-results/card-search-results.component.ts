@@ -4,8 +4,10 @@ import { RuntimeTranslatePipe } from '../../../../../core/localization/runtime-t
 import { CardFaceImageComponent } from '../../../../../shared/components/card-face-image/card-face-image.component';
 import { CardFaceToggleButtonComponent } from '../../../../../shared/components/card-face-toggle-button/card-face-toggle-button.component';
 import { cardFaceImage, hasAlternateCardFace } from '../../../../../shared/utils/card-faces';
+import { isLandscapeCardFace } from '../../../../../shared/utils/card-reading-orientation';
 import { ImagePreloadQueueService, type ImagePreloadRequest } from '../../../../../shared/services/image-preload-queue.service';
 import { CommonCardMenuAction, CommonCardMenuComponent } from '../../../../../shared/ui/common-card-menu/common-card-menu.component';
+import { CARD_MENU_ACTIONS } from '../../../../../shared/ui/common-card-menu/common-card-menu-actions';
 import { GameChangerIconComponent } from '../../../../../shared/ui/game-changer-icon/game-changer-icon.component';
 import { CardSearchViewMode } from '../../card-search.models';
 
@@ -57,12 +59,7 @@ export class CardSearchResultsComponent implements OnDestroy {
   readonly contextMenu = signal<CardContextMenuState | null>(null);
   readonly hoverPreview = signal<CardHoverPreviewState | null>(null);
   readonly flippedFaces = signal<Record<string, boolean>>({});
-  readonly contextMenuActions: ReadonlyArray<CommonCardMenuAction<CardSearchResultAction>> = [
-    { id: 'details', label: 'deckBuilder.cards.cardSearch.actions.showDetails' },
-    { id: 'addToDeck', label: 'deckBuilder.cards.cardSearch.actions.addToDeck' },
-    { id: 'rulings', label: 'deckBuilder.cards.cardSearch.actions.showRulings' },
-    { id: 'printings', label: 'deckBuilder.cards.cardSearch.actions.viewPrintings' },
-  ];
+  readonly contextMenuActions: ReadonlyArray<CommonCardMenuAction<CardSearchResultAction>> = CARD_MENU_ACTIONS;
   private hoverPreviewTimer: ReturnType<typeof setTimeout> | null = null;
   private pendingHoverPreview: PendingCardHoverPreview | null = null;
   private hoverPreviewRequestVersion = 0;
@@ -79,7 +76,7 @@ export class CardSearchResultsComponent implements OnDestroy {
   }
 
   isBattleCard(card: Card): boolean {
-    return this.cardTypeLine(card).startsWith('battle');
+    return isLandscapeCardFace(card, this.isFaceFlipped(card) ? 1 : 0);
   }
 
   hasAlternateFace(card: Card): boolean {
@@ -111,8 +108,8 @@ export class CardSearchResultsComponent implements OnDestroy {
     const rootFontSize = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
     const sourceElement = event.currentTarget instanceof HTMLElement ? event.currentTarget : null;
     const sourceRect = sourceElement?.getBoundingClientRect();
-    const menuWidth = 12 * rootFontSize;
-    const menuHeight = 12.25 * rootFontSize;
+    const menuWidth = 18.75 * rootFontSize;
+    const menuHeight = 15.625 * rootFontSize;
     const sourceCenterX = sourceRect ? sourceRect.left + (sourceRect.width / 2) : event.clientX;
     const sourceCenterY = sourceRect ? sourceRect.top + (sourceRect.height / 2) : event.clientY;
     const margin = 12;

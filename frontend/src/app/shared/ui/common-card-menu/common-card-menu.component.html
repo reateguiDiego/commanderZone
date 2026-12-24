@@ -1,6 +1,10 @@
-<div class="common-card-menu" [style.top.px]="top()" [style.left.px]="left()" (click)="$event.stopPropagation()">
+<div class="common-card-menu" animate.enter="card-menu-enter" animate.leave="card-menu-leave" [style.--card-menu-top.px]="top()" [style.--card-menu-left.px]="left()" (click)="$event.stopPropagation()">
   @if (title()) {
-    <div class="common-card-menu__title">
+    <div
+      class="common-card-menu__title"
+      [class.card-menu-title--long]="!translateTitle() && (title()?.length ?? 0) > 40"
+      [class.card-menu-title--extended]="!translateTitle() && (title()?.length ?? 0) > 70"
+    >
       <span>
         @if (translateTitle()) {
           {{ title()! | runtimeTranslate }}
@@ -21,6 +25,9 @@
       [class.danger]="action.danger"
       (click)="handleAction($event, action.id)"
     >
+      @if (action.icon) {
+        <lucide-icon [name]="action.icon" size="17" aria-hidden="true" />
+      }
       @if (action.translateLabel !== false) {
         {{ action.label | runtimeTranslate }}
       } @else {

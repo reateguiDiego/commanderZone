@@ -13,10 +13,11 @@
         #advancedSearchForm
         [options]="options()"
         [loadingOptions]="loadingOptions()"
+        [setFromRoute]="setFromRoute()"
         (click)="markSearchFormInteracted()"
         (input)="markSearchFormInteracted()"
         (change)="markSearchFormInteracted()"
-        (searchSubmitted)="search($event)"
+        (searchSubmitted)="submitSearch($event)"
         (cleared)="clear()"
       />
 

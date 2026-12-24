@@ -385,6 +385,7 @@ export const RUNTIME_TRANSLATION_FALLBACKS: Readonly<Record<string, string>> = {
   'deckBuilder.cards.cardSearch.details.noLegalFormats': 'No legal formats in the local catalog.',
   'deckBuilder.cards.cardSearch.details.noOracleText': 'No oracle text available.',
   'deckBuilder.cards.cardSearch.details.oracleText': 'Text',
+  'deckBuilder.cards.cardSearch.details.viewSet': 'View full set',
   'deckBuilder.cards.cardSearch.filtersAriaLabel': 'Card search filters',
   'deckBuilder.cards.cardSearch.form.activeFilters': 'active filters',
   'deckBuilder.cards.cardSearch.form.artifact': 'Artifact',
@@ -896,6 +897,9 @@ export const RUNTIME_TRANSLATION_FALLBACKS: Readonly<Record<string, string>> = {
   'deckBuilder.deckEditor.cardsParkedOutsideThePlayableDeck':
     'Cards set aside from the playable deck.',
   'deckBuilder.deckEditor.chooseTheExactPrintingFor': 'Choose the exact printing for',
+  'deckBuilder.deckEditor.printVersionIntro':
+    'Choose the exact printing of {{ card }} to use in your deck. The quantity and section will remain unchanged.',
+  'deckBuilder.deckEditor.selectedPrintVersion': 'Selected',
   'deckBuilder.deckEditor.clear': 'Clear',
   'deckBuilder.deckEditor.clearLocalHistory': 'Clear local history',
   'deckBuilder.deckEditor.clearLocalHistoryQuestion': 'Clear local history for this deck?',
@@ -2488,7 +2492,13 @@ export const RUNTIME_TRANSLATION_FALLBACKS: Readonly<Record<string, string>> = {
   'common.ui.colorless': 'Colorless',
   'common.ui.legal': 'Legal',
   'common.ui.notLegal': 'Not legal',
-  'common.ui.copySummary': '{{ count }} copies in {{ section }}',
+  'common.ui.copySummary': '{{ count }} copies {{ section }}',
+  'common.ui.copySummaryOne': '{{ count }} copy {{ section }}',
+  'common.ui.copySummaryFew': '{{ count }} copies {{ section }}',
+  'common.ui.copySummarySection.main': 'in the main deck',
+  'common.ui.copySummarySection.commander': 'in the command zone',
+  'common.ui.copySummarySection.sideboard': 'in the sideboard',
+  'common.ui.copySummarySection.maybeboard': 'in the maybeboard',
   'common.ui.workInProgress':
     'We are still working on this page. It is currently provisional, and some details may change. Sorry for the inconvenience.',
   'common.ui.sourceCount': '{{ count }} sources',

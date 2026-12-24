@@ -1,4 +1,5 @@
 <app-modal
+  class="card-details-dialog"
   [open]="open()"
   [title]="card()?.name || cardName()"
   [ariaLabel]="card()?.name || cardName()"
@@ -16,7 +17,11 @@
   } @else if (errorKey()) {
     <p class="card-details-modal__notice card-details-modal__notice--error">{{ errorKey()! | runtimeTranslate }}</p>
   } @else if (card(); as currentCard) {
-    <section class="card-details-modal">
+    <section
+      #detailsLayout
+      class="card-details-modal"
+      [class.card-details-modal--scrollable]="hasVerticalOverflow()"
+    >
       <div class="card-details-modal__media">
         <div class="card-details-modal__image" [class.card-details-modal__image--battle]="isBattle(currentCard)">
           <app-card-face-image
@@ -28,6 +33,30 @@
             [showToggle]="false"
           />
         </div>
+
+        @if (currentCard.typeLine || currentCard.manaCost || currentCard.setName) {
+          <header class="card-details-modal__identity">
+            @if (currentCard.typeLine) {
+              <p class="card-details-modal__type">{{ currentCard.typeLine }}</p>
+            }
+            @if (currentCard.manaCost) {
+              <app-mana-symbols class="card-details-modal__mana" [value]="currentCard.manaCost" />
+            }
+            @if (currentCard.setName) {
+              <div class="card-details-modal__set">
+                <span>{{ currentCard.setName }}@if (currentCard.collectorNumber) { · #{{ currentCard.collectorNumber }} }</span>
+                @if (currentCard.set) {
+                  <a
+                    class="card-details-modal__set-link"
+                    routerLink="/cards"
+                    [queryParams]="{ set: currentCard.set }"
+                    (click)="closeRequested.emit()"
+                  >{{ 'deckBuilder.cards.cardSearch.details.viewSet' | runtimeTranslate }}</a>
+                }
+              </div>
+            }
+          </header>
+        }
 
         @if (hasAlternateFace()) {
           <div class="card-details-modal__flip-action">
@@ -46,7 +75,30 @@
           }
         </section>
 
-        <section class="card-details-modal__section">
+        @if (strategy(); as cardStrategy) {
+          @if (cardStrategy.gameChanger || strategySignals().length > 0) {
+            <section class="card-details-modal__strategy" aria-live="polite">
+              <div class="card-details-modal__strategy-heading">
+                <h3>{{ 'deckBuilder.advancedAnalysis.roles.eyebrow' | runtimeTranslate }}</h3>
+                @if (cardStrategy.gameChanger) {
+                  <span class="card-details-modal__game-changer">
+                    <app-game-changer-icon />
+                    {{ 'common.ui.gameChanger' | runtimeTranslate }}
+                  </span>
+                }
+              </div>
+              @if (strategySignals().length > 0) {
+                <div class="card-details-modal__strategy-signals">
+                  @for (signal of strategySignals(); track signal.key) {
+                    <span class="card-details-modal__strategy-signal">{{ signal.label | runtimeTranslate }}</span>
+                  }
+                </div>
+              }
+            </section>
+          }
+        }
+
+        <section class="card-details-modal__section card-details-modal__section--legal">
           <h3>{{ 'deckBuilder.cards.cardSearch.details.legalFormats' | runtimeTranslate }}</h3>
           <div class="card-details-modal__pills">
             @for (format of legalFormatPills(); track format.format) {
@@ -57,7 +109,7 @@
           </div>
         </section>
 
-        <section class="card-details-modal__section">
+        <section class="card-details-modal__section card-details-modal__section--illegal">
           <h3>{{ 'deckBuilder.cards.cardSearch.details.illegalFormats' | runtimeTranslate }}</h3>
           <div class="card-details-modal__pills">
             @for (format of illegalFormatPills(); track format.format) {

@@ -28,7 +28,7 @@ x-go-environment: &go-environment
   AUTH_REFRESH_COOKIE_SAMESITE: ${AUTH_REFRESH_COOKIE_SAMESITE:-lax}
   USER_VISIT_HASH_SECRET: ${USER_VISIT_HASH_SECRET:-}
   SCRYFALL_USER_AGENT: ${SCRYFALL_USER_AGENT:-CommanderZone/0.1 contact@example.local}
-  CORS_ALLOW_ORIGIN: '${CORS_ALLOW_ORIGIN:-^https?://(localhost|127\.0\.0\.1)(:[0-9]+)?$}'
+  CORS_ALLOW_ORIGIN: '${CORS_ALLOW_ORIGIN:-^https?://(localhost|127[.]0[.]0[.]1)(:[0-9]+)?$$}'
 
 x-worker: &worker
   image: commanderzone-web-api

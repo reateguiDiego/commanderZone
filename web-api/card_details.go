@@ -2,10 +2,18 @@ package main
 
 import (
 	"context"
+	"errors"
 	"log"
 	"net/http"
 	"strings"
+
+	"github.com/jackc/pgx/v5"
 )
+
+func cardStrategyPath(path string) bool {
+	parts := strings.Split(strings.Trim(path, "/"), "/")
+	return len(parts) == 3 && parts[0] == "cards" && parts[1] != "" && parts[2] == "strategy"
+}
 
 func cardDetailPath(path string) bool {
 	parts := strings.Split(strings.Trim(path, "/"), "/")
@@ -19,7 +27,61 @@ func cardDetailPath(path string) bool {
 	return true
 }
 func cardReadPath(path string) bool {
-	return catalogMetadataPath(path) || cardDetailPath(path) || cardVersionPath(path) || path == "/cards/search" || cardImagePath(path)
+	return catalogMetadataPath(path) || cardDetailPath(path) || cardStrategyPath(path) || cardVersionPath(path) || path == "/cards/search" || cardImagePath(path)
+}
+
+func cardStrategySignals(value any) []string {
+	roles := map[string]bool{}
+	switch values := value.(type) {
+	case []any:
+		for _, role := range values {
+			if name, ok := role.(string); ok {
+				roles[name] = true
+			}
+		}
+	case []string:
+		for _, role := range values {
+			roles[role] = true
+		}
+	}
+	contains := func(names string) bool {
+		for _, name := range strings.Fields(names) {
+			if roles[name] {
+				return true
+			}
+		}
+		return false
+	}
+	signals := []string{}
+	if contains("ramp fast_mana burst_mana ritual mana_fixing land_ramp") {
+		signals = append(signals, "ramp")
+	}
+	if contains("draw card_selection tutor") {
+		signals = append(signals, "draw")
+	}
+	if contains("spot_removal creature_removal artifact_removal enchantment_removal counterspell graveyard_hate protection board_wipe") {
+		signals = append(signals, "interaction")
+	}
+	if contains("combo_piece payoff enabler token_maker") {
+		signals = append(signals, "combos")
+	}
+	return signals
+}
+
+func (s service) cardStrategy(ctx context.Context, w http.ResponseWriter, id string) bool {
+	row, err := readObject(ctx, s.db, `SELECT jsonb_build_object('gameChanger',c.is_game_changer,'roles',coalesce(p.roles,'[]'::jsonb)) FROM card c LEFT JOIN card_analysis_profile p ON p.oracle_id=c.oracle_id WHERE c.scryfall_id=$1`, id)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			writeJSON(w, http.StatusNotFound, map[string]string{"error": "Card not found."})
+			return true
+		}
+		return false
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"strategy": map[string]any{
+		"gameChanger": row["gameChanger"] == true,
+		"signals":     cardStrategySignals(row["roles"]),
+	}})
+	return true
 }
 
 // Match the existing localization priority: exact print, legacy exact,
@@ -141,6 +203,11 @@ func (s service) cardDetails(ctx context.Context, w http.ResponseWriter, r *http
 	return true
 }
 func (s service) catalogRead(ctx context.Context, w http.ResponseWriter, r *http.Request, id string) bool {
+	if cardStrategyPath(r.URL.Path) {
+		cardID := strings.Trim(strings.TrimPrefix(r.URL.Path, "/cards/"), "/")
+		cardID = strings.TrimSuffix(cardID, "/strategy")
+		return s.cardStrategy(ctx, w, cardID)
+	}
 	if cardImagePath(r.URL.Path) {
 		return s.cardImage(ctx, w, r)
 	}

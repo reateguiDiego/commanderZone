@@ -334,8 +334,15 @@
       "counters": "{{ counter }} counters",
       "noManaCost": "No mana cost",
       "legal": "Legal",
-      "notLegal": "No legal",
-      "copySummary": "{{ count }} còpia(es) a {{ section }}",
+      "notLegal": "No legal",      "copySummary": "{{ count }} còpies {{ section }}",
+      "copySummaryOne": "{{ count }} còpia {{ section }}",
+      "copySummaryFew": "{{ count }} còpies {{ section }}",
+      "copySummarySection": {
+        "main": "a la baralla principal",
+        "commander": "a la zona de comandament",
+        "sideboard": "a la banqueta",
+        "maybeboard": "a la zona de consideració"
+      },
       "workInProgress": "Encara estem treballant en aquesta pàgina. És provisional i alguns detalls poden canviar. Disculpa les molèsties.",
       "sourceCount": "{{ count }} fonts",
       "availablePercentage": "{{ percent }} % disponible",
@@ -1442,6 +1449,7 @@
           "viewPrintings": "Mostra totes les impressions"
         },
         "details": {
+          "viewSet": "Mostra la col·lecció completa",
           "close": "Tanca els detalls",
           "couldNotLoad": "No s'ha pogut carregar aquesta carta.",
           "oracleText": "Text",
@@ -1610,6 +1618,8 @@
       "loadFile": "Carrega el fitxer",
       "lastImport": "Darrera importació",
       "missingCardsFromLatestImport": "Falten cartes de la darrera importació",
+      "selectedPrintVersion": "Seleccionada",
+      "printVersionIntro": "Tria l’edició exacta de {{ card }} que vols fer servir al teu mazo. La quantitat i la secció es mantindran sense canvis.",
       "chooseTheExactPrintingFor": "Triar la impressió exacta per",
       "quantityAndSectionWillStayUnchanged": "La quantitat i la secció es mantindran sense canvis.",
       "loadingPrintVersions": "S'estan carregant les versions impreses...",

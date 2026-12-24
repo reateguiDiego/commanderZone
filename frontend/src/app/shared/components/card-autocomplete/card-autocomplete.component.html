@@ -5,39 +5,50 @@
       [ngModel]="query"
       (ngModelChange)="onQueryInput($event)"
       [placeholder]="placeholder | runtimeTranslate"
+      [attr.aria-label]="placeholder | runtimeTranslate"
       [disabled]="disabled"
     />
   </div>
 
   @if (!disabled && loading()) {
-    <section class="panel card-autocomplete-panel">
-      <p class="notice compact-notice">{{ 'shared.text.searchingCards' | runtimeTranslate }}</p>
+    <section class="card-autocomplete-panel" role="status">
+      <p class="card-autocomplete-status">{{ 'shared.text.searchingCards' | runtimeTranslate }}</p>
     </section>
   } @else if (!disabled && searched() && results().length === 0) {
-    <section class="panel card-autocomplete-panel">
-      <p class="notice compact-notice">{{ 'deckBuilder.cards.cardSearch.noCardsFound' | runtimeTranslate }}</p>
+    <section class="card-autocomplete-panel" role="status">
+      <p class="card-autocomplete-status">{{ 'deckBuilder.cards.cardSearch.noCardsFound' | runtimeTranslate }}</p>
     </section>
   } @else if (!disabled && results().length > 0) {
-    <section class="panel card-autocomplete-panel">
-      <div appPrettyScroll class="dense-list compact-list autocomplete-list">
+    <section class="card-autocomplete-panel">
+      <div appPrettyScroll class="card-autocomplete-list">
         @for (card of results(); track card.scryfallId) {
-          <div class="autocomplete-item card-autocomplete-item">
-            <span>
+          <div class="card-autocomplete-item">
+            <div class="card-autocomplete-art" aria-hidden="true">
+              <span class="card-autocomplete-art-placeholder"></span>
+              @let art = cardArtImage(card);
+              @if (art) {
+                <img #artImage [src]="art" alt="" loading="lazy" decoding="async" (error)="artImage.hidden = true" />
+              }
+            </div>
+            <div class="card-autocomplete-info">
               <strong>{{ card.name }}</strong>
               <small>{{ card.typeLine || ('deckBuilder.deckCardTextView.unknownType' | runtimeTranslate) }}</small>
-            </span>
-            <div class="button-row card-autocomplete-actions">
-              <small><app-mana-symbols [value]="card.manaCost" fallback="deckBuilder.deckEditor.noCost" /></small>
+            </div>
+            <div class="card-autocomplete-actions">
+              <div class="card-autocomplete-mana">
+                <app-mana-symbols [value]="card.manaCost" fallback="deckBuilder.deckEditor.noCost" />
+              </div>
               @if (showQuantity) {
                 <input
                   class="quantity-input"
                   type="number"
                   min="1"
+                  [attr.aria-label]="'shared.text.quantity' | runtimeTranslate"
                   [ngModel]="quantityFor(card.scryfallId)"
                   (ngModelChange)="setQuantity(card.scryfallId, $event)"
                 />
               }
-              <button czButton="primary" czButtonSize="sm" class="primary-button compact" type="button" (click)="selectCard(card)">
+              <button czButton="primary" czButtonSize="sm" type="button" (click)="selectCard(card)">
                 {{ actionLabel | runtimeTranslate }}
               </button>
             </div>

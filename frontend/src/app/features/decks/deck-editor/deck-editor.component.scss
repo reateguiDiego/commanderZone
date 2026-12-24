@@ -345,6 +345,30 @@ textarea::placeholder {
 .print-version-intro {
   margin: 0;
   color: var(--muted);
+  line-height: 1.55;
+}
+
+.print-version-intro strong {
+  color: var(--cz-text);
+}
+
+.print-version-current {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.6rem;
+  margin: 0;
+  color: var(--cz-text);
+}
+
+.print-version-current span {
+  color: var(--cz-accent);
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.print-version-current small {
+  color: var(--muted);
 }
 
 .print-version-sections,
@@ -367,45 +391,190 @@ textarea::placeholder {
 }
 
 .print-version-grid {
+  --print-card-width: clamp(8rem, min(calc(10vw + 7rem), calc((100dvh - 11rem) * 0.7176)), 20rem);
+
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 10rem));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--print-card-width)), min(100%, var(--print-card-width))));
   justify-content: center;
   align-items: start;
   gap: 0.75rem;
 }
 
 .print-version-card {
+  position: relative;
   display: grid;
-  gap: 0.5rem;
+  gap: 0.65rem;
   min-width: 0;
-  border: 1px solid rgb(var(--cz-primary-rgb) / 22%);
-  border-radius: 10px;
-  background:
-    linear-gradient(180deg, rgb(var(--cz-text-rgb) / 6%), rgb(var(--cz-text-rgb) / 2%)),
-    rgb(var(--cz-bg-rgb) / 82%);
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
   color: var(--text);
-  padding: 0.55rem;
+  padding: 0 0 0.5rem;
   text-align: left;
+  cursor: pointer;
 }
 
-.print-version-card.current {
-  border-color: rgb(var(--cz-primary-rgb) / 68%);
-  box-shadow: 0 0 0 1px rgb(var(--cz-primary-rgb) / 22%);
+.print-version-card::after {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  background: transparent;
+  content: '';
 }
 
-.print-version-card img,
-.print-version-card .card-fallback {
-  width: 100%;
-  aspect-ratio: 488 / 680;
-  overflow: hidden;
-  border-radius: 8px;
-  object-fit: cover;
+.print-version-card.selected::after {
+  background: linear-gradient(90deg, var(--cz-primary), var(--cz-accent));
+}
+
+.print-version-card:not(.selected)::after {
+  background: rgb(var(--cz-primary-rgb) / 55%);
+  opacity: 0;
+  transition: opacity 180ms ease;
+}
+
+.print-version-card.selected .print-version-copy strong {
+  color: var(--cz-accent);
+}
+
+.print-version-card:focus-visible {
+  outline: 2px solid var(--cz-primary);
+  outline-offset: 3px;
+}
+
+.print-version-card app-card-face-image {
+  --card-face-detail-radius: 0.5rem;
+  --card-face-detail-shadow: none;
+  --card-face-border-color: transparent;
+}
+
+.print-version-media {
+  position: relative;
+  display: block;
+  min-width: 0;
+}
+
+.print-version-media::after {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  border-radius: 0.5rem;
+  box-shadow: inset 0 0 0 1px rgb(var(--cz-primary-rgb) / 75%),
+    inset 0 -3rem 3rem rgb(var(--cz-primary-rgb) / 10%);
+  opacity: 0;
+  pointer-events: none;
+  content: '';
+  transition: opacity 220ms ease;
+}
+
+.print-version-card.selected .print-version-media::after {
+  opacity: 1;
+}
+
+.print-version-selected-mark {
+  position: absolute;
+  z-index: 3;
+  top: 0.5rem;
+  left: 0.5rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.3rem 0.55rem;
+  border-radius: 0.35rem;
+  background: var(--cz-primary);
+  color: var(--cz-bg);
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+.print-version-current-mark {
+  position: absolute;
+  z-index: 3;
+  top: 0.5rem;
+  left: 0.5rem;
+  padding: 0.3rem 0.55rem;
+  border-radius: 0.35rem;
+  background: rgb(var(--cz-bg-rgb) / 85%);
+  color: var(--cz-text);
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+.print-version-action {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 1rem 0.8rem;
+  border-radius: 0.5rem;
+  background: radial-gradient(ellipse at center, rgb(var(--cz-bg-rgb) / 85%), rgb(var(--cz-bg-rgb) / 38%) 30%, transparent 68%);
+  color: var(--cz-accent);
+  font-size: 0.85rem;
+  font-weight: 800;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 220ms ease;
+}
+
+.print-version-action span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  letter-spacing: 0.04em;
+}
+
+.print-version-card:disabled {
+  opacity: 1;
+  cursor: progress;
+}
+
+.print-version-card--pending:not(.selected)::after {
+  opacity: 1;
+  background: var(--cz-primary);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .print-version-card:not(.selected):not(:disabled):hover .print-version-action,
+  .print-version-card:not(.selected):not(:disabled):hover .print-version-media::after {
+    opacity: 1;
+  }
+
+  .print-version-card:not(:disabled):hover::after {
+    opacity: 1;
+  }
+}
+
+.print-version-card:focus-visible .print-version-action,
+.print-version-card:focus-visible .print-version-media::after {
+  opacity: 1;
+}
+
+.print-version-card:focus-visible::after {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .print-version-action,
+  .print-version-media::after,
+  .print-version-card::after {
+    transition: none;
+  }
 }
 
 .print-version-copy {
   display: grid;
   gap: 0.14rem;
   min-width: 0;
+}
+
+.print-version-copy strong {
+  color: var(--cz-text);
+  font-size: 0.85rem;
+  line-height: 1.35;
 }
 
 .print-version-copy small {
@@ -421,6 +590,9 @@ textarea::placeholder {
 }
 
 .print-version-copy em {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
   color: var(--gold);
   font-size: 0.72rem;
   font-style: normal;

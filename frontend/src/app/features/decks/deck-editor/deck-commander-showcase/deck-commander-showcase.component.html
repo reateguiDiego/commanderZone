@@ -7,12 +7,11 @@
     >
       <div class="commander-card-image">
         @if (store.displayCardImageUrl(entry.card); as imageUrl) {
-          <img
-            [src]="imageUrl"
-            [alt]="store.displayCardName(entry.card)"
-            [appPreloadCardAlternateFace]="entry.card"
-            [cardVisibleFaceIndex]="store.isFaceFlipped(entry.card) ? 1 : 0"
-            loading="lazy"
+          <app-card-face-image
+            [card]="entry.card"
+            [controlledFlipped]="store.isFaceFlipped(entry.card)"
+            [showToggle]="false"
+            variant="spoiler"
           />
         } @else {
           <div class="commander-card-fallback">

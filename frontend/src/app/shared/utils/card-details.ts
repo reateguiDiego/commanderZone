@@ -1,4 +1,9 @@
 import { Card } from '../../core/models/card.model';
+import { isLandscapeCardFace } from './card-reading-orientation';
+
+export function isLandscapeCard(card: Card | null | undefined): boolean {
+  return isLandscapeCardFace(card);
+}
 
 export interface CardLegalityPill {
   readonly format: string;

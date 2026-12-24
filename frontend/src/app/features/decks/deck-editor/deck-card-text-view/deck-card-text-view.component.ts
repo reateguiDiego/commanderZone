@@ -18,8 +18,9 @@ import {
 import { LucideAngularModule } from 'lucide-angular';
 import { gsap } from 'gsap';
 import { Card, CardFace } from '../../../../core/models/card.model';
-import { DeckCard, DeckSection } from '../../../../core/models/deck.model';
-import { DeckCardGroup, type DeckCosmeticsSectionState } from '../../models/deck-editor.models';
+import { DeckCard } from '../../../../core/models/deck.model';
+import { type DeckCosmeticsSectionState } from '../../models/deck-editor.models';
+import { DECK_CARD_CHANGE_EXIT_MS, DeckCardChangeTracker } from '../utils/deck-card-change-tracker';
 import { buildDeckTextColumns, DECK_TEXT_SPLIT_MIN_WIDTH } from './deck-text-layout';
 import { deckEditorDisplayGroups } from '../utils/deck-editor-display-groups';
 import { ManaSymbolsComponent } from '../../../../shared/mana/mana-symbols/mana-symbols.component';
@@ -49,13 +50,6 @@ const CARD_TYPE_ICONS: Readonly<Record<string, string>> = {
   sorcery: 'sorcery',
 };
 
-interface TrackedDeckCard {
-  readonly quantity: number;
-  readonly section: DeckSection;
-}
-
-const ROW_AURA_DURATION_MS = 10_000;
-const CHANGE_EYEBROW_EXIT_DURATION_MS = 420;
 const DECK_CARD_COLUMN_BREAKPOINTS = {
   twoColumns: 800,
   threeColumns: 1200,
@@ -93,21 +87,28 @@ export class DeckCardTextViewComponent {
   private readonly hostElement = inject(ElementRef<HTMLElement>);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
   private readonly pendingFaceFlips = new Set<string>();
-  private readonly auraTimers = new Map<string, Set<ReturnType<typeof setTimeout>>>();
   private readonly changeEyebrowTweens = new Map<string, gsap.core.Tween>();
-  private previousDeckCards: Map<string, TrackedDeckCard> | null = null;
-  readonly recentlyUpdatedEntryIds = signal<ReadonlySet<string>>(new Set());
+  private readonly changeTracker = new DeckCardChangeTracker((id, phase) => {
+    if (phase === 'enter') {
+      afterNextRender(() => this.animateChangeEyebrow(id, 'enter'), { injector: this.injector });
+    } else if (phase === 'exit') {
+      this.animateChangeEyebrow(id, 'exit');
+    } else {
+      this.killChangeEyebrowTween(id);
+    }
+  });
+  readonly recentlyUpdatedEntryIds = this.changeTracker.recentlyUpdatedEntryIds;
   readonly hoveredRowEntryId = signal<string | null>(null);
   readonly pressedRowEntryId = signal<string | null>(null);
 
   constructor() {
-    effect(() => this.trackDeckCardChanges(this.store.cardGroups()));
+    effect(() => this.changeTracker.track(this.store.cardGroups()));
     if (this.isBrowser) {
       afterNextRender(() => this.observeViewportWidth(), { injector: this.injector });
     }
 
     this.destroyRef.onDestroy(() => {
-      this.clearAuraTimers();
+      this.changeTracker.destroy();
       for (const tween of this.changeEyebrowTweens.values()) {
         tween.kill();
       }
@@ -262,83 +263,6 @@ export class DeckCardTextViewComponent {
     return (this.displayRowTypeLine(card) ?? '').trim().toLowerCase();
   }
 
-  private trackDeckCardChanges(groups: DeckCardGroup[]): void {
-    const currentDeckCards = new Map<string, TrackedDeckCard>();
-
-    for (const group of groups) {
-      if (group.id === 'commander') {
-        continue;
-      }
-
-      for (const entry of group.cards) {
-        currentDeckCards.set(entry.id, { quantity: entry.quantity, section: entry.section });
-      }
-    }
-
-    if (this.previousDeckCards) {
-      for (const [entryId, currentCard] of currentDeckCards) {
-        const previousCard = this.previousDeckCards.get(entryId);
-        if (!previousCard || previousCard.quantity !== currentCard.quantity || previousCard.section !== currentCard.section) {
-          this.restartRowAura(entryId);
-        }
-      }
-    }
-
-    this.previousDeckCards = currentDeckCards;
-  }
-
-  private restartRowAura(entryId: string): void {
-    this.clearAuraTimers(entryId);
-    this.killChangeEyebrowTween(entryId);
-
-    this.recentlyUpdatedEntryIds.update((entryIds) => {
-      if (!entryIds.has(entryId)) {
-        return entryIds;
-      }
-
-      const nextEntryIds = new Set(entryIds);
-      nextEntryIds.delete(entryId);
-      return nextEntryIds;
-    });
-
-    const timers = new Set<ReturnType<typeof setTimeout>>();
-    this.auraTimers.set(entryId, timers);
-
-    const restartTimer = setTimeout(() => {
-      if (this.auraTimers.get(entryId) !== timers) {
-        return;
-      }
-
-      timers.delete(restartTimer);
-      this.recentlyUpdatedEntryIds.update((entryIds) => new Set(entryIds).add(entryId));
-      afterNextRender(() => this.animateChangeEyebrow(entryId, 'enter'), { injector: this.injector });
-
-      const fadeOutTimer = setTimeout(() => {
-        if (this.auraTimers.get(entryId) === timers) {
-          this.animateChangeEyebrow(entryId, 'exit');
-        }
-      }, ROW_AURA_DURATION_MS - CHANGE_EYEBROW_EXIT_DURATION_MS);
-      timers.add(fadeOutTimer);
-
-      const expiryTimer = setTimeout(() => {
-        if (this.auraTimers.get(entryId) !== timers) {
-          return;
-        }
-
-        this.recentlyUpdatedEntryIds.update((entryIds) => {
-          const nextEntryIds = new Set(entryIds);
-          nextEntryIds.delete(entryId);
-          return nextEntryIds;
-        });
-        this.killChangeEyebrowTween(entryId);
-        this.auraTimers.delete(entryId);
-      }, ROW_AURA_DURATION_MS);
-      timers.add(expiryTimer);
-    }, 0);
-
-    timers.add(restartTimer);
-  }
-
   private animateChangeEyebrow(entryId: string, direction: 'enter' | 'exit'): void {
     if (!this.isBrowser) {
       return;
@@ -366,7 +290,7 @@ export class DeckCardTextViewComponent {
       : gsap.to(eyebrow, {
         autoAlpha: 0,
         y: -3,
-        duration: CHANGE_EYEBROW_EXIT_DURATION_MS / 1000,
+        duration: DECK_CARD_CHANGE_EXIT_MS / 1000,
         ease: 'power1.in',
         overwrite: 'auto',
         onComplete,
@@ -392,18 +316,4 @@ export class DeckCardTextViewComponent {
     this.changeEyebrowTweens.delete(entryId);
   }
 
-  private clearAuraTimers(entryId?: string): void {
-    const entryIds = entryId ? [entryId] : [...this.auraTimers.keys()];
-    for (const currentEntryId of entryIds) {
-      const timers = this.auraTimers.get(currentEntryId);
-      if (!timers) {
-        continue;
-      }
-
-      for (const timer of timers) {
-        clearTimeout(timer);
-      }
-      this.auraTimers.delete(currentEntryId);
-    }
-  }
 }

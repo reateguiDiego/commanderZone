@@ -1,3 +1,5 @@
+@use '../../../../shared/ui/deck-card-menu-theme' as menu-theme;
+
 :host {
   display: contents;
 }
@@ -18,6 +20,8 @@
   align-items: start;
   max-width: calc(100vw - 1.5rem);
   max-height: calc(100dvh - 1.5rem);
+  transform-origin: top left;
+  @include menu-theme.motion;
 }
 
 .card-menu-popover.with-image-preview {
@@ -25,18 +29,16 @@
 }
 
 .card-row-menu {
+  --menu-space: clamp(0.35rem, 1.4dvh, 0.75rem);
+
   display: grid;
-  gap: 0.35rem;
+  gap: var(--menu-space);
   width: 100%;
   min-width: 0;
-  max-height: min(24.375rem, calc(100dvh - 1.5rem));
+  max-height: calc(100dvh - 1.5rem);
   overflow: auto;
-  padding: 0.5rem;
-  border: 1px solid rgb(var(--cz-primary-rgb) / 34%);
-  border-radius: 8px;
-  background:
-    linear-gradient(180deg, rgb(var(--cz-bg-rgb) / 98%), rgb(var(--cz-bg-rgb) / 98%));
-  box-shadow: var(--shadow);
+  padding: var(--menu-space);
+  @include menu-theme.surface;
 }
 
 .card-menu-image-preview {
@@ -49,15 +51,10 @@
   box-shadow: var(--shadow);
 }
 
-.card-menu-image-preview img,
 .card-menu-image-fallback {
   display: block;
   width: 100%;
   aspect-ratio: 488 / 680;
-}
-
-.card-menu-image-preview img {
-  object-fit: cover;
 }
 
 .card-menu-image-fallback {
@@ -70,35 +67,28 @@
 
 .card-menu-header {
   display: grid;
-  gap: 0.18rem;
-  padding: 0.35rem 0.45rem 0.55rem;
+  gap: 0.22rem;
+  padding: 0.25rem 0.3rem 0.6rem;
   border-bottom: 1px solid rgb(var(--cz-primary-rgb) / 18%);
 }
 
-.card-menu-header span {
-  color: var(--gold);
-  font-size: 0.68rem;
-  font-weight: 850;
-  text-transform: uppercase;
-}
-
 .card-menu-header strong {
-  color: var(--text);
+  @include menu-theme.title;
 }
 
 .card-menu-card-name {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 0.3rem;
-  max-width: 18rem;
   min-width: 0;
 }
 
 .card-menu-card-name span {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  @include menu-theme.title-text;
+}
+
+.card-menu-card-name app-game-changer-icon {
+  flex: 0 0 auto;
 }
 
 .card-menu-header small {
@@ -109,8 +99,10 @@
 .card-menu-quantity-panel {
   display: grid;
   gap: 0.45rem;
-  padding: 0.35rem 0.35rem 0.55rem;
-  border-bottom: 1px solid rgb(var(--cz-text-rgb) / 8%);
+  padding: 0.55rem;
+  border: 1px solid rgb(var(--cz-primary-rgb) / 18%);
+  border-radius: 0.75rem;
+  background: rgb(var(--cz-primary-rgb) / 5%);
 }
 
 .card-menu-copy-controls {
@@ -141,17 +133,7 @@
 }
 
 .card-row-menu button {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.55rem;
-  width: 100%;
-  min-height: 2.35rem;
-  border: 1px solid transparent;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--text);
-  padding: 0.55rem 0.65rem;
-  text-align: left;
+  @include menu-theme.action;
 }
 
 .copy-action {
@@ -173,16 +155,39 @@
   color: var(--muted);
 }
 
+.card-menu-moves {
+  display: grid;
+  gap: 0.1rem;
+  padding-top: 0.45rem;
+  border-top: 1px solid rgb(var(--cz-primary-rgb) / 18%);
+}
+
+.move-action lucide-icon {
+  flex: 0 0 auto;
+  color: var(--cz-primary);
+}
+
 .print-action {
   border-color: rgb(var(--cz-info-rgb) / 28%);
   background: rgb(var(--cz-info-rgb) / 9%);
   color: var(--text);
 }
 
-.card-row-menu button:hover {
-  border-color: rgb(var(--cz-primary-rgb) / 30%);
-  background: rgb(var(--cz-text-rgb) / 6%);
-  color: var(--text);
+.card-row-menu button:hover,
+.card-row-menu button:focus-visible {
+  @include menu-theme.action-focus;
+}
+
+.card-row-menu button:focus-visible,
+.card-menu-amount input:focus-visible {
+  outline: 2px solid var(--cz-primary);
+  outline-offset: 1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-row-menu button {
+    transition: none;
+  }
 }
 
 @media (max-width: 767px), (max-height: 640px) {
@@ -194,13 +199,35 @@
     width: min(19rem, calc(100vw - 1.5rem));
     max-height: calc(100dvh - 1.5rem);
     transform: translate(-50%, -50%);
-  }
-
-  .card-row-menu {
-    max-height: calc(100dvh - 1.5rem);
+    transform-origin: center;
   }
 
   .card-menu-image-preview {
     display: none;
+  }
+}
+
+@media (max-height: 480px) {
+  .card-menu-popover,
+  .card-menu-popover.with-image-preview {
+    width: min(26rem, calc(100vw - 1.5rem));
+  }
+
+  .card-menu-moves {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .card-row-menu button {
+    min-width: 0;
+    gap: 0.35rem;
+  }
+
+  .card-menu-header {
+    padding-block: 0.1rem 0.3rem;
+  }
+
+  .card-menu-quantity-panel {
+    gap: 0.3rem;
+    padding: 0.35rem;
   }
 }

@@ -1,4 +1,7 @@
 @use '../../deck-group-collapse' as deck-group-collapse;
+@use '../utils/deck-card-change-badge' as deck-card-change-badge;
+
+@include deck-card-change-badge.badge;
 
 :host {
   display: block;
@@ -11,23 +14,49 @@
 }
 
 .spoiler-sections {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(24rem, 100%), 1fr));
-  gap: 2rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2rem 2.5rem;
   align-items: start;
 }
 
 .spoiler-sections--full {
+  display: grid;
   grid-template-columns: 1fr;
 }
 
 .spoiler-section {
+  --spoiler-card-width: 16.5rem;
+  --spoiler-card-gap: 0.9rem;
   display: grid;
   gap: 0.35rem;
   min-width: 0;
 }
 
+.spoiler-section--battle {
+  --spoiler-card-width: 23rem;
+}
+
+.spoiler-section--single,
+.spoiler-section--double,
+.spoiler-section--triple {
+  flex: 0 0 min(100%, var(--spoiler-section-width));
+}
+
+.spoiler-section--single {
+  --spoiler-section-width: var(--spoiler-card-width);
+}
+
+.spoiler-section--double {
+  --spoiler-section-width: calc(2 * var(--spoiler-card-width) + var(--spoiler-card-gap));
+}
+
+.spoiler-section--triple {
+  --spoiler-section-width: calc(3 * var(--spoiler-card-width) + 2 * var(--spoiler-card-gap));
+}
+
 .spoiler-section--full {
+  flex: 0 0 100%;
   grid-column: 1 / -1;
 }
 
@@ -115,8 +144,8 @@
 
 .spoiler-card-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(13.75rem, 100%), 1fr));
-  justify-content: center;
+  grid-template-columns: repeat(auto-fill, minmax(min(13.75rem, 100%), min(16.5rem, 100%)));
+  justify-content: start;
   gap: 0.9rem;
   align-items: start;
   padding-top: 0.45rem;
@@ -124,7 +153,17 @@
 }
 
 .spoiler-sections--full .spoiler-card-grid {
-  grid-template-columns: repeat(auto-fit, minmax(min(8.5rem, 100%), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(8.5rem, 100%), min(10rem, 100%)));
+}
+
+.spoiler-section:not(.spoiler-section--full) .spoiler-card-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--spoiler-card-width)), var(--spoiler-card-width)));
+  gap: var(--spoiler-card-gap);
+}
+
+.spoiler-section:not(.spoiler-section--full) .spoiler-card {
+  width: 100%;
+  grid-column: auto;
 }
 
 .spoiler-section-empty {
@@ -144,7 +183,7 @@
   min-width: 0;
   width: min(100%, 16.5rem);
   cursor: pointer;
-  justify-self: center;
+  justify-self: start;
   border-radius: 10px;
   transition:
     transform 180ms ease,
@@ -195,6 +234,56 @@
     box-shadow 180ms ease;
 }
 
+.spoiler-card--recently-updated .spoiler-image-frame::before {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  border: 2px solid rgb(var(--cz-secondary-rgb) / 85%);
+  border-radius: inherit;
+  box-shadow: inset 0 0 1.4rem rgb(var(--cz-primary-rgb) / 30%);
+  content: '';
+  pointer-events: none;
+  animation: spoiler-change-aura 10s ease-out both;
+}
+
+.spoiler-change-indicator {
+  display: flex;
+  min-width: 0;
+  pointer-events: none;
+  animation: spoiler-change-aura 10s ease-out both;
+}
+
+.spoiler-change-indicator .deck-card-change-badge {
+  gap: 0.4rem;
+  max-width: 100%;
+  padding: 0.4rem 0.7rem;
+  border-color: rgb(var(--cz-secondary-rgb) / 85%);
+  background:
+    linear-gradient(115deg, rgb(var(--cz-primary-rgb) / 28%), rgb(var(--cz-secondary-rgb) / 16%)),
+    rgb(var(--cz-bg-rgb));
+  color: var(--cz-text);
+  box-shadow:
+    inset 0 1px 0 rgb(var(--cz-text-rgb) / 20%),
+    0 0 0.8rem rgb(var(--cz-secondary-rgb) / 32%);
+  font-size: 0.72rem;
+  line-height: 1.25;
+  white-space: normal;
+}
+
+@keyframes spoiler-change-aura {
+  0% { opacity: 0; }
+  4%, 68% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spoiler-card--recently-updated .spoiler-image-frame::before,
+  .spoiler-change-indicator,
+  .spoiler-change-indicator .deck-card-change-badge {
+    animation: none;
+  }
+}
+
 .spoiler-image-frame--battle {
   aspect-ratio: 680 / 488;
   display: grid;
@@ -220,6 +309,129 @@
   border-radius: inherit;
   transform: translate(-50%, -50%) rotate(90deg);
   transform-origin: center;
+}
+
+.spoiler-image-frame--battle-stage {
+  --battle-motion: 560ms cubic-bezier(0.4, 0, 0.2, 1);
+  --battle-inset-x: 0%;
+  --battle-inset-y: 0%;
+  --battle-button-bottom: 28.24%;
+  aspect-ratio: 1;
+  overflow: visible;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  perspective: 1000px;
+}
+
+.spoiler-image-frame--battle-flipped {
+  --battle-inset-x: 14.12%;
+  --battle-inset-y: 0%;
+  --battle-button-bottom: 0%;
+}
+
+.spoiler-image-frame--battle-stage::after,
+.spoiler-card--recently-updated .spoiler-image-frame--battle-stage::before {
+  display: none;
+}
+
+.spoiler-battle-face {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  overflow: hidden;
+  border: 1px solid rgb(var(--cz-primary-rgb) / 22%);
+  border-radius: 5%;
+  background: var(--cz-bg);
+  backface-visibility: hidden;
+  transition: transform var(--battle-motion);
+  box-shadow: 0 0.5rem 1.4rem rgb(var(--cz-bg-rgb) / 32%);
+}
+
+.spoiler-battle-face--front {
+  top: 35.88%;
+  width: 100%;
+  height: 71.76%;
+  transform: translate(-50%, -50%) rotateY(0deg);
+}
+
+.spoiler-battle-face--back {
+  width: 71.76%;
+  height: 100%;
+  transform: translate(-50%, -50%) rotateY(-180deg);
+}
+
+.spoiler-image-frame--battle-flipped .spoiler-battle-face--front {
+  transform: translate(-50%, -50%) rotateY(180deg);
+}
+
+.spoiler-image-frame--battle-flipped .spoiler-battle-face--back {
+  transform: translate(-50%, -50%) rotateY(0deg);
+}
+
+.spoiler-battle-face--front img {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: auto;
+  max-width: none;
+  height: 139.34%;
+  transform: translate(-50%, -50%) rotate(90deg);
+}
+
+.spoiler-image-frame--battle-stage .quantity-badge {
+  top: calc(var(--battle-inset-y) + 0.45rem);
+  left: calc(var(--battle-inset-x) + 0.45rem);
+}
+
+.spoiler-image-frame--battle-stage .invalid-badge {
+  top: calc(var(--battle-inset-y) + 0.45rem);
+  right: calc(var(--battle-inset-x) + 0.45rem);
+}
+
+.spoiler-image-frame--battle-stage .face-toggle-button {
+  z-index: 4;
+  right: auto;
+  left: calc(var(--battle-inset-x) + 0.45rem);
+  bottom: calc(var(--battle-button-bottom) + 0.45rem);
+  transition: left var(--battle-motion), bottom var(--battle-motion);
+}
+
+.spoiler-card--battle:has(.spoiler-image-frame--battle-stage) {
+  padding-bottom: 1.5rem;
+}
+
+.spoiler-image-frame--battle-stage .spoiler-battle-caption {
+  position: absolute;
+  top: calc(71.76% + 0.4rem);
+  left: 0;
+  transition: top var(--battle-motion), left var(--battle-motion);
+}
+
+.spoiler-image-frame--battle-flipped .spoiler-battle-caption {
+  top: calc(100% + 0.4rem);
+  left: 14.12%;
+}
+
+.spoiler-image-frame--battle-stage .face-toggle-button lucide-icon {
+  transition: transform var(--battle-motion);
+}
+
+.spoiler-image-frame--battle-flipped .face-toggle-button lucide-icon {
+  transform: rotate(180deg);
+}
+
+.spoiler-card--recently-updated .spoiler-battle-face {
+  border-color: rgb(var(--cz-secondary-rgb) / 85%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spoiler-battle-face,
+  .spoiler-image-frame--battle-stage .spoiler-battle-caption,
+  .spoiler-image-frame--battle-stage .face-toggle-button,
+  .spoiler-image-frame--battle-stage .face-toggle-button lucide-icon {
+    transition: none;
+  }
 }
 
 .spoiler-card-fallback {
@@ -266,7 +478,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  right: 0.45rem;
+  left: 0.45rem;
   bottom: 0.45rem;
   width: 2.15rem;
   height: 2.15rem;
@@ -276,8 +488,9 @@
   padding: 0;
   background:
     radial-gradient(circle at 28% 16%, rgb(var(--cz-text-rgb) / 24%), transparent 32%),
-    linear-gradient(135deg, rgb(var(--cz-primary-rgb) / 32%), rgb(var(--cz-surface-rgb) / 92%));
-  color: var(--text);
+    linear-gradient(135deg, rgb(var(--cz-primary-rgb) / 30%), transparent 80%),
+    color-mix(in srgb, var(--cz-bg) 88%, var(--cz-primary) 12%);
+  color: var(--cz-accent);
   cursor: pointer;
   line-height: 0;
   box-shadow:
@@ -419,6 +632,22 @@
   box-shadow: inset 0 0 1.4rem var(--deck-spoiler-hover-glow);
 }
 
+.spoiler-card:hover .spoiler-image-frame--battle-stage,
+.spoiler-card--menu-open .spoiler-image-frame--battle-stage {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  transform: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .spoiler-card:hover .spoiler-battle-face,
+  .spoiler-card--menu-open .spoiler-battle-face {
+    border-color: var(--deck-spoiler-hover-border);
+    box-shadow: 0 0 1.2rem var(--deck-spoiler-hover-glow);
+  }
+}
+
 .spoiler-card--menu-open .spoiler-card-name {
   color: var(--deck-spoiler-hover-name);
   text-shadow: 0 0 0.8rem var(--deck-spoiler-hover-glow);
@@ -426,16 +655,32 @@
 
 @media (max-width: 720px) {
   .spoiler-sections {
-    grid-template-columns: 1fr;
+    gap: 1.25rem 1.25rem;
   }
 
   .spoiler-card-grid {
-    grid-template-columns: repeat(auto-fit, minmax(min(11.75rem, 100%), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(11.75rem, 100%), min(12.25rem, 100%)));
+  }
+
+  .spoiler-section {
+    --spoiler-card-width: 12.25rem;
+  }
+
+  .spoiler-section--battle {
+    --spoiler-card-width: 17rem;
+  }
+
+  .spoiler-section--single:not(.spoiler-section--full, .spoiler-section--battle) {
+    flex-basis: min(12.25rem, calc((100% - 1.25rem) / 2));
+  }
+
+  .spoiler-section--double:not(.spoiler-section--full) .spoiler-card-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .spoiler-card-grid.spoiler-card-grid--tokens,
   .spoiler-sections--full .spoiler-card-grid--tokens {
-    grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(9rem, 100%), min(12.25rem, 100%)));
     gap: 0.85rem;
   }
 

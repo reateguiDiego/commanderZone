@@ -41,6 +41,7 @@ import { CounterHoverIntentDirective } from '../../directives/counter-hover-inte
 import { GameScheduledImageDirective } from '../../directives/game-scheduled-image.directive';
 import { MTGIconComponent } from '../../../../../shared/mtg/mtg-icon/mtg-icon.component';
 import { PreloadCardAlternateFaceDirective } from '../../../../../shared/directives/preload-card-alternate-face.directive';
+import { isLandscapeCardFace } from '../../../../../shared/utils/card-reading-orientation';
 import {
   activeCardFaceIndex,
   canShowAlternateFaceToggle,
@@ -362,6 +363,10 @@ export class GameCardViewComponent implements AfterViewInit, OnChanges, OnDestro
     () => !this.faceDown() && this.loyaltyValue() !== null && !this.showPowerToughness(),
   );
   readonly battleRotated = computed(() => !this.faceDown() && isBattleCard(this.card()));
+  readonly landscapeRotated = computed(() => {
+    const card = this.card();
+    return !this.faceDown() && isLandscapeCardFace(card, card.activeFaceIndex ?? 0);
+  });
   readonly showRulingsMarker = computed(
     () => this.rulingsMarkerEligible() && this.card().hasRulings === true,
   );

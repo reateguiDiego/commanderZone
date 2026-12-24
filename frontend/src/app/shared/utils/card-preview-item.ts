@@ -60,6 +60,8 @@ export function primaryCardPreviewTypeLabel(item: Pick<CardPreviewItem, 'cardTyp
 export function cardPreviewFaceSource(item: CardPreviewItem): CardFaceImageSource {
   return {
     name: item.name,
+    layout: item.layout,
+    typeLine: item.cardType,
     imageUris: item.imageUris ?? {},
     cardFaces: item.cardFaces ? [...item.cardFaces] : [],
   };
