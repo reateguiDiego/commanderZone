@@ -696,6 +696,7 @@ const DICE_RESULT_REVEAL_DELAY_MS = 3_000;
   templateUrl: './game-table.component.html',
   styleUrls: [
     './game-table.component.scss',
+    './game-table-drag-preview.scss',
     './game-table-chat-panel.scss',
     './game-table-responsive.scss',
   ],
