@@ -466,6 +466,7 @@
       "register": "Register",
       "emailOrUserName": "Email or username",
       "invalidCredentials": "Invalid email, username, or password.",
+      "loginBusy": "Sign-in is busy. Please try again in a few seconds.",
       "tooManyLoginAttempts": "Too many failed login attempts. Please try again later.",
       "loginLockoutWarning": "Failed login attempt {{ count }}/5. If you fail 5 times, login will be blocked for 15 minutes.",
       "password": "Password",

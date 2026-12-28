@@ -230,9 +230,13 @@ func (s service) deckList(ctx context.Context, w http.ResponseWriter, r *http.Re
 		}
 		f.add("d.id=ANY(" + f.bind(matches) + "::varchar[]) AND d.is_valid")
 	}
-	rows, err := readObjects(ctx, s.db, `SELECT to_jsonb(dq) FROM (SELECT d.id,d.name,d.format,d.is_valid,d.visibility,d.slug,d.public_slug,d.creator_user_id,d.likes,d.copies,d.background_name,d.sleeves_name,d.folder_id,lower(d.name) cursor_name,d.updated_at::text cursor_updated FROM deck d WHERE `+strings.Join(f.conditions, " AND ")+" ORDER BY "+column+" "+direction+",d.id "+direction+" LIMIT "+f.bind(limit+1)+") dq", f.args...)
+	rows, err := readObjects(ctx, s.db, `SELECT to_jsonb(dq) FROM (SELECT d.id,d.name,d.format,d.is_valid,d.visibility,d.slug,d.public_slug,d.creator_user_id,d.likes,d.copies,d.background_name,d.sleeves_name,d.folder_id,lower(d.name) cursor_name,d.updated_at::text cursor_updated,u.card_language FROM deck d JOIN app_user u ON u.id=d.owner_id WHERE `+strings.Join(f.conditions, " AND ")+" ORDER BY "+column+" "+direction+",d.id "+direction+" LIMIT "+f.bind(limit+1)+") dq", f.args...)
 	if err != nil {
 		return false
+	}
+	if len(rows) == 0 {
+		writeJSON(w, 200, map[string]any{"data": []any{}, "nextCursor": nil})
+		return true
 	}
 	more := len(rows) > limit
 	if more {
@@ -250,10 +254,7 @@ func (s service) deckList(ctx context.Context, w http.ResponseWriter, r *http.Re
 	for _, v := range commanders {
 		cardIDs = append(cardIDs, v["card"].(map[string]any)["scryfall_id"].(string))
 	}
-	var lang string
-	if err = s.db.QueryRow(ctx, `SELECT card_language FROM app_user WHERE id=$1`, id).Scan(&lang); err != nil {
-		return false
-	}
+	lang := deckString(rows[0]["card_language"])
 	localized, err := s.loadCardViews(ctx, cardIDs, lang, true)
 	if err != nil {
 		return false

@@ -37,8 +37,30 @@ export function readSnapshot(dir, label) {
   try { restarts = Object.fromEntries(fs.readFileSync(path.join(dir, `restarts-${label}.txt`), 'utf8').trim().split(/\r?\n/).filter(Boolean).map(line => { const [key, value] = line.split('='); return [key, Number(value)]; })); } catch {}
   let dockerStats = [];
   try { dockerStats = fs.readFileSync(path.join(dir, `docker-stats-${label}.ndjson`), 'utf8').trim().split(/\r?\n/).filter(Boolean).map(line => JSON.parse(line)); } catch {}
-  return normalizeSnapshot({ capturedAt: pg?.capturedAt, postgres: pg, runtime: json(path.join(dir, `runtime-${label}.json`)), restarts,
+  return normalizeSnapshot({ capturedAt: pg?.capturedAt, postgres: pg, api: json(path.join(dir, `api-${label}.json`)), runtime: json(path.join(dir, `runtime-${label}.json`)), restarts,
     php: json(path.join(dir, `php-${label}.json`)), dockerStats }, detail);
+}
+// Gauges (such as idle connections) must not be interpreted as counters.
+export function apiInterval(before, after) {
+  const previous = before.api;
+  const current = after.api;
+  if (!previous?.database || !current?.database) return null;
+  function subtract(value, baseline) {
+    if (typeof value === 'number') {
+      const delta = value - (baseline ?? 0);
+      return delta >= 0 ? delta : null;
+    }
+    return Object.fromEntries(Object.entries(value).map(([key, child]) =>
+      [key, subtract(child, baseline?.[key])]));
+  }
+  const database = {};
+  for (const key of ['acquireCount', 'emptyAcquireCount', 'canceledAcquireCount', 'acquireDurationMs']) {
+    if (Number.isFinite(current.database[key])) {
+      database[key] = subtract(current.database[key], previous.database[key]);
+    }
+  }
+  return { from: before.capturedAt, to: after.capturedAt, database,
+    routes: subtract(current.routes ?? {}, previous.routes) };
 }
 export function serverFailures(before, after) {
   const failures = [];
@@ -48,6 +70,12 @@ export function serverFailures(before, after) {
   if (!after.restarts || Object.keys(after.restarts).length < 4) failures.push('missing container restart metrics');
   if (after.deadlocks > before.deadlocks) failures.push('new deadlock');
   if (after.queueFull > before.queueFull) failures.push('runtime queue saturated');
+  const canceled = before.api?.database?.canceledAcquireCount;
+  if (Number.isFinite(canceled)) {
+    const current = after.api?.database?.canceledAcquireCount;
+    if (!Number.isFinite(current) || current < canceled) failures.push('missing or reset pool counters');
+    else if (current > canceled) failures.push('database acquisition canceled');
+  }
   for (const [service, count] of Object.entries(after.restarts ?? {})) {
     if (!Number.isFinite(before.restarts?.[service])) failures.push(`missing baseline for ${service}`);
     else if (count > before.restarts[service]) failures.push(`container restarted: ${service}`);

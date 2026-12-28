@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/url"
 	"sort"
@@ -9,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
 const communityDeckRanking = ` ORDER BY coalesce(d.likes,0)+coalesce(d.copies,0) DESC,coalesce(d.likes,0) DESC,lower(d.name),coalesce((SELECT string_agg(lower(c.name),'|' ORDER BY lower(c.name),c.id) FROM deck_card dc JOIN card c ON c.id=dc.card_id WHERE dc.deck_id=d.id AND dc.section='commander'),'') ASC,d.id`
@@ -213,6 +215,25 @@ func (s service) communityDeckSummaries(ctx context.Context, q queryer, ids []st
 	return summaries, nil
 }
 
+// A concurrent deck edit can invalidate a snapshot while a missing bracket is
+// being saved. Retry the whole read on a new snapshot before writing any HTTP data.
+func (s service) communityPage(ctx context.Context, load func(pgx.Tx) (map[string]any, error)) (map[string]any, error) {
+	var result map[string]any
+	options := pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadWrite}
+	for attempt := 0; ; attempt++ {
+		err := pgx.BeginTxFunc(ctx, s.db, options, func(tx pgx.Tx) error {
+			var err error
+			result, err = load(tx)
+			return err
+		})
+		var pgErr *pgconn.PgError
+		if attempt == 0 && ctx.Err() == nil && errors.As(err, &pgErr) && pgErr.Code == "40001" {
+			continue
+		}
+		return result, err
+	}
+}
+
 func (s service) communityDeckList(ctx context.Context, w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	lang := strings.ToLower(strings.TrimSpace(q.Get("lang")))
@@ -222,16 +243,9 @@ func (s service) communityDeckList(ctx context.Context, w http.ResponseWriter, r
 			return
 		}
 	}
-	tx, err := s.db.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadWrite})
-	if err != nil {
-		writeJSON(w, 500, map[string]string{"error": "Internal server error."})
-		return
-	}
-	defer tx.Rollback(context.Background())
-	result, err := s.communityDeckPage(ctx, tx, q, lang, "")
-	if err == nil {
-		err = tx.Commit(ctx)
-	}
+	result, err := s.communityPage(ctx, func(tx pgx.Tx) (map[string]any, error) {
+		return s.communityDeckPage(ctx, tx, q, lang, "")
+	})
 	if err != nil {
 		writeJSON(w, 500, map[string]string{"error": "Internal server error."})
 		return

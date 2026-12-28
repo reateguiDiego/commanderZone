@@ -466,6 +466,7 @@
       "register": "Registrati",
       "emailOrUserName": "E-mail o nome utente",
       "invalidCredentials": "E-mail, nome utente o password non validi.",
+      "loginBusy": "Troppi tentativi di accesso contemporanei. Riprova tra qualche secondo.",
       "tooManyLoginAttempts": "Troppi tentativi di accesso non riusciti. Per favore riprova più tardi.",
       "loginLockoutWarning": "Tentativo di accesso non riuscito {{count}}/5. Se fallisci 5 volte, l'accesso verrà bloccato per 15 minuti.",
       "password": "Parola d'ordine",

@@ -24,6 +24,8 @@ import (
 )
 
 type loginConfig struct {
+	loginSlots                         chan struct{}
+	loginWaiting                       chan struct{}
 	appSecret                          []byte
 	accessTTL, refreshTTL, replayGrace time.Duration
 	domain                             string
@@ -60,7 +62,15 @@ func loadLoginConfig() *loginConfig {
 	if err != nil {
 		grace = 20
 	}
-	return &loginConfig{[]byte(secret), ttl("AUTH_ACCESS_TOKEN_TTL", 900), ttl("AUTH_REFRESH_TOKEN_TTL", 604800), time.Duration(grace) * time.Second, strings.TrimSpace(os.Getenv("AUTH_REFRESH_COOKIE_DOMAIN")), sameSite, prod}
+	return &loginConfig{
+		appSecret: []byte(secret), accessTTL: ttl("AUTH_ACCESS_TOKEN_TTL", 900),
+		refreshTTL: ttl("AUTH_REFRESH_TOKEN_TTL", 604800), replayGrace: time.Duration(grace) * time.Second,
+		domain: strings.TrimSpace(os.Getenv("AUTH_REFRESH_COOKIE_DOMAIN")), sameSite: sameSite, secure: prod,
+		// Bound password work and preflight queries together, leaving capacity for
+		// session rotation and authenticated requests during a login burst.
+		loginSlots:   make(chan struct{}, 2),
+		loginWaiting: make(chan struct{}, 4),
+	}
 }
 
 func loginHash(secret []byte, value string) string {
@@ -123,6 +133,31 @@ func (a loginAttempt) active(now time.Time) int {
 	return a.count
 }
 
+func (c *loginConfig) admitLogin(ctx context.Context) bool {
+	if c.loginSlots == nil {
+		return true
+	}
+	select {
+	case c.loginSlots <- struct{}{}:
+		return true
+	default:
+	}
+	select {
+	case c.loginWaiting <- struct{}{}:
+		defer func() { <-c.loginWaiting }()
+	default:
+		return false
+	}
+	wait, cancel := context.WithTimeout(ctx, 2*time.Second)
+	defer cancel()
+	select {
+	case c.loginSlots <- struct{}{}:
+		return true
+	case <-wait.Done():
+		return false
+	}
+}
+
 func (s service) login(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
 	defer cancel()
@@ -148,6 +183,16 @@ func (s service) login(w http.ResponseWriter, r *http.Request) {
 	}
 	if ip != "" {
 		scopes = append(scopes, loginScope{"ip", ip})
+	}
+	if !s.loginConfig.admitLogin(ctx) {
+		if ctx.Err() == nil {
+			w.Header().Set("Retry-After", "2")
+			writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "Login temporarily busy. Please retry shortly."})
+		}
+		return
+	}
+	if slots := s.loginConfig.loginSlots; slots != nil {
+		defer func() { <-slots }()
 	}
 	fail := func(err error) {
 		log.Printf("login database operation failed: %T", err)

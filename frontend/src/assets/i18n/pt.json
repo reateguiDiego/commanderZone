@@ -466,6 +466,7 @@
       "register": "Cadastre-se",
       "emailOrUserName": "E-mail ou nome de usuário",
       "invalidCredentials": "E-mail, nome de usuário ou senha inválidos.",
+      "loginBusy": "Há muitas tentativas de início de sessão em simultâneo. Tenta novamente dentro de alguns segundos.",
       "tooManyLoginAttempts": "Muitas tentativas de login malsucedidas. Por favor, tente novamente mais tarde.",
       "loginLockoutWarning": "Falha na tentativa de login {{ count }}/5. Se você falhar 5 vezes, o login será bloqueado por 15 minutos.",
       "password": "Senha",

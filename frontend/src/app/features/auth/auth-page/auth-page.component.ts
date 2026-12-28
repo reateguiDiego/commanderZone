@@ -42,6 +42,7 @@ const AUTH_TAB_ITEMS: readonly TabListItem[] = [
 ];
 const AUTH_ERROR_TRANSLATION_KEYS: Readonly<Record<string, string>> = {
   'Invalid credentials.': 'auth.authPage.invalidCredentials',
+  'Login temporarily busy. Please retry shortly.': 'auth.authPage.loginBusy',
   'Too many failed login attempts. Please try again later.': 'auth.authPage.tooManyLoginAttempts',
   'This email is already registered. Log in with your password before linking Google.': 'auth.authPage.googleLinkRequired',
 };

@@ -466,6 +466,7 @@
       "register": "Registreren",
       "emailOrUserName": "E-mailadres of gebruikersnaam",
       "invalidCredentials": "Ongeldig e-mailadres, gebruikersnaam of wachtwoord.",
+      "loginBusy": "Er zijn te veel gelijktijdige aanmeldpogingen. Probeer het over een paar seconden opnieuw.",
       "tooManyLoginAttempts": "Te veel mislukte inlogpogingen. Probeer het later opnieuw.",
       "loginLockoutWarning": "Mislukte inlogpoging {{ count }}/5. Als je 5 keer faalt, wordt de login gedurende 15 minuten geblokkeerd.",
       "password": "Wachtwoord",

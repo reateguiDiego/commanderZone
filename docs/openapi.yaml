@@ -721,6 +721,18 @@ paths:
           $ref: '#/components/responses/Error'
         '429':
           $ref: '#/components/responses/Error'
+        '503':
+          description: Login capacity is temporarily exhausted. Retry after the indicated delay.
+          headers:
+            Retry-After:
+              schema: {type: integer, minimum: 1}
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [error]
+                properties:
+                  error: {type: string}
   /auth/google/exchange:
     post:
       tags: [Auth]

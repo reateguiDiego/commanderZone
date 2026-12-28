@@ -3,13 +3,34 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { normalizeSnapshot, readSnapshot, serverFailures, httpFailures } from './load-test-gates.mjs';
+import { apiInterval, normalizeSnapshot, readSnapshot, serverFailures, httpFailures } from './load-test-gates.mjs';
 const before = { deadlocks: 0, connections: 10, maxConnections: 100, queueFull: 0, restarts: { api:0, websocket:0, runtime:0, database:0 } };
 test('missing metrics cannot pass', () => assert.ok(serverFailures(before, normalizeSnapshot(null)).length));
 test('unchanged snapshots pass; deadlock and restart fail', () => {
   assert.deepEqual(serverFailures(before, before), []);
   assert.ok(serverFailures(before, {...before, deadlocks:1}).includes('new deadlock'));
   assert.ok(serverFailures(before, {...before, restarts:{...before.restarts, api:1}}).includes('container restarted: api'));
+});
+test('intervals subtract route buckets and counters, including new routes, but exclude gauges', () => {
+  const sample = count => ({ capturedAt: count, api: {
+    database: { acquireCount: count, acquired: 1, max: 12 },
+    routes: { '/decks': { acquire: { count, totalUs: count * 30, buckets: { '100µs': count } } } },
+  } });
+  const first = sample(10);
+  const last = sample(14);
+  last.api.routes['/community'] = { errors: 2 };
+  assert.deepEqual(apiInterval(first, last), {
+    from: 10, to: 14, database: { acquireCount: 4 },
+    routes: { '/decks': { acquire: { count: 4, totalUs: 120, buckets: { '100µs': 4 } } }, '/community': { errors: 2 } },
+  });
+  assert.equal(apiInterval(last, first).database.acquireCount, null);
+});
+test('pool cancellations are relative to the baseline and missing counters fail closed', () => {
+  const sample = count => ({ ...before, api: { database: { canceledAcquireCount: count } } });
+  assert.deepEqual(serverFailures(sample(3), sample(3)), []);
+  assert.ok(serverFailures(sample(3), sample(4)).includes('database acquisition canceled'));
+  assert.ok(serverFailures(sample(3), before).includes('missing or reset pool counters'));
+  assert.ok(serverFailures(sample(3), sample(0)).includes('missing or reset pool counters'));
 });
 test('PowerShell nested database counters normalize', () => {
   const sessions = normalizeSnapshot({ postgres: { database: { sessions: 42, session_time: 1234, stats_reset: 'reset' } } });
@@ -56,6 +77,7 @@ test('Bash manifest loads separate metric files instead of masking them', t => {
   write('postgres-live.json', { deadlocks: 2, waitingLocks: 0, sessions: 100, statsReset: 'reset' });
   write('postgres-detail-live.json', { pool: { used: 7, max: 100 } });
   write('runtime-live.json', { totals: { 'actor.queue_full_count': 3 } });
+  write('api-live.json', { database: { canceledAcquireCount: 1 } });
   fs.writeFileSync(path.join(dir, 'restarts-live.txt'), 'api=0\nwebsocket=0\nruntime=0\ndatabase=0\n');
   write('php-live.json', { status: 'available', totalThreads: 2, busyThreads: 2, queueDepth: null });
   fs.writeFileSync(path.join(dir, 'docker-stats-live.ndjson'), JSON.stringify({ Name: 'api', CPUPerc: '53.21%' })+'\n');
@@ -66,6 +88,7 @@ test('Bash manifest loads separate metric files instead of masking them', t => {
   assert.equal(snapshot.dbStatsReset, 'reset');
   assert.equal(snapshot.maxConnections, 100);
   assert.equal(snapshot.queueFull, 3);
+  assert.equal(snapshot.api.database.canceledAcquireCount, 1);
   assert.equal(snapshot.php.busyThreads, 2);
   assert.equal(snapshot.php.queueDepth, null);
   assert.equal(snapshot.dockerStats[0].CPUPerc, '53.21%');

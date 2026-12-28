@@ -162,7 +162,8 @@ function Collect-ServerSnapshot([string] $PhaseDir, [string] $Label) {
         $inner = "psql -U ""`$POSTGRES_USER"" -d ""`$POSTGRES_DB"" -At -c ""$sql"""
         $statementsComplete = if ($Label -eq 'live') { 'false' } else { 'true' }
         $statementsLimit = if ($Label -eq 'live') { 'ORDER BY total_exec_time DESC LIMIT 25' } else { '' }
-            $statementsSql = "select json_build_object('complete',$statementsComplete,'capturedAt',now(),'statsReset',(select stats_reset from pg_stat_statements_info),'dealloc',(select dealloc from pg_stat_statements_info),'statements',coalesce((select json_agg(x) from (select dbid,userid,toplevel,queryid::text queryid,calls,total_exec_time,mean_exec_time,rows,shared_blks_hit,shared_blks_read,temp_blks_written,query from pg_stat_statements where dbid=(select oid from pg_database where datname=current_database()) $statementsLimit) x),'[]'::json))::text"
+        $queryColumn = if ($Label -eq 'live') { 'NULL::text AS query' } else { 'query' }
+            $statementsSql = "select json_build_object('complete',$statementsComplete,'capturedAt',now(),'statsReset',(select stats_reset from pg_stat_statements_info),'dealloc',(select dealloc from pg_stat_statements_info),'statements',coalesce((select json_agg(x) from (select dbid,userid,toplevel,queryid::text queryid,calls,total_exec_time,mean_exec_time,rows,shared_blks_hit,shared_blks_read,temp_blks_written,$queryColumn from pg_stat_statements where dbid=(select oid from pg_database where datname=current_database()) $statementsLimit) x),'[]'::json))::text"
         $statementsInner = "psql -U ""`$POSTGRES_USER"" -d ""`$POSTGRES_DB"" -At -c ""$statementsSql"""
         $commands = [ordered]@{
             dockerStats = "$compose ps -q $services | xargs -r docker stats --no-stream --format '{{json .}}'"
@@ -288,6 +289,7 @@ function New-ServerDelta([object] $Before, [object] $After, [string] $PhaseDir) 
     $delta = [ordered]@{
         generatedAt = (Get-Date).ToUniversalTime().ToString("o")
         runtime = New-NumericDelta $Before.runtime $After.runtime
+        api = New-NumericDelta $Before.api $After.api
         postgres = New-NumericDelta $Before.postgres $After.postgres
         restartDelta = [pscustomobject] $restartDelta
         errors = @($Before.errors) + @($After.errors)
@@ -318,6 +320,9 @@ function Test-ServerGate([object] $Delta) {
         }
     }
 
+    if ($Delta.api.'database.canceledAcquireCount' -ne 0 -and $null -ne $Delta.api.'database.canceledAcquireCount') {
+        $failures += "Database canceledAcquireCount changed during the phase"
+    }
     $postgres = $Delta.postgres
     foreach ($key in @("database.deadlocks")) {
         $property = $postgres.PSObject.Properties[$key]
