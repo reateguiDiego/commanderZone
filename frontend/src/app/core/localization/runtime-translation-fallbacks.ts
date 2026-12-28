@@ -135,6 +135,7 @@ export const RUNTIME_TRANSLATION_FALLBACKS: Readonly<Record<string, string>> = {
     'This email already has an account. Log in with your password before linking Google.',
   'auth.authPage.googleUnavailable': 'Google login is not available right now.',
   'auth.authPage.invalidCredentials': 'Invalid email, username, or password.',
+  'auth.authPage.loginBusy': 'Sign-in is busy. Please try again in a few seconds.',
   'auth.authPage.login': 'Login',
   'auth.authPage.loginLockoutWarning':
     'Failed login attempt {{ count }}/5. If you fail 5 times, login will be blocked for 15 minutes.',

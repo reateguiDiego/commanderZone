@@ -10,8 +10,46 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
+
+func TestCommunityPageRetriesSerializationOnce(t *testing.T) {
+	dsn := os.Getenv("AUTH_TEST_DATABASE_URL")
+	if dsn == "" {
+		t.Skip("test database required")
+	}
+	ctx := context.Background()
+	db, err := pgxpool.New(ctx, dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	s := service{db: db}
+	for _, code := range []string{"40001", "23505"} {
+		for _, recoverable := range []bool{true, false} {
+			attempts := 0
+			result, err := s.communityPage(ctx, func(tx pgx.Tx) (map[string]any, error) {
+				attempts++
+				if attempts == 1 || !recoverable {
+					_, err := tx.Exec(ctx, "DO $$ BEGIN RAISE EXCEPTION 'fixture' USING ERRCODE = '"+code+"'; END $$")
+					return nil, err
+				}
+				return map[string]any{"ok": true}, nil
+			})
+			if code == "23505" {
+				if attempts != 1 || err == nil {
+					t.Fatal("unexpected retry for unrelated error")
+				}
+			} else if attempts != 2 || (err == nil) != recoverable || (recoverable && result["ok"] != true) {
+				t.Fatalf("unexpected result after %d attempts: %v, %v", attempts, result, err)
+			}
+			if db.Stat().AcquiredConns() != 0 {
+				t.Fatal("leaked connection")
+			}
+		}
+	}
+}
 
 func TestCommunityBracketRefreshAndSnapshotCopy(t *testing.T) {
 	dsn := os.Getenv("AUTH_TEST_DATABASE_URL")

@@ -1,6 +1,6 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, retry, throwError, timer } from 'rxjs';
 import { API_BASE_URL } from './api.config';
 import {
   EmailVerificationConfirmResponse,
@@ -49,7 +49,20 @@ export class AuthApi {
   }
 
   login(payload: { identifier: string; password: string }): Observable<LoginResponse> {
-    return this.http.post<LoginResponse>(`${API_BASE_URL}/auth/login`, payload, { withCredentials: true });
+    return this.http.post<LoginResponse>(`${API_BASE_URL}/auth/login`, payload, { withCredentials: true }).pipe(
+      retry({
+        count: 1,
+        delay: (error: unknown) => {
+          if (error instanceof HttpErrorResponse && error.status === 503) {
+            const seconds = Number(error.headers.get('Retry-After'));
+            if (Number.isInteger(seconds) && seconds > 0 && seconds <= 30) {
+              return timer(seconds * 1000 + Math.floor(Math.random() * 500));
+            }
+          }
+          return throwError(() => error);
+        },
+      }),
+    );
   }
 
   exchangeGoogleCredential(payload: { credential: string }): Observable<LoginResponse> {

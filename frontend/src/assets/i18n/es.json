@@ -503,6 +503,7 @@
       "register": "Registrarse",
       "emailOrUserName": "Correo electrónico o nombre de usuario",
       "invalidCredentials": "Correo electrónico, nombre de usuario o contraseña no válidos.",
+      "loginBusy": "Hay muchos intentos de inicio de sesión. Vuelve a intentarlo en unos segundos.",
       "tooManyLoginAttempts": "Demasiados intentos fallidos de inicio de sesión. Inténtalo de nuevo más tarde.",
       "loginLockoutWarning": "Intento fallido de inicio de sesión {{ count }}/5. Si falla 5 veces, el inicio de sesión se bloqueará durante 15 minutos.",
       "password": "Contraseña",

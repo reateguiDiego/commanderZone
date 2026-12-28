@@ -35,5 +35,8 @@ func apiPool(ctx context.Context) (*pgxpool.Pool, error) {
 		return nil, fmt.Errorf("API_DB_MIN_CONNS exceeds maximum")
 	}
 	config.MaxConnIdleTime = 5 * time.Minute
+	if os.Getenv("API_METRICS_LISTEN") != "" {
+		config.ConnConfig.Tracer = &apiDatabaseTracer{}
+	}
 	return pgxpool.NewWithConfig(ctx, config)
 }

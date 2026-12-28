@@ -63,7 +63,7 @@ func writeJSON(w http.ResponseWriter, status int, data any) {
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("X-CZ-Backend", "go")
 	w.WriteHeader(status)
-	json.NewEncoder(w).Encode(data)
+	encodeResponse(w, data)
 }
 
 func (s service) markMessageRead(ctx context.Context, w http.ResponseWriter, userID, messageID string) {

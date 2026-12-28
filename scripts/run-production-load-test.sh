@@ -218,9 +218,13 @@ collect_server_snapshot() {
   local detail_sql
   detail_sql="select json_build_object('activity',coalesce((select json_agg(x) from (select state,wait_event_type,wait_event,count(*) from pg_stat_activity where datname=current_database() group by 1,2,3) x),'[]'::json),'waits',coalesce((select json_agg(x) from (select wait_event_type,wait_event,count(*) from pg_stat_activity where wait_event is not null group by 1,2) x),'[]'::json),'locks',coalesce((select json_agg(x) from (select locktype,mode,granted,count(*) from pg_locks group by 1,2,3) x),'[]'::json),'pool',json_build_object('used',(select count(*) from pg_stat_activity),'max',(select setting::int from pg_settings where name='max_connections'),'utilization',(select round(count(*)::numeric/(select setting::numeric from pg_settings where name='max_connections'),4) from pg_stat_activity)))::text;"
   (cd "$PRODUCTION_PATH" && "${compose[@]}" exec -T -e CZLT_SQL="$detail_sql" database sh -lc 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -At -c "$CZLT_SQL"') > "$phase_dir/postgres-detail-$label.json" 2>> "$errors_file" || echo "postgres detail metrics failed" >> "$errors_file"
-  local statements_limit="" statements_complete=true
-  if [[ "$label" == "live" ]]; then statements_limit="ORDER BY total_exec_time DESC LIMIT 25"; statements_complete=false; fi
-  local statements_sql="select json_build_object('complete',$statements_complete,'capturedAt',now(),'statsReset',(select stats_reset from pg_stat_statements_info),'dealloc',(select dealloc from pg_stat_statements_info),'statements',coalesce((select json_agg(x) from (select dbid,userid,toplevel,queryid::text queryid,calls,total_exec_time,mean_exec_time,rows,shared_blks_hit,shared_blks_read,temp_blks_written,query from pg_stat_statements where dbid=(select oid from pg_database where datname=current_database()) $statements_limit) x),'[]'::json))::text"
+  local statements_limit="" statements_complete=true query_column=query
+  if [[ "$label" == "live" ]]; then
+    statements_limit="ORDER BY total_exec_time DESC LIMIT 25"
+    statements_complete=false
+    query_column="NULL::text AS query"
+  fi
+  local statements_sql="select json_build_object('complete',$statements_complete,'capturedAt',now(),'statsReset',(select stats_reset from pg_stat_statements_info),'dealloc',(select dealloc from pg_stat_statements_info),'statements',coalesce((select json_agg(x) from (select dbid,userid,toplevel,queryid::text queryid,calls,total_exec_time,mean_exec_time,rows,shared_blks_hit,shared_blks_read,temp_blks_written,$query_column from pg_stat_statements where dbid=(select oid from pg_database where datname=current_database()) $statements_limit) x),'[]'::json))::text"
   (cd "$PRODUCTION_PATH" && "${compose[@]}" exec -T -e CZLT_SQL="$statements_sql" database sh -lc 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -At -v ON_ERROR_STOP=1 -c "$CZLT_SQL"') > "$phase_dir/pg-stat-statements-$label.json" 2>> "$errors_file" || echo "pg_stat_statements unavailable" >> "$errors_file"
 
   cat > "$phase_dir/server-metrics-$label.json" <<JSON
@@ -262,12 +266,17 @@ write_server_delta() {
   waiting_locks_after="$(json_number "$phase_dir/postgres-after.json" "waitingLocks")"
 
   local queue_delta=$((queue_after - queue_before))
+  local canceled_before canceled_after
+  canceled_before="$(json_number "$phase_dir/api-before.json" "canceledAcquireCount")"
+  canceled_after="$(json_number "$phase_dir/api-after.json" "canceledAcquireCount")"
+  local canceled_delta=$((canceled_after - canceled_before))
   local unsupported_delta=$((unsupported_after - unsupported_before))
   local ownership_delta=$((ownership_after - ownership_before))
   local deadlocks_delta=$((deadlocks_after - deadlocks_before))
   local waiting_locks_delta=$((waiting_locks_after - waiting_locks_before))
 
   if (( queue_delta > 0 )); then echo "runtime actor.queue_full_count delta is $queue_delta" >> "$failures_file"; fi
+  if (( canceled_delta != 0 )); then echo "database canceledAcquireCount delta is $canceled_delta" >> "$failures_file"; fi
   if (( unsupported_delta > 0 )); then echo "runtime command.unsupported_count delta is $unsupported_delta" >> "$failures_file"; fi
   if (( ownership_delta > 0 )); then echo "runtime ownership reject delta is $ownership_delta" >> "$failures_file"; fi
   if (( deadlocks_delta > 0 )); then echo "postgres deadlocks delta is $deadlocks_delta" >> "$failures_file"; fi
@@ -297,6 +306,7 @@ write_server_delta() {
     "waitingLocks": $waiting_locks_delta
   },
   "restartDelta": { $restart_json },
+  "api": { "database.canceledAcquireCount": $canceled_delta },
   "failureFile": "server-gate-failures.txt"
 }
 JSON

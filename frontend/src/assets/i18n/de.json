@@ -503,6 +503,7 @@
       "register": "Registrieren",
       "emailOrUserName": "E-Mail oder Benutzername",
       "invalidCredentials": "Ungültige E-Mail-Adresse, Benutzername oder Passwort.",
+      "loginBusy": "Zu viele gleichzeitige Anmeldeversuche. Bitte versuche es in einigen Sekunden erneut.",
       "tooManyLoginAttempts": "Zu viele fehlgeschlagene Anmeldeversuche. Bitte versuche es später noch einmal.",
       "loginLockoutWarning": "Fehlgeschlagener Anmeldeversuch {{ count }}/5. Nach fünf Fehlversuchen wird die Anmeldung für 15 Minuten gesperrt.",
       "password": "Passwort",

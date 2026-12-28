@@ -503,6 +503,7 @@
       "register": "登録",
       "emailOrUserName": "メールアドレスまたはユーザー名",
       "invalidCredentials": "電子メール、ユーザー名、またはパスワードが無効です。",
+      "loginBusy": "ログインが混み合っています。数秒後にもう一度お試しください。",
       "tooManyLoginAttempts": "失敗したログイン試行が多すぎます。後でもう一度試してください。",
       "loginLockoutWarning": "ログイン試行 {{ count }}/5 に失敗しました。 5回失敗すると15分間ログインがブロックされます。",
       "password": "パスワード",

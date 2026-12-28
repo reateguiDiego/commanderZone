@@ -1,15 +1,34 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
-import { readSnapshot, serverFailures, httpFailures } from './load-test-gates.mjs';
+import { apiInterval, readSnapshot, serverFailures, httpFailures } from './load-test-gates.mjs';
 
 // Config contains argv, never a shell command or credential values.
 const config = JSON.parse(fs.readFileSync(process.argv[2], 'utf8').replace(/^\uFEFF/, ''));
 const run = (argv, timeout = 60000) => new Promise((resolve, reject) => {
-  const child = spawn(argv[0], argv.slice(1), { shell: false, windowsHide: true, stdio: 'ignore', timeout });
-  child.on('error', reject); child.on('close', code => code === 0 ? resolve() : reject(new Error(`Collector exit ${code}`)));
+  const child = spawn(argv[0], argv.slice(1), { shell: false, windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'], timeout });
+  let stderr = '';
+  child.stderr.on('data', chunk => { stderr = (stderr + chunk).slice(-2000); });
+  child.on('error', reject);
+  child.on('close', (code, signal) => {
+    if (code === 0) return resolve();
+    if (stderr) fs.appendFileSync(path.join(config.reportDir, 'collector-errors.log'), `${new Date().toISOString()} ${stderr.trim()}\n`);
+    reject(new Error(`Collector exit ${code ?? signal}`));
+  });
 });
+async function collectSnapshot() {
+  try {
+    await run(config.snapshotCommand);
+  } catch (error) {
+    // Retry a transient process failure once. A failed or invalid snapshot
+    // still stops the run, and the previous sample is never reused.
+    if (done || aborted) throw error;
+    fs.appendFileSync(path.join(config.reportDir, 'collector-errors.log'), `${new Date().toISOString()} ${error.message}\n`);
+    await run(config.snapshotCommand);
+  }
+}
 const baseline = readSnapshot(config.reportDir, 'before');
+let previous = baseline;
 if (config.requireMetrics && serverFailures(baseline, baseline).length) {
   fs.writeFileSync(path.join(config.reportDir, 'watchdog.json'), JSON.stringify({ status: 'failed', reasons: serverFailures(baseline, baseline) }, null, 2));
   process.exit(2);
@@ -47,8 +66,10 @@ while (!done) {
     }
     let transient = httpFailures(points);
     if (config.requireMetrics) {
-      await run(config.snapshotCommand);
+      await collectSnapshot();
       const snapshot = readSnapshot(config.reportDir, 'live');
+      snapshot.apiInterval = apiInterval(previous, snapshot);
+      previous = snapshot;
       fs.appendFileSync(path.join(config.reportDir, 'server-samples.ndjson'), JSON.stringify(snapshot)+'\n');
       const failures = serverFailures(baseline, snapshot);
       if (failures.length) { await stop(failures); break; }

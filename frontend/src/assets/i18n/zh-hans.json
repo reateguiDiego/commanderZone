@@ -503,6 +503,7 @@
       "register": "登记",
       "emailOrUserName": "电子邮件或用户名",
       "invalidCredentials": "电子邮件、用户名或密码无效。",
+      "loginBusy": "当前登录人数过多，请几秒后重试。",
       "tooManyLoginAttempts": "登录尝试失败次数太多。请稍后重试。",
       "loginLockoutWarning": "登录尝试失败 {{ count }}/5。如果失败 5 次，登录将被阻止 15 分钟。",
       "password": "密码",

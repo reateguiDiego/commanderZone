@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"log"
 	"net/http"
@@ -16,6 +17,7 @@ import (
 var apiLatencyBuckets = [...]int64{5, 10, 25, 50, 100, 250, 500, 1000, 2000, 5000, 10000, 30000}
 
 type apiMetrics struct {
+	routes    map[string]*routeMetrics
 	inFlight  atomic.Int64
 	completed atomic.Uint64
 	errors    atomic.Uint64
@@ -24,7 +26,9 @@ type apiMetrics struct {
 
 type measuredResponse struct {
 	http.ResponseWriter
-	status int
+	status    int
+	route     *routeMetrics
+	writeTime time.Duration
 }
 
 func (w *measuredResponse) WriteHeader(status int) {
@@ -35,23 +39,34 @@ func (w *measuredResponse) WriteHeader(status int) {
 	w.ResponseWriter.WriteHeader(status)
 }
 func (w *measuredResponse) Write(body []byte) (int, error) {
+	start := time.Now()
+	defer func() {
+		duration := time.Since(start)
+		w.writeTime += duration
+		w.route.write.record(duration)
+	}()
 	if w.status == 0 {
 		w.WriteHeader(http.StatusOK)
 	}
 	return w.ResponseWriter.Write(body)
 }
-func (w *measuredResponse) Unwrap() http.ResponseWriter { return w.ResponseWriter }
+func (w *measuredResponse) Unwrap() http.ResponseWriter         { return w.ResponseWriter }
+func (w *measuredResponse) serializationMetrics() *routeMetrics { return w.route }
 
 func (m *apiMetrics) handler(next http.Handler) http.Handler {
+	m.routes = newRouteMetrics()
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		m.inFlight.Add(1)
 		start := time.Now()
-		response := &measuredResponse{ResponseWriter: w}
+		route := m.routes[metricRoute(r)]
+		response := &measuredResponse{ResponseWriter: w, route: route}
 		defer func() {
+			route.request.record(time.Since(start))
 			m.inFlight.Add(-1)
 			m.completed.Add(1)
 			if response.status >= 500 {
 				m.errors.Add(1)
+				route.errors.Add(1)
 			}
 			ms := time.Since(start).Milliseconds()
 			i := 0
@@ -60,7 +75,7 @@ func (m *apiMetrics) handler(next http.Handler) http.Handler {
 			}
 			m.latency[i].Add(1)
 		}()
-		next.ServeHTTP(response, r)
+		next.ServeHTTP(response, r.WithContext(context.WithValue(r.Context(), routeKey{}, route)))
 	})
 }
 func (m *apiMetrics) snapshot(db *pgxpool.Pool) map[string]any {
@@ -73,7 +88,12 @@ func (m *apiMetrics) snapshot(db *pgxpool.Pool) map[string]any {
 	return map[string]any{
 		"inFlight": m.inFlight.Load(), "completed": m.completed.Load(), "errors": m.errors.Load(),
 		"latencyBuckets": buckets, "goroutines": runtime.NumGoroutine(),
-		"database": map[string]any{"max": stat.MaxConns(), "acquired": stat.AcquiredConns(), "idle": stat.IdleConns(), "total": stat.TotalConns(), "emptyAcquireCount": stat.EmptyAcquireCount(), "canceledAcquireCount": stat.CanceledAcquireCount(), "acquireDurationMs": stat.AcquireDuration().Milliseconds()},
+		"routes": m.routeSnapshot(),
+		"database": map[string]any{
+			"max": stat.MaxConns(), "acquired": stat.AcquiredConns(), "idle": stat.IdleConns(), "total": stat.TotalConns(),
+			"acquireCount": stat.AcquireCount(), "emptyAcquireCount": stat.EmptyAcquireCount(),
+			"canceledAcquireCount": stat.CanceledAcquireCount(), "acquireDurationMs": stat.AcquireDuration().Milliseconds(),
+		},
 	}
 }
 func instrumentAPI(next http.Handler, db *pgxpool.Pool, community *communityReadCache) http.Handler {
@@ -82,6 +102,7 @@ func instrumentAPI(next http.Handler, db *pgxpool.Pool, community *communityRead
 		return next
 	}
 	m := &apiMetrics{}
+	handler := m.handler(next)
 	mux := http.NewServeMux()
 	mux.HandleFunc("/metrics", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet {
@@ -99,5 +120,5 @@ func instrumentAPI(next http.Handler, db *pgxpool.Pool, community *communityRead
 	})
 	server := http.Server{Addr: addr, Handler: mux, ReadHeaderTimeout: 2 * time.Second, WriteTimeout: 3 * time.Second}
 	go func() { log.Printf("API metrics listener: %v", server.ListenAndServe()) }()
-	return m.handler(next)
+	return handler
 }

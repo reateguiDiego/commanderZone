@@ -593,6 +593,7 @@
       "register": "Registra't",
       "emailOrUserName": "Correu electrònic o nom d'usuari",
       "invalidCredentials": "Correu electrònic, nom d'usuari o contrasenya no vàlids.",
+      "loginBusy": "Hi ha molts intents d’inici de sessió. Torna-ho a provar d’aquí a uns segons.",
       "tooManyLoginAttempts": "Massa intents fallits d'inici de sessió. si us plau, torna-ho a provar més tard.",
       "loginLockoutWarning": "Intent d'inici de sessió fallit {{ count }}/5. si falla 5 vegades, l'inici de sessió es bloquejarà durant 15 minuts.",
       "password": "Contrasenya",
