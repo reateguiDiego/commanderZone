@@ -17,6 +17,8 @@ export interface AuthAvailabilityResponse {
   available: boolean;
 }
 
+const LOGIN_RETRY_JITTER_MS = 2_000;
+
 export type AvatarUpdatePayload =
   | {
       type: Extract<UserAvatarType, 'initial'>;
@@ -56,7 +58,7 @@ export class AuthApi {
           if (error instanceof HttpErrorResponse && error.status === 503) {
             const seconds = Number(error.headers.get('Retry-After'));
             if (Number.isInteger(seconds) && seconds > 0 && seconds <= 30) {
-              return timer(seconds * 1000 + Math.floor(Math.random() * 500));
+              return timer(seconds * 1000 + Math.floor(Math.random() * LOGIN_RETRY_JITTER_MS));
             }
           }
           return throwError(() => error);

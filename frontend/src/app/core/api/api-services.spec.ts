@@ -46,27 +46,29 @@ describe('API services', () => {
     http.verify();
   });
 
-  it('retries a busy password login once after the server delay and jitter', () => {
-    vi.useFakeTimers();
-    vi.spyOn(Math, 'random').mockReturnValue(0.5);
-    const url = `${API_BASE_URL}/auth/login`;
-    const payload = { identifier: 'player', password: 'password' };
-    const failure = vi.fn();
-    TestBed.inject(AuthApi).login(payload).subscribe({ error: failure });
-    const busy = { status: 503, statusText: 'Busy', headers: { 'Retry-After': '2' } };
-    http.expectOne(url).flush({}, busy);
-    vi.advanceTimersByTime(2249);
-    http.expectNone(url);
-    vi.advanceTimersByTime(1);
-    const retry = http.expectOne(url);
-    expect(retry.request.body).toEqual(payload);
-    expect(retry.request.withCredentials).toBe(true);
-    retry.flush({}, busy);
-    vi.advanceTimersByTime(5000);
-    http.expectNone(url);
-    expect(failure).toHaveBeenCalledOnce();
-    expect(failure.mock.calls[0][0].status).toBe(503);
-  });
+  it.each([[0, 2000], [0.5, 3000], [0.9999, 3999]])(
+    'retries a busy password login once with random value %f after %i ms', (random, delayMs) => {
+      vi.useFakeTimers();
+      vi.spyOn(Math, 'random').mockReturnValue(random);
+      const url = `${API_BASE_URL}/auth/login`;
+      const payload = { identifier: 'player', password: 'password' };
+      const failure = vi.fn();
+      TestBed.inject(AuthApi).login(payload).subscribe({ error: failure });
+      const busy = { status: 503, statusText: 'Busy', headers: { 'Retry-After': '2' } };
+      http.expectOne(url).flush({}, busy);
+      vi.advanceTimersByTime(delayMs - 1);
+      http.expectNone(url);
+      vi.advanceTimersByTime(1);
+      const retry = http.expectOne(url);
+      expect(retry.request.body).toEqual(payload);
+      expect(retry.request.withCredentials).toBe(true);
+      retry.flush({}, busy);
+      vi.advanceTimersByTime(5000);
+      http.expectNone(url);
+      expect(failure).toHaveBeenCalledOnce();
+      expect(failure.mock.calls[0][0].status).toBe(503);
+    },
+  );
 
   it.each([[401, '2'], [429, '2'], [503, 'invalid'], [503, '']])(
     'does not retry login for HTTP %i with Retry-After "%s"', (status, delay) => {
