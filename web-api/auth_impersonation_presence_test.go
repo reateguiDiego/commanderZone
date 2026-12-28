@@ -50,7 +50,7 @@ func TestImpersonatedPresenceDoesNotModifyTarget(t *testing.T) {
 	hub := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { events.Add(1); w.WriteHeader(200) }))
 	defer hub.Close()
 	secret := []byte("test-secret")
-	s := service{db: db, secret: secret, visitSecret: secret, loginConfig: &loginConfig{}, events: publisher{endpoint: hub.URL, secret: secret, client: hub.Client()}, fallback: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(599) })}
+	s := service{db: db, activity: &activityCache{}, secret: secret, visitSecret: secret, loginConfig: &loginConfig{}, events: publisher{endpoint: hub.URL, secret: secret, client: hub.Client()}, fallback: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(599) })}
 	impersonated := signedLoginJWT(secret, map[string]any{"id": target, "iat": now.Unix(), "exp": now.Add(time.Hour).Unix(), "impersonated": true, "impersonatorId": observer, "targetUserId": target})
 	real := loginJWT(secret, target, []string{"ROLE_USER"}, now, time.Hour)
 	request := func(method, path, token string, want int) map[string]any {
@@ -103,5 +103,9 @@ func TestImpersonatedPresenceDoesNotModifyTarget(t *testing.T) {
 	check(nil, 1)
 	if events.Load() != before+1 {
 		t.Fatal("real logout did not publish presence")
+	}
+	request("GET", "/me", real, 200)
+	if events.Load() != before+2 {
+		t.Fatal("reconnection did not publish presence")
 	}
 }

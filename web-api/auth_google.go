@@ -389,6 +389,7 @@ func (s service) googleExchange(w http.ResponseWriter, r *http.Request) {
 	} else {
 		s.registrationAudit("auth.google_login.succeeded", email, id)
 	}
+	s.activity.invalidate(id)
 	s.loginConfig.setSessionCookie(w, r, refresh, now)
 	writeJSON(w, 200, map[string]string{"token": loginJWT(s.secret, id, roles, now, s.loginConfig.accessTTL)})
 }
