@@ -2494,6 +2494,168 @@ paths:
                       code:
                         type: string
                         enum: [deck.in_use]
+  /decks/{id}/versions:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Decks]
+      summary: List the owner's saved versions.
+      responses:
+        '200':
+          description: Active version and version metadata.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeckVersions'
+        '404':
+          $ref: '#/components/responses/Error'
+    post:
+      tags: [Decks]
+      summary: Save the working deck as its first version or copy a saved version.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: {type: string, minLength: 1, maxLength: 36}
+                sourceVersionId: {type: string, format: uuid}
+                sourceRevision: {type: integer, minimum: 0}
+      responses:
+        '201':
+          description: Saved version list.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeckVersions'
+        '409':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+  /decks/{id}/versions/{versionId}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+      - $ref: '#/components/parameters/VersionId'
+    get:
+      tags: [Decks]
+      summary: Read the latest changes for an owned version.
+      responses:
+        '200':
+          description: Version metadata, recent changes and card names.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [version, changes, cardNames]
+                properties:
+                  version:
+                    $ref: '#/components/schemas/DeckVersion'
+                  changes:
+                    type: array
+                    maxItems: 20
+                    items:
+                      $ref: '#/components/schemas/DeckVersionChange'
+                  cardNames:
+                    type: object
+                    additionalProperties: {type: string}
+                    description: Display names keyed by printing ID, localized to the owner's card language when available, with canonical names as fallback.
+        '404':
+          $ref: '#/components/responses/Error'
+    patch:
+      tags: [Decks]
+      summary: Rename an owned version.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: {type: string, minLength: 1, maxLength: 36}
+      responses:
+        '200':
+          description: Updated version list.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeckVersions'
+        '422':
+          $ref: '#/components/responses/Error'
+    delete:
+      tags: [Decks]
+      summary: Delete an inactive version and its changes.
+      parameters:
+        - name: revision
+          in: query
+          required: true
+          schema: {type: integer, minimum: 0}
+      responses:
+        '200':
+          description: Updated version list.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeckVersions'
+        '409':
+          $ref: '#/components/responses/Error'
+  /decks/{id}/versions/{versionId}/activate:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+      - $ref: '#/components/parameters/VersionId'
+    post:
+      tags: [Decks]
+      summary: Activate a version and validate its composition.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [activeVersionId, revision]
+              properties:
+                activeVersionId: {type: string, format: uuid}
+                revision: {type: integer, minimum: 0}
+      responses:
+        '200':
+          description: Updated version list.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeckVersions'
+        '409':
+          $ref: '#/components/responses/Error'
+  /decks/{id}/versions/{versionId}/changes/{changeId}/restore:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+      - $ref: '#/components/parameters/VersionId'
+      - name: changeId
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+    post:
+      tags: [Decks]
+      summary: Restore the state before a retained change.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [revision]
+              properties:
+                revision: {type: integer, minimum: 0}
+      responses:
+        '200':
+          description: Updated version list.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeckVersions'
+        '409':
+          $ref: '#/components/responses/Error'
   /decks/{id}/duplicate:
     post:
       tags: [Decks]
@@ -2683,6 +2845,9 @@ paths:
         '404':
           $ref: '#/components/responses/Error'
   /decks/{id}/import:
+    parameters:
+      - $ref: '#/components/parameters/DeckVersionHeader'
+      - $ref: '#/components/parameters/DeckRevisionHeader'
     post:
       tags: [Decks]
       summary: Replace deck cards from a text decklist.
@@ -2750,6 +2915,9 @@ paths:
         '404':
           $ref: '#/components/responses/Error'
   /decks/{id}/commanders:
+    parameters:
+      - $ref: '#/components/parameters/DeckVersionHeader'
+      - $ref: '#/components/parameters/DeckRevisionHeader'
     put:
       tags: [Decks]
       summary: Replace the deck command zone with one or two cards.
@@ -2781,6 +2949,9 @@ paths:
         '409':
           $ref: '#/components/responses/Error'
   /decks/{id}/cards:
+    parameters:
+      - $ref: '#/components/parameters/DeckVersionHeader'
+      - $ref: '#/components/parameters/DeckRevisionHeader'
     post:
       tags: [Decks]
       summary: Add or increment a card in a deck by Scryfall id, name, or print.
@@ -2838,6 +3009,9 @@ paths:
         '404':
           $ref: '#/components/responses/Error'
   /decks/{id}/cards/{deckCardId}:
+    parameters:
+      - $ref: '#/components/parameters/DeckVersionHeader'
+      - $ref: '#/components/parameters/DeckRevisionHeader'
     patch:
       tags: [Decks]
       summary: Update a deck card quantity or section.
@@ -2901,6 +3075,42 @@ paths:
                     $ref: '#/components/schemas/Deck'
         '404':
           $ref: '#/components/responses/Error'
+  /decks/{id}/cards/{deckCardId}/move:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+      - name: deckCardId
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+      - $ref: '#/components/parameters/DeckVersionHeader'
+      - $ref: '#/components/parameters/DeckRevisionHeader'
+    post:
+      tags: [Decks]
+      summary: Move a quantity of a card between sections in one change.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [section, quantity]
+              properties:
+                section: {type: string, enum: [commander, main, sideboard, maybeboard]}
+                quantity: {type: integer, minimum: 1}
+      responses:
+        '200':
+          description: Updated deck.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  deck:
+                    $ref: '#/components/schemas/Deck'
+        '400':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
   /decks/{id}/cards/{deckCardId}/printings:
     get:
       tags: [Decks]
@@ -2929,6 +3139,9 @@ paths:
         '404':
           $ref: '#/components/responses/Error'
   /decks/{id}/cards/{deckCardId}/printing:
+    parameters:
+      - $ref: '#/components/parameters/DeckVersionHeader'
+      - $ref: '#/components/parameters/DeckRevisionHeader'
     patch:
       tags: [Decks]
       summary: Select the print version used by a deck card.
@@ -4221,6 +4434,21 @@ components:
       in: cookie
       name: commanderzone.refresh
   parameters:
+    VersionId:
+      name: versionId
+      in: path
+      required: true
+      schema: {type: string, format: uuid}
+    DeckVersionHeader:
+      name: X-Deck-Version
+      in: header
+      description: Reject a card mutation if the active version has changed.
+      schema: {type: string, format: uuid}
+    DeckRevisionHeader:
+      name: X-Deck-Revision
+      in: header
+      description: Reject a card mutation if the active version revision has changed.
+      schema: {type: integer, minimum: 0}
     Id:
       name: id
       in: path
@@ -6524,11 +6752,56 @@ components:
           description: Fully localized commander cards for this deck, in display order.
           items:
             $ref: '#/components/schemas/Card'
+    DeckVersion:
+      type: object
+      required: [id, name, isDraft, revision, changeCount, createdAt, updatedAt]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string, maxLength: 120, description: Existing names may exceed 36 characters. New names are limited to 36.}
+        isDraft: {type: boolean, description: True for the working deck before its first named save.}
+        revision: {type: integer, minimum: 0}
+        changeCount: {type: integer, minimum: 0, maximum: 20}
+        createdAt: {type: string, format: date-time}
+        updatedAt: {type: string, format: date-time}
+    DeckVersions:
+      type: object
+      required: [activeVersionId, versions]
+      properties:
+        activeVersionId: {type: string, format: uuid, description: The working deck ID until the first version is saved.}
+        versions:
+          type: array
+          minItems: 0
+          maxItems: 3
+          items:
+            $ref: '#/components/schemas/DeckVersion'
+    DeckVersionChange:
+      type: object
+      required: [id, at, kind, cards]
+      properties:
+        id: {type: string, format: uuid}
+        at: {type: string, format: date-time}
+        kind: {type: string, enum: [edit, import, restore]}
+        cards:
+          type: array
+          items:
+            type: object
+            required: [i, s, b, a]
+            properties:
+              i: {type: string, format: uuid, description: Scryfall printing ID.}
+              s: {type: string, enum: [commander, main, sideboard, maybeboard]}
+              b: {type: integer, minimum: 0, description: Previous quantity.}
+              a: {type: integer, minimum: 0, description: New quantity.}
     Deck:
       allOf:
         - $ref: '#/components/schemas/DeckSummary'
         - type: object
           properties:
+            activeVersionId:
+              type: [string, 'null']
+              format: uuid
+            activeVersionRevision:
+              type: [integer, 'null']
+              minimum: 0
             cards:
               type: array
               items:

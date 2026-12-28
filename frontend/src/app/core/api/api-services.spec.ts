@@ -503,6 +503,17 @@ describe('API services', () => {
       request.flush({ deck: { id: 'deck-1', name: 'Deck', format: 'commander', folderId: null, cards: [] } });
     });
 
+  it('sends the active version and revision with card changes', () => {
+    TestBed.inject(DecksApi).moveCard('deck-1', 'line-1', 'commander', 1, {
+      activeVersionId: 'version-1', activeVersionRevision: 4,
+    }).subscribe();
+    const request = http.expectOne(`${API_BASE_URL}/decks/deck-1/cards/line-1/move`);
+    expect(request.request.headers.get('X-Deck-Version')).toBe('version-1');
+    expect(request.request.headers.get('X-Deck-Revision')).toBe('4');
+    expect(request.request.body).toEqual({ section: 'commander', quantity: 1 });
+    request.flush({ deck: {} });
+  });
+
     it('supports selecting deck card print versions', () => {
       const decks = TestBed.inject(DecksApi);
 

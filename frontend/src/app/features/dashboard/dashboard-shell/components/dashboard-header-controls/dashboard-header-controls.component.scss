@@ -170,22 +170,32 @@ app-player-info {
 }
 
 .online-count-badge {
+  --online-badge-size: 1.15rem;
   position: absolute;
   right: -0.38rem;
   bottom: -0.38rem;
-  display: inline-grid;
+  display: grid;
   place-items: center;
-  min-width: 1.15rem;
-  height: 1.15rem;
-  padding: 0 0.24rem;
+  width: var(--online-badge-size);
+  height: var(--online-badge-size);
+  padding: 0;
   border: 1px solid rgb(var(--cz-bg-rgb) / 86%);
   border-radius: 999px;
   background: var(--cz-success);
   color: var(--cz-on-accent);
+  font-family: system-ui, sans-serif;
   font-size: 0.66rem;
   font-weight: 900;
+  font-variant-numeric: tabular-nums;
   line-height: 1;
+  text-align: center;
   box-shadow: 0 0 12px rgb(var(--cz-success-rgb) / 52%);
+}
+
+.online-count-badge--wide {
+  width: auto;
+  min-width: var(--online-badge-size);
+  padding-inline: 0.25rem;
 }
 
 .friends-dropdown app-friends-dropdown,
@@ -362,10 +372,9 @@ app-player-info {
   }
 
   .online-count-badge {
+    --online-badge-size: 1rem;
     right: -0.3rem;
     bottom: -0.3rem;
-    min-width: 1rem;
-    height: 1rem;
     font-size: 0.58rem;
   }
 }

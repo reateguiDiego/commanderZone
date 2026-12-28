@@ -122,6 +122,9 @@ func copyCommunityDeck(ctx context.Context, tx pgx.Tx, source map[string]any, vi
 	if err = copyDeckSnapshots(ctx, tx, sourceID, id); err != nil {
 		return nil, err
 	}
+	if _, err = ensureDeckVersion(ctx, tx, id); err != nil {
+		return nil, err
+	}
 	var copies int
 	if err = tx.QueryRow(ctx, "UPDATE deck SET copies=copies+1 WHERE id=$1 RETURNING copies", sourceID).Scan(&copies); err != nil {
 		return nil, err

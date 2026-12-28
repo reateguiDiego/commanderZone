@@ -4,7 +4,7 @@ import { convertToParamMap } from '@angular/router';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { ActivatedRoute, Router, provideRouter } from '@angular/router';
-import { ArrowLeft, Ban, BarChart3, Bell, Biohazard, BookmarkPlus, Bug, Building2, Camera, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Circle, CircleHelp, CircleQuestionMark, CircleUserRound, Copy, Crown, Dices, DoorOpen, EllipsisVertical, Eye, EyeOff, FileDown, FileUp, Flag, FlaskConical, Folder, FolderPlus, Ghost, Gift, Globe, Hammer, Heart, HeartHandshake, History, Image, Info, KeyRound, Layers3, LayoutGrid, Library, Link, Link2Off, List, LoaderCircle, Lock, LogIn, LogOut, LucideAngularModule, MapPin, Maximize2, Menu, MessageCircle, MessageSquare, Minus, MoonStar, MoreVertical, MoveDown, MoveUp, Palette, Pencil, Play, Plus, Radiation, RefreshCcw, Repeat, RotateCcw, RotateCw, Save, ScrollText, Search, SearchX, Send, Settings, ShieldAlert, ShieldCheck, Shuffle, Skull, SlidersHorizontal, Sparkles, Square, Sun, Swords, TabletSmartphone, Tickets, Trash, Trash2, TriangleAlert, Trophy, Unlink2, Upload, UserPlus, UserRoundX, Users, Vote, X, Zap } from 'lucide-angular';
+import { ArrowLeft, Ban, BarChart3, Bell, Biohazard, BookmarkPlus, Bug, Building2, Camera, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Circle, CircleHelp, CircleQuestionMark, CircleUserRound, Copy, Crown, Dices, DoorOpen, EllipsisVertical, Eye, EyeOff, FileDown, FileUp, Flag, FlaskConical, Folder, FolderPlus, Ghost, Gift, GitCompareArrows, Globe, Hammer, Heart, HeartHandshake, History, Image, Info, KeyRound, Layers3, LayoutGrid, Library, Link, Link2Off, List, LoaderCircle, Lock, LogIn, LogOut, LucideAngularModule, MapPin, Maximize2, Menu, MessageCircle, MessageSquare, Minus, MoonStar, MoreVertical, MoveDown, MoveUp, Palette, Pencil, Play, Plus, Radiation, RefreshCcw, Repeat, RotateCcw, RotateCw, Save, ScrollText, Search, SearchX, Send, Settings, ShieldAlert, ShieldCheck, Shuffle, Skull, SlidersHorizontal, Sparkles, Square, Sun, Swords, TabletSmartphone, Tickets, Trash, Trash2, TriangleAlert, Trophy, Unlink2, Upload, UserPlus, UserRoundX, Users, Vote, X, Zap } from 'lucide-angular';
 import { Subject, of, throwError } from 'rxjs';
 import { CardsApi } from '../../../core/api/cards.api';
 import { DecksApi } from '../../../core/api/decks.api';
@@ -68,7 +68,7 @@ describe('DeckEditorComponent', () => {
       imports: [DeckEditorComponent],
       providers: [
         provideRouter([]),
-        importProvidersFrom(LucideAngularModule.pick({ ArrowLeft, Ban, BarChart3, Bell, Biohazard, BookmarkPlus, Bug, Building2, Camera, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Circle, CircleHelp, CircleQuestionMark, CircleUserRound, Copy, Crown, Dices, DoorOpen, EllipsisVertical, Eye, EyeOff, FileDown, FileUp, Flag, FlaskConical, Folder, FolderPlus, Ghost, Gift, Globe, Hammer, Heart, HeartHandshake, History, Image, Info, KeyRound, Layers3, LayoutGrid, Library, Link, Link2Off, List, LoaderCircle, Lock, LogIn, LogOut, MapPin, Maximize2, Menu, MessageCircle, MessageSquare, Minus, MoonStar, MoreVertical, MoveDown, MoveUp, Palette, Pencil, Play, Plus, Radiation, RefreshCcw, Repeat, RotateCcw, RotateCw, Save, ScrollText, Search, SearchX, Send, Settings, ShieldAlert, ShieldCheck, Shuffle, Skull, SlidersHorizontal, Sparkles, Square, Sun, Swords, TabletSmartphone, Tickets, Trash, Trash2, TriangleAlert, Trophy, Unlink2, Upload, UserPlus, UserRoundX, Users, Vote, X, Zap })),
+        importProvidersFrom(LucideAngularModule.pick({ ArrowLeft, Ban, BarChart3, Bell, Biohazard, BookmarkPlus, Bug, Building2, Camera, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Circle, CircleHelp, CircleQuestionMark, CircleUserRound, Copy, Crown, Dices, DoorOpen, EllipsisVertical, Eye, EyeOff, FileDown, FileUp, Flag, FlaskConical, Folder, FolderPlus, Ghost, Gift, GitCompareArrows, Globe, Hammer, Heart, HeartHandshake, History, Image, Info, KeyRound, Layers3, LayoutGrid, Library, Link, Link2Off, List, LoaderCircle, Lock, LogIn, LogOut, MapPin, Maximize2, Menu, MessageCircle, MessageSquare, Minus, MoonStar, MoreVertical, MoveDown, MoveUp, Palette, Pencil, Play, Plus, Radiation, RefreshCcw, Repeat, RotateCcw, RotateCw, Save, ScrollText, Search, SearchX, Send, Settings, ShieldAlert, ShieldCheck, Shuffle, Skull, SlidersHorizontal, Sparkles, Square, Sun, Swords, TabletSmartphone, Tickets, Trash, Trash2, TriangleAlert, Trophy, Unlink2, Upload, UserPlus, UserRoundX, Users, Vote, X, Zap })),
         { provide: CardsApi, useValue: { search: vi.fn().mockReturnValue(of({ data: [] })), image: vi.fn() } },
         { provide: DecksApi, useValue: decksApi },
         { provide: LanguagePreferencesService, useValue: languagePreferencesMock },
@@ -361,6 +361,23 @@ describe('DeckEditorComponent', () => {
     expect(url).toBe('/decks/atraxa-control-a7f3c9d2/analysis');
   });
 
+  it('only offers advanced analysis on the analysis tab', async () => {
+    await setup({ id: 'deck-1' }, buildDeckWithSingleCard());
+    const fixture = TestBed.createComponent(DeckEditorComponent);
+    await fixture.componentInstance.store.load();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.analysis-advanced-button')).toBeTruthy();
+    fixture.componentInstance.selectDeckTab('history');
+    fixture.detectChanges();
+    await fixture.whenRenderingDone();
+    expect(fixture.nativeElement.querySelector('.analysis-advanced-button')).toBeNull();
+
+    fixture.componentInstance.selectDeckTab('analysis');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.analysis-advanced-button')).toBeTruthy();
+  });
+
   it('redirects a legacy UUID editor URL to the deck slug after loading', async () => {
     const legacyId = '00000000-0000-7000-8000-000000000001';
     const { router } = await setup({ slug: legacyId }, buildDeckWithSingleCard({
@@ -452,7 +469,7 @@ Deck
 1 Muldrotha, the Gravetide
 
 Deck
-1 Arcane Signet`);
+1 Arcane Signet`, {}, expect.objectContaining({ activeVersionId: 'version-1' }));
   });
 
   it('clears the import draft on close and shows results after the blocking import', async () => {
@@ -481,7 +498,7 @@ Deck
     response.next({ deck, missing: ['Unknown'] });
     response.complete();
     await importing;
-    expect(decksApi.importDecklist).toHaveBeenCalledWith('deck-1', '1 Unknown');
+    expect(decksApi.importDecklist).toHaveBeenCalledWith('deck-1', '1 Unknown', {}, expect.objectContaining({ activeVersionId: 'version-1' }));
     expect(loading.blocking()).toBe(false);
     expect(store.importResult()).toMatchObject({ kind: 'success', missing: ['Unknown'] });
     store.closeImportResult();
@@ -1152,7 +1169,7 @@ Deck
     store.selectPrintVersion(nextPrint);
     await store.savePrintVersion();
 
-    expect(decksApi.selectPrinting).toHaveBeenCalledWith('deck-1', 'main-card', 'sol-ring-alt-scryfall-id');
+    expect(decksApi.selectPrinting).toHaveBeenCalledWith('deck-1', 'main-card', 'sol-ring-alt-scryfall-id', expect.objectContaining({ activeVersionId: 'version-1' }));
     expect(decksApi.validateCommander).not.toHaveBeenCalled();
     expect(store.printVersionModalOpen()).toBe(true);
     expect(store.isCurrentPrintVersion(nextPrint)).toBe(true);
@@ -1407,6 +1424,7 @@ function estimatedGroupWeight(id: string, quantity: number): number {
 function buildDeckWithSingleCard(overrides: Partial<Deck> = {}): Deck {
   return {
     id: 'deck-1',
+    activeVersionId: 'version-1',
     name: 'Print deck',
     format: 'commander',
     folderId: null,

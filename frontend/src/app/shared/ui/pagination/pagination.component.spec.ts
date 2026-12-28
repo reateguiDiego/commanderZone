@@ -20,14 +20,17 @@ describe('PaginationComponent', () => {
     fixture.componentRef.setInput('ariaLabelKey', 'cards.cardSearch.pagination.label');
   });
 
-  it('renders page status and translated navigation actions', () => {
+  it('renders page status and accessible icon navigation', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('.pagination')?.getAttribute('aria-label')).toBe('Card search pagination');
     expect(fixture.nativeElement.textContent).toContain('2');
     expect(fixture.nativeElement.textContent).toContain('/ 5');
-    expect(fixture.nativeElement.textContent).toContain('Previous');
-    expect(fixture.nativeElement.textContent).toContain('Next');
+    const buttons = fixture.nativeElement.querySelectorAll('.pagination-status button') as NodeListOf<HTMLButtonElement>;
+    expect(buttons[0].getAttribute('aria-label')).toBe('Previous');
+    expect(buttons[1].getAttribute('aria-label')).toBe('Next');
+    expect(buttons[0].textContent?.trim()).toBe('');
+    expect(buttons[1].textContent?.trim()).toBe('');
   });
 
   it('emits navigation requests from enabled buttons', () => {

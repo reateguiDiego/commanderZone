@@ -102,9 +102,21 @@ func (s service) deckDetail(ctx context.Context, w http.ResponseWriter, r *http.
 }
 func (s service) buildDeckPayload(ctx context.Context, q queryer, deck map[string]any, lang string) (map[string]any, error) {
 	id := deck["id"].(string)
-	lines, err := readObjects(ctx, q, `SELECT jsonb_build_object('id',dc.id,'quantity',dc.quantity,'section',dc.section,'card',to_jsonb(c)) FROM deck_card dc JOIN card c ON c.id=dc.card_id WHERE dc.deck_id=$1`, id)
+	// Read the active revision and composition in the same statement so an
+	// activation cannot pair an old composition with a new revision.
+	current, err := readObject(ctx, q, `SELECT to_jsonb(d) || jsonb_build_object(
+		'_version_revision',v.revision, '_lines',coalesce((
+			SELECT jsonb_agg(jsonb_build_object('id',dc.id,'quantity',dc.quantity,'section',dc.section,'card',to_jsonb(c)) ORDER BY dc.id)
+			FROM deck_card dc JOIN card c ON c.id=dc.card_id WHERE dc.deck_id=d.id
+		),'[]'::jsonb))
+		FROM deck d LEFT JOIN deck_versions v ON v.id=d.active_version_id WHERE d.id=$1`, id)
 	if err != nil {
 		return nil, err
+	}
+	deck = current
+	lines := make([]map[string]any, 0)
+	for _, line := range current["_lines"].([]any) {
+		lines = append(lines, line.(map[string]any))
 	}
 	rows := []map[string]any{}
 	for _, line := range lines {
@@ -121,7 +133,8 @@ func (s service) buildDeckPayload(ctx context.Context, q queryer, deck map[strin
 		all = append(all, line)
 	}
 	sections, _ := deckSections(all)
-	out := project(deck, "id name format is_valid:valid visibility slug public_slug:publicSlug creator_user_id:creatorUserId likes copies background_name:backgroundName sleeves_name:sleevesName folder_id:folderId")
+	out := project(deck, "id name format is_valid:valid visibility slug public_slug:publicSlug creator_user_id:creatorUserId likes copies background_name:backgroundName sleeves_name:sleevesName folder_id:folderId active_version_id:activeVersionId")
+	out["activeVersionRevision"] = current["_version_revision"]
 	out["canonicalPath"] = nil
 	if slug, ok := deck["public_slug"].(string); ok {
 		out["canonicalPath"] = "/community/decks/" + slug + "/"

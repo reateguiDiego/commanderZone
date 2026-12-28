@@ -25,6 +25,7 @@ import { ManaSymbolsComponent } from '../../../shared/mana/mana-symbols/mana-sym
 import { AppModalComponent } from '../../../shared/ui/app-modal/app-modal.component';
 import { DeckCardImageCache } from '../data-access/deck-card-image-cache.service';
 import { DeckEditorStore } from '../data-access/deck-editor.store';
+import { DeckVersionsCache } from '../data-access/deck-versions-cache.service';
 import { type DeckCosmeticsSectionState, type DeckCosmeticsUpdate, type DeckEditorTab } from '../models/deck-editor.models';
 import { DeckValidationReportComponent } from './deck-validation-report/deck-validation-report.component';
 import { DeckAnalysisPanelComponent } from './deck-analysis-panel/deck-analysis-panel.component';
@@ -33,6 +34,7 @@ import { DeckSectionNavigationComponent } from './deck-section-navigation/deck-s
 import { DeckCardSpoilerViewComponent } from './deck-card-spoiler-view/deck-card-spoiler-view.component';
 import { DeckCardTextViewComponent } from './deck-card-text-view/deck-card-text-view.component';
 import { DeckImportModalComponent } from '../components/deck-import-modal/deck-import-modal.component';
+import { DeckVersionsComponent } from '../components/deck-versions/deck-versions.component';
 import { DeckCosmeticSelectionModalComponent } from '../components/deck-cosmetic-selection-modal/deck-cosmetic-selection-modal.component';
 import { type DeckCosmeticSelectionKind } from '../components/deck-cosmetic-selection/deck-cosmetic-selection.component';
 import { CzButtonDirective } from '../../../shared/ui/button/button.directive';
@@ -64,6 +66,7 @@ import { bestCardArtImage } from '../../../shared/utils/card-image';
     DeckCardTextViewComponent,
     DeckCosmeticSelectionModalComponent,
     DeckImportModalComponent,
+    DeckVersionsComponent,
     CzButtonDirective,
     TabListComponent,
     TooltipComponent,
@@ -75,6 +78,7 @@ import { bestCardArtImage } from '../../../shared/utils/card-image';
   providers: [
     DeckCardImageCache,
     DeckEditorStore,
+    DeckVersionsCache,
     { provide: DECK_VIEW_STORE, useExisting: DeckEditorStore },
     { provide: DECK_ANALYSIS_STORE, useExisting: DeckEditorStore },
   ],
@@ -117,7 +121,7 @@ export class DeckEditorComponent implements OnDestroy {
       items.push({ id: 'missing', label: 'shared.text.missing', icon: 'search-x' });
     }
 
-    items.push({ id: 'history', label: 'deckBuilder.deckEditor.history', icon: 'history' });
+    items.push({ id: 'history', label: 'deckVersions.title', icon: 'git-compare-arrows' });
 
     return items;
   });

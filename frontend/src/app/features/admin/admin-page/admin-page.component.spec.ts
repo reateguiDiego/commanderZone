@@ -2,7 +2,7 @@ import { importProvidersFrom, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { of } from 'rxjs';
-import { Bell, ChevronDown, ChevronRight, Eye, Flag, Hammer, LucideAngularModule, MoveDown, MoveUp, RefreshCcw, Send, ShieldCheck, Trash2, Upload, Users } from 'lucide-angular';
+import { Bell, ChevronDown, ChevronLeft, ChevronRight, Eye, Flag, Hammer, LucideAngularModule, MoveDown, MoveUp, RefreshCcw, Send, ShieldCheck, Trash2, Upload, Users } from 'lucide-angular';
 import { MessagesApi } from '../../../core/api/messages.api';
 import { AuthStore } from '../../../core/auth/auth.store';
 import { ROLE_ADMIN, ROLE_USER } from '../../../core/auth/user-roles';
@@ -25,7 +25,7 @@ describe('AdminPageComponent', () => {
     await TestBed.configureTestingModule({
       imports: [AdminPageComponent],
       providers: [
-        importProvidersFrom(LucideAngularModule.pick({ Bell, ChevronDown, ChevronRight, Eye, Flag, Hammer, MoveDown, MoveUp, RefreshCcw, Send, ShieldCheck, Trash2, Upload, Users })),
+        importProvidersFrom(LucideAngularModule.pick({ Bell, ChevronDown, ChevronLeft, ChevronRight, Eye, Flag, Hammer, MoveDown, MoveUp, RefreshCcw, Send, ShieldCheck, Trash2, Upload, Users })),
         {
           provide: AdminUsersApi,
           useValue: {

@@ -9,6 +9,12 @@
     @if (actionError()) {
       <p class="notice error">{{ actionError()! | runtimeTranslate }}</p>
     }
+    @if (store.versionConflict()) {
+      <div class="notice" role="alert">
+        {{ 'deckVersions.conflict' | runtimeTranslate }}
+        <button czButton="text" type="button" (click)="store.versionConflict.set(false)">{{ 'shared.text.close' | runtimeTranslate }}</button>
+      </div>
+    }
 
     <section class="panel deck-catalog-panel">
       <div class="deck-summary">
@@ -260,70 +266,7 @@
           </div>
         }
       } @else {
-        <div class="button-row wrap-row">
-          <button
-            czButton="secondary"
-            class="secondary-button"
-            type="button"
-            (click)="store.recordHistory(deck, 'Manual snapshot')"
-          >
-            <lucide-icon name="camera" size="17" />
-            {{ 'shared.text.snapshot' | runtimeTranslate }}
-          </button>
-          <app-tooltip [text]="'deckBuilder.deckEditor.clearLocalHistory' | runtimeTranslate">
-            <button
-              czButton="icon"
-              czButtonTone="danger"
-              class="icon-button danger"
-              type="button"
-              (click)="store.clearHistoryModalOpen.set(true)"
-            >
-              <lucide-icon name="trash" size="16" />
-            </button>
-          </app-tooltip>
-        </div>
-
-        <div class="dense-list">
-          @for (entry of store.history(); track entry.id) {
-            <div class="history-row">
-              <span>
-                <strong>{{ entry.source }}</strong>
-                <small
-                  >{{ store.formatDate(entry.createdAt) }} -
-                  {{
-                    'deckBuilder.deckEditor.historyCardsSummary'
-                      | runtimeTranslate
-                        : {
-                            count: entry.totalCards,
-                            commanders:
-                              entry.commanders.join(', ') ||
-                              ('deckBuilder.deckEditor.noCommander' | runtimeTranslate),
-                          }
-                  }}</small
-                >
-                <small
-                  >+{{ entry.diff.added.length }} / -{{ entry.diff.removed.length }} / +/-{{
-                    entry.diff.changed.length
-                  }}</small
-                >
-              </span>
-              <button
-                czButton="secondary"
-                czButtonSize="sm"
-                class="secondary-button compact"
-                type="button"
-                (click)="store.restoreHistory(entry)"
-              >
-                <lucide-icon name="rotate-ccw" size="15" />
-                {{ 'deckBuilder.deckEditor.restore' | runtimeTranslate }}
-              </button>
-            </div>
-          } @empty {
-            <p class="notice">
-              {{ 'deckBuilder.deckEditor.noLocalHistoryForThisDeckYet' | runtimeTranslate }}
-            </p>
-          }
-        </div>
+        <app-deck-versions [deck]="deck" (deckChanged)="store.refreshActiveVersion(deck.id)" />
       }
     </section>
 
@@ -489,25 +432,6 @@
       }
     </app-modal>
 
-    <app-modal
-      [open]="store.restoreModalOpen()"
-      [title]="'deckBuilder.deckEditor.restoreHistory' | runtimeTranslate"
-      [message]="store.restoreTarget() ? 'deckBuilder.deckEditor.restoreSnapshotQuestion' : ''"
-      primaryLabel="deckBuilder.deckEditor.restore"
-      secondaryLabel="shared.text.cancel"
-      (primary)="store.confirmRestoreHistory(deck.id)"
-      (secondary)="store.restoreModalOpen.set(false)"
-    />
 
-    <app-modal
-      [open]="store.clearHistoryModalOpen()"
-      [title]="'deckBuilder.deckEditor.clearLocalHistory' | runtimeTranslate"
-      message="deckBuilder.deckEditor.clearLocalHistoryQuestion"
-      primaryLabel="shared.text.clear"
-      secondaryLabel="shared.text.cancel"
-      [danger]="true"
-      (primary)="store.confirmClearHistory(deck.id)"
-      (secondary)="store.clearHistoryModalOpen.set(false)"
-    />
   }
 </section>

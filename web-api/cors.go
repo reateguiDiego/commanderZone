@@ -28,13 +28,13 @@ func corsHandler(next http.Handler, pattern string) http.Handler {
 					return
 				}
 				for _, header := range strings.Split(r.Header.Get("Access-Control-Request-Headers"), ",") {
-					if header = strings.ToLower(strings.TrimSpace(header)); header != "" && !profileMember(header, "content-type|authorization|x-auth-refresh-retry") {
+					if header = strings.ToLower(strings.TrimSpace(header)); header != "" && !profileMember(header, "content-type|authorization|x-auth-refresh-retry|x-deck-version|x-deck-revision") {
 						w.WriteHeader(403)
 						return
 					}
 				}
 				w.Header().Set("Access-Control-Allow-Methods", "GET, OPTIONS, POST, PUT, PATCH, DELETE")
-				w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Auth-Refresh-Retry")
+				w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Auth-Refresh-Retry, X-Deck-Version, X-Deck-Revision")
 				w.Header().Set("Access-Control-Max-Age", "3600")
 				w.WriteHeader(204)
 				return

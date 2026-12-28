@@ -66,8 +66,7 @@
   padding: 0.7rem;
 }
 
-.admin-report-queue__heading,
-.admin-report-queue__pagination {
+.admin-report-queue__heading {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -85,6 +84,8 @@
 
 .admin-report-queue__heading small,
 .admin-report-queue__pagination {
+  display: flex;
+  justify-content: flex-end;
   font-size: 0.7rem;
   letter-spacing: normal;
   text-transform: none;

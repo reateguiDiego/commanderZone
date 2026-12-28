@@ -58,30 +58,16 @@
       }
 
       @if (totalPages() > 1) {
-        <div class="admin-report-queue__pagination">
-          <button
-            type="button"
-            czButton="secondary"
-            czButtonSize="sm"
-            [disabled]="!hasPreviousPage() || isLoading()"
-            (click)="goToPreviousPage()"
-          >
-            {{ 'common.actions.previous' | runtimeTranslate }}
-          </button>
-          <span>{{
-            'reports.moderation.queue.page'
-              | runtimeTranslate: { page: currentPage(), totalPages: totalPages() }
-          }}</span>
-          <button
-            type="button"
-            czButton="secondary"
-            czButtonSize="sm"
-            [disabled]="!hasNextPage() || isLoading()"
-            (click)="goToNextPage()"
-          >
-            {{ 'shared.text.next' | runtimeTranslate }}
-          </button>
-        </div>
+        <app-pagination
+            class="admin-report-queue__pagination"
+            [currentPage]="currentPage()"
+            [totalPages]="totalPages()"
+            [previousDisabled]="!hasPreviousPage() || isLoading()"
+            [nextDisabled]="!hasNextPage() || isLoading()"
+            ariaLabelKey="reports.moderation.queue.title"
+            (previousRequested)="goToPreviousPage()"
+            (nextRequested)="goToNextPage()"
+        />
       }
     </aside>
 

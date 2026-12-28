@@ -21,10 +21,13 @@
         <label class="card-menu-amount" [title]="'deckBuilder.deckCardMenu.quantityToAddOrRemove' | runtimeTranslate">
           <span>{{ 'shared.text.quantity' | runtimeTranslate }}</span>
           <input
-            type="number"
-            min="1"
-            [ngModel]="menu.amount"
-            (ngModelChange)="store.setCardMenuAmount($event)"
+            type="text"
+            inputmode="numeric"
+            maxlength="2"
+            pattern="[0-9]*"
+            [value]="menu.amount"
+            (input)="updateQuantity($event)"
+            (blur)="finishQuantity($event)"
             (click)="$event.stopPropagation()"
           />
         </label>

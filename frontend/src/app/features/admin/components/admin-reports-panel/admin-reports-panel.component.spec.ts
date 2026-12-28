@@ -2,7 +2,7 @@ import { importProvidersFrom } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { TranslateService as NgxTranslateService } from '@ngx-translate/core';
-import { LucideAngularModule, RefreshCcw, Send } from 'lucide-angular';
+import { ChevronLeft, ChevronRight, LucideAngularModule, RefreshCcw, Send } from 'lucide-angular';
 import { EMPTY, of } from 'rxjs';
 import { FormatSelectComponent } from '../../../../shared/components/format-select/format-select.component';
 import { ModerationSummaryStore } from '../../../reports/data-access/moderation-summary.store';
@@ -82,7 +82,7 @@ describe('AdminReportsPanelComponent', () => {
     await TestBed.configureTestingModule({
       imports: [AdminReportsPanelComponent],
       providers: [
-        importProvidersFrom(LucideAngularModule.pick({ RefreshCcw, Send })),
+        importProvidersFrom(LucideAngularModule.pick({ ChevronLeft, ChevronRight, RefreshCcw, Send })),
         { provide: ReportsApi, useValue: api },
         {
           provide: ModerationSummaryStore,

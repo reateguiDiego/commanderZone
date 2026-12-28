@@ -14,6 +14,8 @@ import { AdvancedAnalysisResponse } from '../models/deck-advanced-analysis.model
 import { DeckAnalysis, DeckAnalysisOptions, DeckBracketAnalysisResponse } from '../models/deck-analysis.model';
 import { Deck, DeckCardPrintingsResponse, DeckEditorTokensResponse, DeckFormat, DeckSection, DeckSectionsResponse, DeckTokensResponse, DeckVisibility } from '../models/deck.model';
 
+type DeckVersionGuard = Pick<Deck, 'activeVersionId' | 'activeVersionRevision'>;
+
 export interface DeckCardMutationPayload {
   scryfallId?: string;
   name?: string;
@@ -83,6 +85,17 @@ export class DecksApi {
   private readonly http = inject(HttpClient);
   private readonly auth = inject(AuthStore);
   private readonly analysisRequests = new Map<string, Observable<unknown>>();
+
+  invalidateAnalysis(): void {
+    this.analysisRequests.clear();
+  }
+
+  private versionOptions(version?: DeckVersionGuard | null): { headers?: Record<string, string> } {
+    if (!version?.activeVersionId) return {};
+    const headers: Record<string, string> = { 'X-Deck-Version': version.activeVersionId };
+    if (version.activeVersionRevision != null) headers['X-Deck-Revision'] = String(version.activeVersionRevision);
+    return { headers };
+  }
 
   private shareAnalysis<T>(key: string, request: () => Observable<T>): Observable<T> {
     return defer(() => {
@@ -207,7 +220,7 @@ export class DecksApi {
     return this.http.delete<void>(`${API_BASE_URL}/decks/${id}`);
   }
 
-  importDecklist(id: string, decklist: string, commanderSelection: DeckImportCommanderSelectionPayload = {}): Observable<DeckImportResponse> {
+  importDecklist(id: string, decklist: string, commanderSelection: DeckImportCommanderSelectionPayload = {}, version?: DeckVersionGuard | null): Observable<DeckImportResponse> {
     const payload: { decklist: string } & DeckImportCommanderSelectionPayload = { decklist };
     if (commanderSelection.commanderScryfallId) {
       payload.commanderScryfallId = commanderSelection.commanderScryfallId;
@@ -223,41 +236,47 @@ export class DecksApi {
     }
 
     this.analysisRequests.clear();
-    return this.http.post<DeckImportResponse>(`${API_BASE_URL}/decks/${id}/import`, payload);
+    return this.http.post<DeckImportResponse>(`${API_BASE_URL}/decks/${id}/import`, payload, this.versionOptions(version));
   }
 
-  addCard(id: string, payload: DeckCardMutationPayload): Observable<DeckResponse> {
+  addCard(id: string, payload: DeckCardMutationPayload, version?: DeckVersionGuard | null): Observable<DeckResponse> {
     this.analysisRequests.clear();
-    return this.http.post<DeckResponse>(`${API_BASE_URL}/decks/${id}/cards`, payload);
+    return this.http.post<DeckResponse>(`${API_BASE_URL}/decks/${id}/cards`, payload, this.versionOptions(version));
   }
 
-  updateCards(id: string, cards: DeckCardBatchMutationPayload[]): Observable<DeckResponse> {
+  updateCards(id: string, cards: DeckCardBatchMutationPayload[], version?: DeckVersionGuard | null): Observable<DeckResponse> {
     this.analysisRequests.clear();
-    return this.http.patch<DeckResponse>(`${API_BASE_URL}/decks/${id}/cards`, { cards });
+    return this.http.patch<DeckResponse>(`${API_BASE_URL}/decks/${id}/cards`, { cards }, this.versionOptions(version));
   }
 
-  replaceCommanders(id: string, cards: CommanderReplacementPayload[]): Observable<DeckResponse> {
+  replaceCommanders(id: string, cards: CommanderReplacementPayload[], version?: DeckVersionGuard | null): Observable<DeckResponse> {
     this.analysisRequests.clear();
-    return this.http.put<DeckResponse>(`${API_BASE_URL}/decks/${id}/commanders`, { cards });
+    return this.http.put<DeckResponse>(`${API_BASE_URL}/decks/${id}/commanders`, { cards }, this.versionOptions(version));
   }
 
-  updateCard(id: string, deckCardId: string, payload: { quantity?: number; section?: DeckSection }): Observable<DeckResponse> {
+  updateCard(id: string, deckCardId: string, payload: { quantity?: number; section?: DeckSection }, version?: DeckVersionGuard | null): Observable<DeckResponse> {
     this.analysisRequests.clear();
-    return this.http.patch<DeckResponse>(`${API_BASE_URL}/decks/${id}/cards/${deckCardId}`, payload);
+    return this.http.patch<DeckResponse>(`${API_BASE_URL}/decks/${id}/cards/${deckCardId}`, payload, this.versionOptions(version));
   }
 
   printings(id: string, deckCardId: string): Observable<DeckCardPrintingsResponse> {
     return this.http.get<DeckCardPrintingsResponse>(`${API_BASE_URL}/decks/${id}/cards/${deckCardId}/printings`);
   }
 
-  selectPrinting(id: string, deckCardId: string, scryfallId: string): Observable<DeckResponse> {
+  selectPrinting(id: string, deckCardId: string, scryfallId: string, version?: DeckVersionGuard | null): Observable<DeckResponse> {
     this.analysisRequests.clear();
-    return this.http.patch<DeckResponse>(`${API_BASE_URL}/decks/${id}/cards/${deckCardId}/printing`, { scryfallId });
+    return this.http.patch<DeckResponse>(`${API_BASE_URL}/decks/${id}/cards/${deckCardId}/printing`, { scryfallId }, this.versionOptions(version));
   }
 
-  removeCard(id: string, deckCardId: string): Observable<DeckResponse> {
+  moveCard(id: string, deckCardId: string, section: DeckSection, quantity: number, version?: DeckVersionGuard | null): Observable<DeckResponse> {
     this.analysisRequests.clear();
-    return this.http.delete<DeckResponse>(`${API_BASE_URL}/decks/${id}/cards/${deckCardId}`);
+    return this.http.post<DeckResponse>(`${API_BASE_URL}/decks/${id}/cards/${deckCardId}/move`,
+      { section, quantity }, this.versionOptions(version));
+  }
+
+  removeCard(id: string, deckCardId: string, version?: DeckVersionGuard | null): Observable<DeckResponse> {
+    this.analysisRequests.clear();
+    return this.http.delete<DeckResponse>(`${API_BASE_URL}/decks/${id}/cards/${deckCardId}`, this.versionOptions(version));
   }
 
   validateCommander(id: string, _skipGlobalLoading = false): Observable<CommanderValidationResponse> {

@@ -731,16 +731,6 @@ h2 {
   font-weight: 850;
 }
 
-.admin-users-pagination-actions {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.6rem;
-  color: rgb(var(--cz-text-rgb) / 72%);
-  font-size: 0.78rem;
-  font-weight: 900;
-  white-space: nowrap;
-}
-
 @media (min-width: 721px) and (max-width: 1500px) {
   .admin-users-filters {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1089,7 +1079,4 @@ h2 {
     flex-direction: column;
   }
 
-  .admin-users-pagination-actions {
-    justify-content: space-between;
-  }
 }

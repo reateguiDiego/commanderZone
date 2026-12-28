@@ -30,15 +30,54 @@ func deckCardRoute(method, path string) bool {
 	case 4:
 		return method == http.MethodPatch || method == http.MethodDelete
 	case 5:
-		return p[4] == "printings" && method == http.MethodGet || p[4] == "printing" && method == http.MethodPatch
+		return p[4] == "printings" && method == http.MethodGet || p[4] == "printing" && method == http.MethodPatch || p[4] == "move" && method == http.MethodPost
 	}
 	return false
+}
+
+func (e *deckCardEditor) move(id string, payload map[string]any) error {
+	i := e.find(id)
+	if i < 0 {
+		return cardFailure(404, "Deck card not found.")
+	}
+	section, err := deckCardSection(payload["section"])
+	if err != nil {
+		return err
+	}
+	line := e.lines[i]
+	quantity := deckQuantity(payload["quantity"])
+	if quantity < 1 || quantity > line.Quantity {
+		return cardFailure(400, "Invalid quantity to move.")
+	}
+	if section == line.Section {
+		return nil
+	}
+	if section == "commander" {
+		count := 0
+		for _, candidate := range e.lines {
+			if candidate.Section == "commander" {
+				count += candidate.Quantity
+			}
+		}
+		if quantity != 1 || count >= 2 {
+			return cardFailure(400, "Commander decks can use at most two commanders.")
+		}
+	}
+	if quantity == line.Quantity {
+		return e.edit(id, map[string]any{"section": section}, false)
+	}
+	line.Quantity -= quantity
+	if err = e.save(i, line); err != nil {
+		return err
+	}
+	return e.add(line.CardID, section, quantity)
 }
 
 type deckCardError struct {
 	status  int
 	message string
 	matches []any
+	code    string
 }
 
 func (e *deckCardError) Error() string { return e.message }
@@ -200,7 +239,7 @@ func resolveDeckCard(ctx context.Context, q queryer, p map[string]any) (string, 
 		for _, r := range rows {
 			matches = append(matches, cardView(r))
 		}
-		return "", &deckCardError{409, "Card resolution is ambiguous.", matches}
+		return "", &deckCardError{status: 409, message: "Card resolution is ambiguous.", matches: matches}
 	}
 	return rows[0]["id"].(string), nil
 }
@@ -380,6 +419,9 @@ func (s service) mutateDeckCards(ctx context.Context, w http.ResponseWriter, r *
 			if e.matches != nil {
 				body["matches"] = e.matches
 			}
+			if e.code != "" {
+				body["code"] = e.code
+			}
 			writeJSON(w, e.status, body)
 			return
 		}
@@ -437,13 +479,25 @@ func (s service) mutateDeckCards(ctx context.Context, w http.ResponseWriter, r *
 		writeJSON(w, 200, map[string]any{"deckCardId": p[3], "data": data})
 		return
 	}
+	versionID, err := activeVersionForWrite(ctx, tx, id, r)
+	if err != nil {
+		fail(err)
+		return
+	}
+	before, err := readVersionCards(ctx, tx, id)
+	if err != nil {
+		fail(err)
+		return
+	}
 	payload := map[string]any{}
 	if json.NewDecoder(r.Body).Decode(&payload) != nil || payload == nil {
 		payload = map[string]any{}
 	}
 	status := 200
-	printing := len(p) == 5
+	printing := len(p) == 5 && p[4] == "printing"
 	switch {
+	case len(p) == 5 && p[4] == "move":
+		err = editor.move(p[3], payload)
 	case printing:
 		err = editor.printing(p[3], payload)
 	case p[2] == "commanders":
@@ -494,6 +548,15 @@ func (s service) mutateDeckCards(ctx context.Context, w http.ResponseWriter, r *
 		}
 	}
 	if err != nil {
+		fail(err)
+		return
+	}
+	after, err := readVersionCards(ctx, tx, id)
+	if err != nil {
+		fail(err)
+		return
+	}
+	if err = recordActiveVersionChange(ctx, tx, id, versionID, "edit", before, after); err != nil {
 		fail(err)
 		return
 	}

@@ -216,6 +216,15 @@ func (s service) duplicateOwnedDeck(ctx context.Context, w http.ResponseWriter, 
 		internal(err)
 		return
 	}
+	if _, err = ensureDeckVersion(ctx, tx, id); err != nil {
+		internal(err)
+		return
+	}
+	copyRow, err = readObject(ctx, tx, `SELECT to_jsonb(d) FROM deck d WHERE id=$1`, id)
+	if err != nil {
+		internal(err)
+		return
+	}
 	result, err := s.buildDeckPayload(ctx, tx, copyRow, lang)
 	if err != nil {
 		internal(err)

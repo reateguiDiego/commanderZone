@@ -343,6 +343,10 @@ func (s service) saveBasicAnalysis(ctx context.Context, w http.ResponseWriter, i
 		return false
 	}
 	defer tx.Rollback(context.Background())
+	var deckID string
+	if err = tx.QueryRow(ctx, `SELECT id FROM deck WHERE id=$1 FOR SHARE`, id).Scan(&deckID); err != nil {
+		return false
+	}
 	var locked bool
 	if err = tx.QueryRow(ctx, `SELECT pg_try_advisory_xact_lock(hashtextextended($1,0))`, "deck-analysis:basic:"+id).Scan(&locked); err != nil || !locked {
 		return false
@@ -448,6 +452,10 @@ func persistBasicAnalysis(ctx context.Context, tx pgx.Tx, id string, fields, res
 }
 
 func calculateAndSaveBracket(ctx context.Context, tx pgx.Tx, id string) (map[string]any, error) {
+	var deckID string
+	if err := tx.QueryRow(ctx, `SELECT id FROM deck WHERE id=$1 FOR SHARE`, id).Scan(&deckID); err != nil {
+		return nil, err
+	}
 	var locked bool
 	err := tx.QueryRow(ctx, `SELECT pg_try_advisory_xact_lock(hashtextextended($1,0))`, "deck-analysis:basic:"+id).Scan(&locked)
 	if err != nil {
