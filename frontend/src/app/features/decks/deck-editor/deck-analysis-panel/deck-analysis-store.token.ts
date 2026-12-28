@@ -1,5 +1,6 @@
 import { InjectionToken, Signal } from '@angular/core';
 import { Card } from '../../../../core/models/card.model';
+import { Deck, DeckToken, UnresolvedDeckToken } from '../../../../core/models/deck.model';
 import { HoverListState, OpeningHandCard, CardPreviewState } from '../../models/deck-editor.models';
 import { DeckAnalysis } from '../../services/deck-analysis.service';
 import type { ManaSourceColor } from '../../utils/deck-mana-source-profiles';
@@ -20,6 +21,10 @@ export interface DeckAnalysisManaSourceProfile {
 }
 
 export interface DeckAnalysisStore {
+  readonly deck: Signal<Deck | null>;
+  readonly tokens?: Signal<DeckToken[]>;
+  readonly unresolvedTokens?: Signal<UnresolvedDeckToken[]>;
+  readonly cachedImageUrls?: Signal<Readonly<Record<string, string | null>>>;
   readonly analysis: Signal<DeckAnalysis>;
   readonly visibleTypeMetrics: Signal<readonly DeckAnalysisMetric[]>;
   readonly visibleUtilityMetrics: Signal<readonly DeckAnalysisMetric[]>;

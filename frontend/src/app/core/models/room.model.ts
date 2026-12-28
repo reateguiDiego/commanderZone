@@ -50,6 +50,10 @@ export interface CurrentRoomSummary {
   visibility: RoomVisibility;
   format: RoomFormat;
   maxPlayers: number;
+  ownerId?: string;
+  startingLife?: number;
+  timerMode?: RoomTimerMode;
+  timerDurationSeconds?: number;
   mulliganRule: RoomMulliganRule;
   firstMulliganFree: boolean;
   playerCount: number;

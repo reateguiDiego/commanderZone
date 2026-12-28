@@ -1,5 +1,8 @@
 <header class="topbar">
   <div class="page-header-context">
+    @if (roomInfo(); as room) {
+      <app-game-table-room-details [room]="room" />
+    }
     @if (specialEntities.dayNight(); as dayNight) {
       <div class="day-night-indicator" [attr.data-mode]="dayNight.state['mode'] ?? 'day'">
         <lucide-icon [name]="dayNight.state['mode'] === 'night' ? 'moon-star' : 'sun'" size="14" aria-hidden="true" />
@@ -20,10 +23,25 @@
       />
     </div>
 
-    <app-game-table-header-menu
-      (settingsSelected)="openSettings()"
-      (logoffSelected)="logout()"
-    />
+    @if (playtest()) {
+      <span>{{ 'playtestSession.label' | runtimeTranslate }}</span>
+      <button
+        czCloseButton
+        czButton="icon"
+        czButtonSize="sm"
+        czButtonTone="danger"
+        class="playtest-exit-button"
+        type="button"
+        [attr.aria-label]="'game.contextMenu.labels.leaveTable' | runtimeTranslate"
+        [title]="'game.contextMenu.labels.leaveTable' | runtimeTranslate"
+        (click)="exitPlaytest.emit()"
+      ></button>
+    } @else {
+      <app-game-table-header-menu
+        (settingsSelected)="openSettings()"
+        (logoffSelected)="logout()"
+      />
+    }
   </div>
 </header>
 
@@ -31,8 +49,10 @@
   <lucide-icon name="chevron-down" size="14" strokeWidth="2.8" />
 </span>
 
-<app-dashboard-settings-modal
-  [open]="settingsOpen()"
-  (closeRequested)="closeSettings()"
-  (accountDeleted)="logout()"
-/>
+@if (!playtest()) {
+  <app-dashboard-settings-modal
+    [open]="settingsOpen()"
+    (closeRequested)="closeSettings()"
+    (accountDeleted)="logout()"
+  />
+}

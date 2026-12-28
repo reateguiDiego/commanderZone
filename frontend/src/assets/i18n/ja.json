@@ -1,4 +1,14 @@
 {
+  "playtestSession": {
+    "label": "プレイテスト",
+    "inUse": "このプレイテストは別のタブで開かれています。そのタブを閉じて続行してください。",
+    "lockUnavailable": "このブラウザーでは同時編集からプレイテストを保護できません。安全な接続を使用してください。",
+    "saveUnavailable": "このゲームを保存できませんでした。別のタブで置き換えられたか、ローカルストレージがいっぱいの可能性があります。",
+    "backToDecks": "デッキ一覧に戻る",
+    "missingDeck": "このPlaytestのデッキが見つかりません。デッキからPlaytestを開いてください。",
+    "actionFailed": "ローカル操作を完了できませんでした。"
+  },
+  "gameplayPopout": {"activityTitle":"対戦アクティビティ","openWindow":"別ウィンドウで開く","returnToTable":"テーブルに戻す","windowBlocked":"ブラウザがウィンドウをブロックしました。ポップアップを許可してください。"},
   "reports": {
     "actions": { "reportPlayer": "プレイヤーを通報", "reportMessage": "メッセージを通報" },
     "modal": { "title": "通報", "submit": "通報を送信", "reporting": "{{ name }}を通報", "categoryLabel": "カテゴリ", "commentLabel": "追加の詳細", "commentPlaceholder": "何が起きたのかをモデレーターにお知らせください。", "commentRequiredHint": "問題を説明してください。", "commentRequired": "このカテゴリでは説明が必要です。", "success": "通報を送信しました。\nCommanderZoneを居心地のよい場所に保つご協力に感謝します。" },
@@ -386,6 +396,13 @@
   },
   "navigation": {
     "dashboard": {
+      "savedPlaytest": {
+        "existingTitle": "進行中のプレイテストがあります",
+        "existingMessage": "新しく開始すると、前のプレイテストは削除されます。",
+        "new": "新規",
+        "title": "途中のプレイテストがあります",
+        "resume": "再開"
+      },
       "dashboardHome": {
         "commandersArrivalHeadline": "あなたの統率者たちは血に飢えています",
         "welcome": "ようこそ"
@@ -1195,6 +1212,23 @@
     }
   },
   "gameLog": {
+    "mulligan": {
+      "scryConfirmed": "{{ actor }}がマリガン後の占術を完了しました。",
+      "kept": "{{ actor }}が手札をキープしました。",
+      "taken": "{{ actor }}がマリガンしました。"
+    },
+    "attachment": {
+      "removed": "{{ actor }}がカードを外しました。",
+      "created": "{{ actor }}がカードをつけました。"
+    },
+    "arrow": {
+      "removed": "{{ actor }}が矢印を削除しました。",
+      "created": "{{ actor }}が矢印を作成しました。"
+    },
+    "stack": {
+      "itemRemoved": "{{ actor }}がスタックから項目を取り除きました。",
+      "cardAdded": "{{ actor }}がカードをスタックに置きました。"
+    },
     "history": {
       "loading": "メッセージを読み込んでいます…"
     },
@@ -1235,6 +1269,10 @@
       "phaseChanged": "{{ actor }} は {{ phase }}・フェイズに進みました。"
     },
     "library": {
+      "putTop": "{{ actor }}がカードをライブラリーの一番上に置きました。",
+      "putBottom": "{{ actor }}がカードをライブラリーの一番下に置きました。",
+      "reorderTop": "{{ actor }}がライブラリーの上から{{ count }}枚を並べ替えました。",
+      "moveTop": "{{ actor }}がライブラリーの上から{{ count }}枚を{{ toZone }}に移動しました。",
       "draw": "{{ actor }}はカードを引きました。",
       "drawMany": "{{ actor }} が {{ count }} カードを盗みました。",
       "playTopFaceDown": "{{ actor }} はライブラリーの最初のカードを裏向きでプレイしました。",
@@ -1260,6 +1298,9 @@
       "voteExpiredWait": "切断投票の有効期限が切れました。テーブルは待機します。"
     },
     "zone": {
+      "movedAll": "{{ actor }}が{{ count }}枚を{{ fromZone }}から{{ toZone }}に移動しました。",
+      "randomSelected": "{{ actor }}が「{{ fromZone }}」からカードを無作為に1枚選びました：{{ cardName }}。",
+      "randomSelectedHidden": "{{ actor }}が「{{ fromZone }}」からカードを無作為に1枚選びました。",
       "battlefield": "戦場",
       "graveyard": "墓地",
       "exile": "追放領域",
@@ -1269,6 +1310,10 @@
       "zone": "領域"
     },
     "card": {
+      "movedMany": "{{ actor }}が{{ count }}枚を{{ fromZone }}から{{ toZone }}に移動しました。",
+      "faceChanged": "{{ actor }}が{{ cardName }}を{{ faceName }}に変更しました。",
+      "turnedFaceDown": "{{ actor }}がカードを裏向きにしました。",
+      "turnedFaceUp": "{{ actor }}がカードを表向きにしました。",
       "faceDownInspected": "{{ actor }} は裏向きのカードを確認しました。",
       "controllerChanged": "{{ actor }} はカードのコントローラーを {{ target }} に変更しました。",
       "revealed": "{{ actor }} は自分の{{ zone }}からカードを1枚 {{ recipients }} に公開しました。",
@@ -1283,7 +1328,12 @@
     "audience": {
       "all": "すべてのプレイヤー"
     },
-    "cardStats": {},
+    "cardStats": {
+      "defenseChanged": "{{ actor }}が{{ cardName }}の守備値を{{ previousDefense }}から{{ defense }}に変更しました。",
+      "sagaChanged": "{{ actor }}が{{ cardName }}の章を{{ previousChapter }}から{{ chapter }}に変更しました。",
+      "loyaltyChanged": "{{ actor }}が{{ cardName }}の忠誠度を{{ previousValue }}から{{ value }}に変更しました。",
+      "powerToughnessChanged": "{{ actor }}が{{ cardName }}を{{ previousPower }}/{{ previousToughness }}から{{ power }}/{{ toughness }}に変更しました。"
+    },
     "cardCounter": {
       "changed": "{{ actor }} は、{{ counter }} カウンターを {{ value }} に置きました。"
     },

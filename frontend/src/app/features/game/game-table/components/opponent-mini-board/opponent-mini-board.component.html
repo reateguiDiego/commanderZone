@@ -98,6 +98,7 @@
       />
     } @else {
       <app-opponent-mini-battlefield
+        [expanded]="expanded()"
         [playerId]="opponent.id"
         [cards]="opponent.state.zones.battlefield"
         [mechanicCards]="mechanicCards()"

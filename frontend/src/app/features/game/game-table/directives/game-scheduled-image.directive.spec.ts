@@ -68,6 +68,18 @@ describe('GameScheduledImageDirective', () => {
     expect(image.hasAttribute('aria-busy')).toBe(false);
   });
 
+  it('displays a previously loaded card without scheduling another preload', () => {
+    fixture.nativeElement.classList.add('playtest');
+    Object.defineProperty(image, 'complete', { configurable: true, value: true });
+    Object.defineProperty(image, 'naturalWidth', { configurable: true, value: 100 });
+    image.dispatchEvent(new Event('load'));
+    fixture.componentRef.setInput('priority', 'background');
+    fixture.detectChanges();
+    expect(scheduledRequest).toBeNull();
+    expect(image.getAttribute('src')).toBe('https://cards.example.test/test-card.jpg');
+    expect(image.hasAttribute('aria-busy')).toBe(false);
+  });
+
   it('keeps a styled fallback when the image cannot be loaded', () => {
     image.dispatchEvent(new Event('error'));
 

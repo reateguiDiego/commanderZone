@@ -27,6 +27,7 @@ class ModalRouteComponent {
 describe('App', () => {
   const authStore = {
     initialize: vi.fn().mockResolvedValue(undefined),
+    user: signal(null),
   };
   let resolveSlowNavigation: ((value: boolean) => void) | null = null;
 

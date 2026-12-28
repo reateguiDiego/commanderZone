@@ -16,6 +16,9 @@ func runtimeEventLogEntries(game *state.GameState, command protocol.CommandEnvel
 	if game == nil {
 		return nil
 	}
+	if command.Type == "zone.random_card.selected" && firstString(payload["instanceId"]) == "" {
+		return nil
+	}
 	displayName := playerDisplayName(game, actorID)
 	message := runtimeLogMessage(game, command, payload, displayName)
 	if strings.TrimSpace(message) == "" {
@@ -33,6 +36,14 @@ func runtimeEventLogEntries(game *state.GameState, command protocol.CommandEnvel
 	if instanceID := firstString(payload["instanceId"], command.Payload["instanceId"]); instanceID != "" && runtimeLogIncludesCardReference(command.Type) {
 		entry["cardInstanceId"] = instanceID
 		if location, ok := game.Loc[instanceID]; ok {
+			entry["cardPlayerId"] = location.PlayerID
+			entry["cardZone"] = string(location.Zone)
+		}
+	}
+	if command.Type == "zone.random_card.selected" {
+		if instanceID := runtimePublicRandomSelection(game, payload); instanceID != "" {
+			entry["cardInstanceId"] = instanceID
+			location := game.Loc[instanceID]
 			entry["cardPlayerId"] = location.PlayerID
 			entry["cardZone"] = string(location.Zone)
 		}
@@ -138,7 +149,11 @@ func runtimeLogSemantic(game *state.GameState, command protocol.CommandEnvelopeV
 	case "zone.random_card.selected":
 		params := baseParams()
 		params["fromZone"] = firstString(payload["zone"], command.Payload["zone"])
-		return semantic("gameLog.zone.randomSelected", params, []string{actorPlayerID}, nil)
+		var cardIDs []string
+		if instanceID := runtimePublicRandomSelection(game, payload); instanceID != "" {
+			cardIDs = []string{instanceID}
+		}
+		return semantic("gameLog.zone.randomSelected", params, []string{actorPlayerID}, cardIDs)
 	case "zone.move_all":
 		params := baseParams()
 		params["count"] = intFromPayload(payload, "count", 0)
@@ -593,6 +608,9 @@ func runtimeLogRevealZone(game *state.GameState, command protocol.CommandEnvelop
 }
 
 func runtimePrivateRevealLogEntries(game *state.GameState, command protocol.CommandEnvelopeV2, payload map[string]any, publicEntries []map[string]any) map[string][]map[string]any {
+	if command.Type == "zone.random_card.selected" {
+		return runtimePrivateRandomSelectionLog(game, payload, publicEntries)
+	}
 	if len(publicEntries) != 1 || firstBool(payload["stop"], command.Payload["stop"]) {
 		return nil
 	}
@@ -651,6 +669,41 @@ func runtimePrivateRevealLogEntries(game *state.GameState, command protocol.Comm
 		privateEntries[viewerID] = []map[string]any{entry}
 	}
 	return privateEntries
+}
+
+func runtimePublicRandomSelection(game *state.GameState, payload map[string]any) string {
+	instanceID := firstString(payload["instanceId"])
+	instance, hasInstance := game.Instances[instanceID]
+	location, hasLocation := game.Loc[instanceID]
+	if instanceID != "" && hasInstance && hasLocation && runtimeLogCardIsPublic(instance, location) {
+		return instanceID
+	}
+	return ""
+}
+
+func runtimePrivateRandomSelectionLog(game *state.GameState, payload map[string]any, entries []map[string]any) map[string][]map[string]any {
+	playerID := firstString(payload["playerId"])
+	instanceID := firstString(payload["instanceId"])
+	if len(entries) != 1 || playerID == "" || instanceID == "" ||
+		runtimePublicRandomSelection(game, payload) != "" || !game.CanViewerSeeCardKey(playerID, instanceID) {
+		return nil
+	}
+	instance, exists := game.Instances[instanceID]
+	location, located := game.Loc[instanceID]
+	if !exists || !located {
+		return nil
+	}
+	entry := cloneRuntimeLogEntry(entries[0])
+	entry["visibility"] = "private"
+	entry["cardInstanceId"] = instanceID
+	entry["cardPlayerId"] = location.PlayerID
+	entry["cardZone"] = string(location.Zone)
+	refs := cloneMap(mapField(entry, "refs"))
+	refs["cards"] = map[string]any{instanceID: map[string]any{
+		"instanceId": instanceID, "cardKey": instance.CardKey, "cardRef": instance.CardKey, "visibility": "private",
+	}}
+	entry["refs"] = refs
+	return map[string][]map[string]any{playerID: {entry}}
 }
 
 func cloneRuntimeLogEntry(entry map[string]any) map[string]any {

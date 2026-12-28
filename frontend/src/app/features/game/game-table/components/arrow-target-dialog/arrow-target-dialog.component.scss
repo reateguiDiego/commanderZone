@@ -228,45 +228,6 @@
   padding-top: 0.15rem;
 }
 
-.arrow-target-dialog button {
-  min-height: 2.55rem;
-  padding: 0 0.95rem;
-  border: 1px solid rgb(var(--gold-rgb) / 24%);
-  border-radius: 8px;
-  color: var(--game-text);
-  font: inherit;
-  font-size: 0.88rem;
-  font-weight: 850;
-  cursor: pointer;
-  transition:
-    border-color 140ms ease,
-    background 140ms ease,
-    transform 140ms ease;
-}
-
-.secondary-button {
-  background: rgb(var(--highlight-rgb) / 5%);
-}
-
-.primary-button {
-  background:
-    linear-gradient(180deg, rgb(var(--highlight-rgb) / 16%), transparent),
-    var(--game-accent);
-  color: #17110a;
-  border-color: rgb(var(--gold-rgb) / 66%);
-  box-shadow: 0 0.65rem 1.4rem rgb(var(--shadow-rgb) / 22%);
-}
-
-.arrow-target-dialog button:focus-visible {
-  outline: 3px solid rgb(var(--gold-rgb) / 22%);
-  outline-offset: 2px;
-}
-
-.arrow-target-dialog button:hover {
-  border-color: rgb(var(--gold-rgb) / 76%);
-  transform: translateY(-1px);
-}
-
 @media (max-width: 30rem) {
   .arrow-target-dialog footer {
     display: grid;
@@ -275,5 +236,46 @@
 
   .primary-button {
     order: -1;
+  }
+}
+
+:host(:not(.playtest)) {
+  .arrow-target-dialog button {
+    min-height: 2.55rem;
+    padding: 0 0.95rem;
+    border: 1px solid rgb(var(--gold-rgb) / 24%);
+    border-radius: 8px;
+    color: var(--game-text);
+    font: inherit;
+    font-size: 0.88rem;
+    font-weight: 850;
+    cursor: pointer;
+    transition:
+      border-color 140ms ease,
+      background 140ms ease,
+      transform 140ms ease;
+  }
+
+  .secondary-button {
+    background: rgb(var(--highlight-rgb) / 5%);
+  }
+
+  .primary-button {
+    background:
+      linear-gradient(180deg, rgb(var(--highlight-rgb) / 16%), transparent),
+      var(--game-accent);
+    color: #17110a;
+    border-color: rgb(var(--gold-rgb) / 66%);
+    box-shadow: 0 0.65rem 1.4rem rgb(var(--shadow-rgb) / 22%);
+  }
+
+  .arrow-target-dialog button:focus-visible {
+    outline: 3px solid rgb(var(--gold-rgb) / 22%);
+    outline-offset: 2px;
+  }
+
+  .arrow-target-dialog button:hover {
+    border-color: rgb(var(--gold-rgb) / 76%);
+    transform: translateY(-1px);
   }
 }

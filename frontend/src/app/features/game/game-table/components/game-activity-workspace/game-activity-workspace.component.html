@@ -1,0 +1,26 @@
+<div class="workspace">
+  <aside class="opponents-pane" [attr.aria-label]="'game.gameTable.opponents' | runtimeTranslate">
+    <div class="opponents-content"><ng-content select="[workspace-opponents]" /></div>
+  </aside>
+
+  <section class="feeds-pane">
+    <header class="feed-tabs">
+      <app-tab-list
+        [items]="tabs()"
+        [activeId]="activeTab()"
+        ariaLabel="game.gameTable.gameLog"
+        (tabSelected)="tabSelected.emit($event)"
+      />
+    </header>
+    <div class="feeds">
+      <section class="feed-pane" [class.active]="activeTab() === 'log'">
+        <h2 class="feed-title">{{ 'game.gameTable.gameLog' | runtimeTranslate }}</h2>
+        <div class="feed-content"><ng-content select="[workspace-log]" /></div>
+      </section>
+      <section class="feed-pane" [class.active]="activeTab() === 'chat'">
+        <h2 class="feed-title">{{ 'game.gameTable.chat' | runtimeTranslate }}</h2>
+        <div class="feed-content"><ng-content select="[workspace-chat]" /></div>
+      </section>
+    </div>
+  </section>
+</div>

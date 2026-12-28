@@ -49,19 +49,34 @@
           </div>
         }
 
-        <button
-          type="button"
-          czButton="icon"
-          czButtonSize="sm"
-          czButtonTone="danger"
-          class="mulligan-close-button"
-          data-testid="mulligan-close"
-          [attr.aria-label]="'shared.text.close' | runtimeTranslate"
-          [title]="'shared.text.close' | runtimeTranslate"
-          (click)="dismiss()"
-        >
-          <lucide-icon name="x" size="18" aria-hidden="true" />
-        </button>
+        @if (playtest()) {
+          <button
+            type="button"
+            czCloseButton
+            czButton="icon"
+            czButtonSize="sm"
+            czButtonTone="danger"
+            class="mulligan-close-button"
+            data-testid="mulligan-close"
+            [attr.aria-label]="'shared.text.close' | runtimeTranslate"
+            [title]="'shared.text.close' | runtimeTranslate"
+            (click)="dismiss()"
+          ></button>
+        } @else {
+          <button
+            type="button"
+            czButton="icon"
+            czButtonSize="sm"
+            czButtonTone="danger"
+            class="mulligan-close-button"
+            data-testid="mulligan-close"
+            [attr.aria-label]="'shared.text.close' | runtimeTranslate"
+            [title]="'shared.text.close' | runtimeTranslate"
+            (click)="dismiss()"
+          >
+            <lucide-icon name="x" size="18" aria-hidden="true" />
+          </button>
+        }
       </header>
 
       <div class="mulligan-content" [attr.data-status]="status()">

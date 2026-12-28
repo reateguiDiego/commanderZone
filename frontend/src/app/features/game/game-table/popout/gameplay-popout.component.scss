@@ -1,0 +1,80 @@
+:host {
+  display: contents;
+}
+
+.popout-toolbar {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 14050;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 3.25rem;
+  padding: 0 0.75rem;
+  border-bottom: 1px solid rgb(var(--cz-primary-rgb) / 32%);
+  background:
+    linear-gradient(110deg, rgb(var(--cz-primary-rgb) / 9%), transparent 58%),
+    var(--cz-surface);
+  box-shadow: 0 0.3rem 1rem rgb(var(--cz-bg-rgb) / 35%);
+}
+
+.popout-toolbar-title {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-width: 0;
+  color: var(--cz-text);
+  font-size: clamp(0.9rem, 1.5vw, 1.15rem);
+  font-weight: 800;
+}
+
+.popout-toolbar-title lucide-icon {
+  display: inline-flex;
+  padding: 0.4rem;
+  border: 1px solid rgb(var(--cz-primary-rgb) / 28%);
+  border-radius: 9px;
+  background: rgb(var(--cz-primary-rgb) / 8%);
+  color: var(--cz-primary);
+}
+
+.popout-return {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.15rem;
+  height: 2.15rem;
+  min-height: 2.15rem;
+  padding: 0;
+  border: 1px solid rgb(var(--cz-primary-rgb) / 42%);
+  border-radius: 8px;
+  background: rgb(var(--cz-primary-rgb) / 10%);
+  color: var(--cz-primary);
+  cursor: pointer;
+}
+
+.popout-return:hover,
+.popout-return:focus-visible {
+  border-color: rgb(var(--cz-primary-rgb) / 75%);
+  background: rgb(var(--cz-primary-rgb) / 20%);
+  color: var(--cz-text);
+}
+
+.popout-return:focus-visible {
+  outline: 2px solid var(--cz-primary);
+  outline-offset: 2px;
+}
+
+.popout-notice {
+  position: fixed;
+  top: 3.5rem;
+  left: 50%;
+  z-index: 14050;
+  width: max-content;
+  max-width: min(20rem, calc(100vw - 2rem));
+  padding: 0.65rem;
+  border: 1px solid var(--cz-warning);
+  border-radius: 0.5rem;
+  background: var(--cz-surface);
+  color: var(--cz-text);
+  transform: translateX(-50%);
+}

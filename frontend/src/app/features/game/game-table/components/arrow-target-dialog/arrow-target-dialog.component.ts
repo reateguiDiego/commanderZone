@@ -1,5 +1,6 @@
 import { RuntimeTranslatePipe } from '../../../../../core/localization/runtime-translate.pipe';
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { CzButtonDirective } from '../../../../../shared/ui/button/button.directive';
 import { PlayerView } from '../../game-table.store';
 import { playerIsDefeated } from '../../utils/game-player-defeat';
 
@@ -11,12 +12,14 @@ export interface ArrowTargetDialogValue {
 
 @Component({
   selector: 'app-arrow-target-dialog',
-  imports: [RuntimeTranslatePipe],
+  imports: [RuntimeTranslatePipe, CzButtonDirective],
   templateUrl: './arrow-target-dialog.component.html',
   styleUrl: './arrow-target-dialog.component.scss',
+  host: { '[class.playtest]': 'playtest()' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ArrowTargetDialogComponent {
+  readonly playtest = input(false);
   readonly players = input.required<readonly PlayerView[]>();
   readonly selectedPlayerId = input.required<string>();
   readonly multipleTargets = input(false);

@@ -2245,6 +2245,39 @@ func TestRandomPrivateZoneSelectionDoesNotLeakPublicIdentity(t *testing.T) {
 	if private.Data["cardKey"] == nil || private.Data["instanceId"] == nil {
 		t.Fatalf("owner did not receive selected card identity: %#v", private.Data)
 	}
+	publicLog := patchForVisibility(result.Patches, protocol.VisibilityPublic, "eventLog.append")
+	privateLog := patchForVisibility(result.Patches, protocol.PlayerVisibility("p1"), "eventLog.append")
+	if publicLog == nil || privateLog == nil {
+		t.Fatalf("missing public/private selection logs: %#v", result.Patches)
+	}
+	publicEntries := publicLog.Data["entries"].([]map[string]any)
+	privateEntries := privateLog.Data["entries"].([]map[string]any)
+	if publicEntries[0]["cardInstanceId"] != nil || privateEntries[0]["cardInstanceId"] != private.Data["instanceId"] ||
+		privateEntries[0]["id"] != publicEntries[0]["id"] || privateEntries[0]["visibility"] != "private" {
+		t.Fatalf("incorrect selection log visibility: public=%#v private=%#v", publicEntries, privateEntries)
+	}
+
+	game := testState()
+	card := game.Instances["i1"]
+	card.Zone = state.ZoneGraveyard
+	game.Instances["i1"] = card
+	game.Zones["p1"] = state.PlayerZones{Graveyard: []string{"i1"}}
+	game.Loc["i1"] = state.Location{PlayerID: "p1", Zone: state.ZoneGraveyard}
+	publicActor := NewGameActor("game-1", game, nil, 8, DefaultAppliers())
+	selected := publicActor.ApplyDirect(context.Background(), command("game-1", 1, "random-public", "zone.random_card.selected", map[string]any{
+		"playerId": "p1", "zone": "graveyard",
+	}), "p1")
+	if selected.Err != nil {
+		t.Fatalf("public random select failed: %v", selected.Err)
+	}
+	publicLog = patchForVisibility(selected.Patches, protocol.VisibilityPublic, "eventLog.append")
+	if publicLog == nil {
+		t.Fatal("missing public selection log")
+	}
+	publicEntries = publicLog.Data["entries"].([]map[string]any)
+	if publicEntries[0]["cardInstanceId"] != "i1" || publicEntries[0]["i18nKey"] != "gameLog.zone.randomSelected" {
+		t.Fatalf("public selection missing card identity or translation key: %#v", publicEntries)
+	}
 }
 
 func TestDungeonMarkerAndFaceChangeRuntimePatches(t *testing.T) {

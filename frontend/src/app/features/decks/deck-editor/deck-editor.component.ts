@@ -14,6 +14,7 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { LucideAngularModule } from 'lucide-angular';
 import { PageHeaderStore } from '../../../core/ui/page-header.store';
+import { PlaytestLaunchService } from '../../game/playtest/playtest-launch.service';
 import { LoadingStore } from '../../../core/loading/loading.store';
 import { Card } from '../../../core/models/card.model';
 import { isLandscapeCardFace } from '../../../shared/utils/card-reading-orientation';
@@ -126,6 +127,7 @@ export class DeckEditorComponent implements OnDestroy {
     return items;
   });
   private readonly pageHeader = inject(PageHeaderStore);
+  private readonly playtest = inject(PlaytestLaunchService);
   private readonly router = inject(Router);
   private readonly ngZone = inject(NgZone);
   private readonly visualViewport = window.visualViewport ?? null;
@@ -186,6 +188,9 @@ export class DeckEditorComponent implements OnDestroy {
         {
           context: 'deck-editor',
           title: deck.name,
+          playtest: this.store.loading() ? undefined : () => this.playtest.configure(
+            deck, this.store.tokens(), this.store.unresolvedTokens(), this.store.cachedImageUrls(),
+          ),
           commanderArt: primaryCommanderArt
             ? {
                 primaryBackground: primaryCommanderArt,

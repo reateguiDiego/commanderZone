@@ -1,0 +1,36 @@
+:host {
+  display: inline-flex;
+  flex: 0 0 auto;
+}
+
+button.cz-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--window-action-size, 2.15rem);
+  height: var(--window-action-size, 2.15rem);
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 1px solid rgb(var(--cz-primary-rgb) / 42%);
+  border-radius: 8px;
+  background: rgb(var(--cz-primary-rgb) / 10%);
+  color: var(--cz-primary);
+  cursor: pointer;
+}
+
+lucide-icon {
+  scale: var(--window-action-icon-scale, 1);
+}
+
+button:hover,
+button:focus-visible {
+  border-color: rgb(var(--cz-primary-rgb) / 75%);
+  background: rgb(var(--cz-primary-rgb) / 20%);
+  color: var(--cz-text);
+}
+
+button:focus-visible {
+  outline: 2px solid var(--cz-primary);
+  outline-offset: var(--window-action-focus-offset, 2px);
+}

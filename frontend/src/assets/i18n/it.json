@@ -1,4 +1,14 @@
 {
+  "playtestSession": {
+    "label": "Playtest",
+    "inUse": "Questo Playtest è già aperto in un’altra scheda. Chiudila per continuare.",
+    "lockUnavailable": "Il browser non può proteggere il Playtest dalle modifiche simultanee. Usa una connessione sicura.",
+    "saveUnavailable": "Impossibile salvare questa partita. Potrebbe essere stata sostituita in un’altra scheda oppure lo spazio locale è pieno.",
+    "backToDecks": "Torna ai mazzi",
+    "missingDeck": "Il mazzo di questo Playtest non è stato trovato. Apri il Playtest da un mazzo.",
+    "actionFailed": "Impossibile completare l’azione locale."
+  },
+  "gameplayPopout": {"activityTitle":"Attività della partita","openWindow":"Apri in una finestra","returnToTable":"Torna al tavolo","windowBlocked":"Il browser ha bloccato la finestra. Consenti i popup per aprirla."},
   "reports": {
     "actions": { "reportPlayer": "Segnala il giocatore", "reportMessage": "Segnala il messaggio" },
     "modal": { "title": "Segnala", "submit": "Invia la segnalazione", "reporting": "Stai segnalando {{ name }}", "categoryLabel": "Categoria", "commentLabel": "Dettagli aggiuntivi", "commentPlaceholder": "Spiega alla moderazione cosa è successo.", "commentRequiredHint": "Descrivi il problema.", "commentRequired": "Per questa categoria è richiesta una descrizione.", "success": "La tua segnalazione è stata inviata.\nGrazie per contribuire a rendere CommanderZone accogliente." },
@@ -386,6 +396,13 @@
   },
   "navigation": {
     "dashboard": {
+      "savedPlaytest": {
+        "existingTitle": "Hai già un Playtest in corso",
+        "existingMessage": "Se ne inizi uno nuovo, il Playtest precedente verrà eliminato.",
+        "new": "Nuovo",
+        "title": "Hai un Playtest in corso",
+        "resume": "Continua"
+      },
       "dashboardHome": {
         "commandersArrivalHeadline": "I tuoi comandanti hanno sete di sangue",
         "welcome": "Benvenuto"
@@ -1195,6 +1212,23 @@
     }
   },
   "gameLog": {
+    "mulligan": {
+      "scryConfirmed": "{{ actor }} ha risolto lo scrutare del mulligan.",
+      "kept": "{{ actor }} ha tenuto la mano.",
+      "taken": "{{ actor }} ha effettuato un mulligan."
+    },
+    "attachment": {
+      "removed": "{{ actor }} ha staccato una carta.",
+      "created": "{{ actor }} ha assegnato una carta."
+    },
+    "arrow": {
+      "removed": "{{ actor }} ha rimosso una freccia.",
+      "created": "{{ actor }} ha creato una freccia."
+    },
+    "stack": {
+      "itemRemoved": "{{ actor }} ha rimosso un elemento dalla pila.",
+      "cardAdded": "{{ actor }} ha aggiunto una carta alla pila."
+    },
     "history": {
       "loading": "Caricamento dei messaggi…"
     },
@@ -1235,6 +1269,10 @@
       "phaseChanged": "{{ actor }} è passato alla fase di {{ phase }}."
     },
     "library": {
+      "putTop": "{{ actor }} ha messo una carta in cima al grimorio.",
+      "putBottom": "{{ actor }} ha messo una carta in fondo al grimorio.",
+      "reorderTop": "{{ actor }} ha riordinato le prime {{ count }} carte del grimorio.",
+      "moveTop": "{{ actor }} ha spostato {{ count }} carte dalla cima del grimorio a {{ toZone }}.",
       "draw": "{{ actor }} ha pescato una carta.",
       "drawMany": "{{ actor }} ha rubato le carte {{ count }}.",
       "playTopFaceDown": "{{ actor }} ha giocato la prima carta del suo grimorio a faccia in giù.",
@@ -1260,6 +1298,9 @@
       "voteExpiredWait": "Il voto di disconnessione è scaduto. Il tavolo aspetterà."
     },
     "zone": {
+      "movedAll": "{{ actor }} ha spostato {{ count }} carte da {{ fromZone }} a {{ toZone }}.",
+      "randomSelected": "{{ actor }} ha scelto una carta a caso dalla zona «{{ fromZone }}»: {{ cardName }}.",
+      "randomSelectedHidden": "{{ actor }} ha scelto una carta a caso dalla zona «{{ fromZone }}».",
       "battlefield": "campo di battaglia",
       "graveyard": "cimitero",
       "exile": "esilio",
@@ -1269,6 +1310,10 @@
       "zone": "zona"
     },
     "card": {
+      "movedMany": "{{ actor }} ha spostato {{ count }} carte da {{ fromZone }} a {{ toZone }}.",
+      "faceChanged": "{{ actor }} ha cambiato {{ cardName }} in {{ faceName }}.",
+      "turnedFaceDown": "{{ actor }} ha girato una carta a faccia in giù.",
+      "turnedFaceUp": "{{ actor }} ha girato una carta a faccia in su.",
       "faceDownInspected": "{{ actor }} ha guardato una carta a faccia in giù.",
       "controllerChanged": "{{ actor }} ha cambiato il controllore di una carta in {{ target }}.",
       "revealed": "{{ actor }} ha rivelato 1 carta dal suo {{ zone }} a {{ recipients }}.",
@@ -1283,7 +1328,12 @@
     "audience": {
       "all": "tutti i giocatori"
     },
-    "cardStats": {},
+    "cardStats": {
+      "defenseChanged": "{{ actor }} ha cambiato la difesa di {{ cardName }} da {{ previousDefense }} a {{ defense }}.",
+      "sagaChanged": "{{ actor }} ha cambiato il capitolo di {{ cardName }} da {{ previousChapter }} a {{ chapter }}.",
+      "loyaltyChanged": "{{ actor }} ha cambiato la lealtà di {{ cardName }} da {{ previousValue }} a {{ value }}.",
+      "powerToughnessChanged": "{{ actor }} ha cambiato {{ cardName }} da {{ previousPower }}/{{ previousToughness }} a {{ power }}/{{ toughness }}."
+    },
     "cardCounter": {
       "changed": "{{ actor }} inserisce i contatori {{ counter }} in {{ value }}."
     },

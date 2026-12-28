@@ -93,6 +93,7 @@ export class ImagePreloadQueueService {
   request(
     imageUrl: string | null,
     priority: ImagePreloadQueuePriority = 'background',
+    reuseLoaded = false,
   ): ImagePreloadRequest {
     const normalizedUrl = imageUrl?.trim();
     if (!normalizedUrl) {
@@ -109,6 +110,7 @@ export class ImagePreloadQueueService {
         void preloadImage(requestUrl, {
           fetchPriority: FETCH_PRIORITY[priority],
           signal: abortController.signal,
+          ...(reuseLoaded ? { reuseLoaded: true } : {}),
         }).then(complete);
         return () => abortController.abort();
       },

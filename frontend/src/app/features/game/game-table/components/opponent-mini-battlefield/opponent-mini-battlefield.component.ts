@@ -19,8 +19,11 @@ import { isBattlefieldMechanicOverlayCard } from '../../utils/gameplay-card-kind
 import {
   MiniBattlefieldCardLayout,
   MiniBattlefieldSize,
+  NORMAL_MINI_CARD_MAX_HEIGHT,
   layoutOpponentMiniBattlefield,
 } from './opponent-mini-battlefield-layout';
+
+const NORMAL_BOARD_WIDTH = 340;
 
 @Component({
   selector: 'app-opponent-mini-battlefield',
@@ -35,6 +38,7 @@ export class OpponentMiniBattlefieldComponent implements AfterViewInit, OnDestro
   @ViewChild('viewport', { static: true }) private readonly viewport?: ElementRef<HTMLElement>;
 
   readonly playerId = input.required<string>();
+  readonly expanded = input(false);
   readonly cards = input.required<readonly GameCardInstance[]>();
   readonly mechanicCards = input<readonly GameCardInstance[]>([]);
   readonly attachments = input<readonly GameAttachment[]>([]);
@@ -84,6 +88,9 @@ export class OpponentMiniBattlefieldComponent implements AfterViewInit, OnDestro
     const baseLayouts = layoutOpponentMiniBattlefield(this.layoutCards(), this.viewportSize(), {
       boardSize: this.battlefieldSize(),
       getPosition: this.cardPosition(),
+      maxCardHeight: this.expanded()
+        ? NORMAL_MINI_CARD_MAX_HEIGHT * Math.min(1.25, this.viewportSize().width / NORMAL_BOARD_WIDTH)
+        : undefined,
     });
 
     return this.withAttachmentStackLayouts(baseLayouts);

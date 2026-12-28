@@ -1,4 +1,14 @@
 {
+  "playtestSession": {
+    "label": "Плейтест",
+    "inUse": "Этот Playtest уже открыт в другой вкладке. Закройте её, чтобы продолжить.",
+    "lockUnavailable": "Браузер не может защитить Playtest от одновременных изменений. Используйте защищённое соединение.",
+    "saveUnavailable": "Не удалось сохранить игру. Возможно, она была заменена в другой вкладке или локальное хранилище заполнено.",
+    "backToDecks": "Вернуться к колодам",
+    "missingDeck": "Колода для этого Playtest не найдена. Откройте Playtest из колоды.",
+    "actionFailed": "Не удалось выполнить локальное действие."
+  },
+  "gameplayPopout": {"activityTitle":"Активность матча","openWindow":"Открыть в окне","returnToTable":"Вернуть на стол","windowBlocked":"Браузер заблокировал окно. Разрешите всплывающие окна."},
   "reports": {
     "actions": { "reportPlayer": "Пожаловаться на игрока", "reportMessage": "Пожаловаться на сообщение" },
     "modal": { "title": "Пожаловаться", "submit": "Отправить жалобу", "reporting": "Жалоба на {{ name }}", "categoryLabel": "Категория", "commentLabel": "Дополнительная информация", "commentPlaceholder": "Расскажите модераторам, что произошло.", "commentRequiredHint": "Опишите проблему.", "commentRequired": "Для этой категории требуется описание.", "success": "Ваша жалоба отправлена.\nСпасибо, что помогаете сохранять CommanderZone дружелюбным." },
@@ -386,6 +396,13 @@
   },
   "navigation": {
     "dashboard": {
+      "savedPlaytest": {
+        "existingTitle": "У вас уже есть незавершённый плейтест",
+        "existingMessage": "Если начать новый, предыдущий плейтест будет удалён.",
+        "new": "Новый",
+        "title": "У вас есть незавершённый плейтест",
+        "resume": "Продолжить"
+      },
       "dashboardHome": {
         "commandersArrivalHeadline": "Ваши командиры жаждут крови",
         "welcome": "Добро пожаловать"
@@ -1195,6 +1212,23 @@
     }
   },
   "gameLog": {
+    "mulligan": {
+      "scryConfirmed": "{{ actor }} завершил предсказание при муллигане.",
+      "kept": "{{ actor }} оставил руку.",
+      "taken": "{{ actor }} сделал муллиган."
+    },
+    "attachment": {
+      "removed": "{{ actor }} открепил карту.",
+      "created": "{{ actor }} прикрепил карту."
+    },
+    "arrow": {
+      "removed": "{{ actor }} удалил стрелку.",
+      "created": "{{ actor }} создал стрелку."
+    },
+    "stack": {
+      "itemRemoved": "{{ actor }} удалил объект из стека.",
+      "cardAdded": "{{ actor }} добавил карту в стек."
+    },
     "history": {
       "loading": "Загрузка сообщений…"
     },
@@ -1235,6 +1269,10 @@
       "phaseChanged": "{{ actor }} перешёл(ла) к фазе {{ phase }}."
     },
     "library": {
+      "putTop": "{{ actor }} положил карту наверх библиотеки.",
+      "putBottom": "{{ actor }} положил карту под низ библиотеки.",
+      "reorderTop": "{{ actor }} изменил порядок верхних {{ count }} карт библиотеки.",
+      "moveTop": "{{ actor }} переместил {{ count }} карт с верха библиотеки в {{ toZone }}.",
       "draw": "{{ actor }} вытащил карту.",
       "drawMany": "{{ actor }} украл карты {{ count }}.",
       "playTopFaceDown": "{{ actor }} разыграл первую карту своей библиотеки рубашкой вниз.",
@@ -1260,6 +1298,9 @@
       "voteExpiredWait": "Голосование за отключение истекло. Стол подождет."
     },
     "zone": {
+      "movedAll": "{{ actor }} переместил {{ count }} карт из {{ fromZone }} в {{ toZone }}.",
+      "randomSelected": "{{ actor }} случайным образом выбрал(а) карту из зоны «{{ fromZone }}»: {{ cardName }}.",
+      "randomSelectedHidden": "{{ actor }} случайным образом выбрал(а) карту из зоны «{{ fromZone }}».",
       "battlefield": "поле боя",
       "graveyard": "кладбище",
       "exile": "изгнание",
@@ -1269,6 +1310,10 @@
       "zone": "зона"
     },
     "card": {
+      "movedMany": "{{ actor }} переместил {{ count }} карт из {{ fromZone }} в {{ toZone }}.",
+      "faceChanged": "{{ actor }} переключил {{ cardName }} на {{ faceName }}.",
+      "turnedFaceDown": "{{ actor }} перевернул карту лицом вниз.",
+      "turnedFaceUp": "{{ actor }} перевернул карту лицом вверх.",
       "faceDownInspected": "{{ actor }} посмотрел(а) карту рубашкой вверх.",
       "controllerChanged": "{{ actor }} изменил(а) контролирующего карту на {{ target }}.",
       "revealed": "{{ actor }} показал(а) 1 карту из своей {{ zone }} {{ recipients }}.",
@@ -1283,7 +1328,12 @@
     "audience": {
       "all": "всем игрокам"
     },
-    "cardStats": {},
+    "cardStats": {
+      "defenseChanged": "{{ actor }} изменил защиту {{ cardName }} с {{ previousDefense }} на {{ defense }}.",
+      "sagaChanged": "{{ actor }} изменил главу {{ cardName }} с {{ previousChapter }} на {{ chapter }}.",
+      "loyaltyChanged": "{{ actor }} изменил верность {{ cardName }} с {{ previousValue }} на {{ value }}.",
+      "powerToughnessChanged": "{{ actor }} изменил {{ cardName }} с {{ previousPower }}/{{ previousToughness }} на {{ power }}/{{ toughness }}."
+    },
     "cardCounter": {
       "changed": "{{ actor }} помещает счетчики {{ counter }} в {{ value }}."
     },

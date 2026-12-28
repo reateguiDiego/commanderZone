@@ -1,4 +1,14 @@
 {
+  "playtestSession": {
+    "label": "测试对局",
+    "inUse": "此 Playtest 已在其他标签页打开。请关闭该标签页后继续。",
+    "lockUnavailable": "此浏览器无法防止 Playtest 被同时编辑。请使用安全连接。",
+    "saveUnavailable": "无法保存这场游戏。它可能已在其他标签页中被替换，或本地存储空间已满。",
+    "backToDecks": "返回套牌列表",
+    "missingDeck": "找不到此 Playtest 的套牌。请从套牌页面打开 Playtest。",
+    "actionFailed": "无法完成本地操作。"
+  },
+  "gameplayPopout": {"activityTitle":"对局动态","openWindow":"在窗口中打开","returnToTable":"返回牌桌","windowBlocked":"浏览器已阻止打开窗口。请允许弹出窗口。"},
   "reports": {
     "actions": { "reportPlayer": "举报玩家", "reportMessage": "举报消息" },
     "modal": { "title": "举报", "submit": "提交举报", "reporting": "正在举报 {{ name }}", "categoryLabel": "类别", "commentLabel": "补充说明", "commentPlaceholder": "请告诉审核人员发生了什么。", "commentRequiredHint": "请描述问题。", "commentRequired": "该类别必须填写说明。", "success": "您的举报已提交。\n感谢您帮助 CommanderZone 保持友好。" },
@@ -386,6 +396,13 @@
   },
   "navigation": {
     "dashboard": {
+      "savedPlaytest": {
+        "existingTitle": "你已有一场未结束的测试对局",
+        "existingMessage": "开始新的测试对局将删除上一场。",
+        "new": "新建",
+        "title": "你有一场尚未结束的测试对局",
+        "resume": "继续"
+      },
       "dashboardHome": {
         "commandersArrivalHeadline": "你的指挥官渴望鲜血",
         "welcome": "欢迎"
@@ -1195,6 +1212,23 @@
     }
   },
   "gameLog": {
+    "mulligan": {
+      "scryConfirmed": "{{ actor }}完成了再调度后的占卜。",
+      "kept": "{{ actor }}保留了手牌。",
+      "taken": "{{ actor }}进行了再调度。"
+    },
+    "attachment": {
+      "removed": "{{ actor }}解除了牌的结附。",
+      "created": "{{ actor }}结附了一张牌。"
+    },
+    "arrow": {
+      "removed": "{{ actor }}移除了一条箭头。",
+      "created": "{{ actor }}创建了一条箭头。"
+    },
+    "stack": {
+      "itemRemoved": "{{ actor }}从堆叠中移除了一个对象。",
+      "cardAdded": "{{ actor }}将一张牌加入堆叠。"
+    },
     "history": {
       "loading": "正在加载消息…"
     },
@@ -1235,6 +1269,10 @@
       "phaseChanged": "{{ actor }} 进入了{{ phase }}阶段。"
     },
     "library": {
+      "putTop": "{{ actor }}将一张牌置于牌库顶。",
+      "putBottom": "{{ actor }}将一张牌置于牌库底。",
+      "reorderTop": "{{ actor }}重新排列了牌库顶的{{ count }}张牌。",
+      "moveTop": "{{ actor }}将牌库顶的{{ count }}张牌移至{{ toZone }}。",
       "draw": "{{ actor }} 抽了一张牌。",
       "drawMany": "{{ actor }} 窃取了 {{ count }} 卡。",
       "playTopFaceDown": "{{ actor }} 已将其牌库中的第一张牌面朝下打出。",
@@ -1260,6 +1298,9 @@
       "voteExpiredWait": "断开连接投票已过期。桌子会等。"
     },
     "zone": {
+      "movedAll": "{{ actor }}将{{ count }}张牌从{{ fromZone }}移至{{ toZone }}。",
+      "randomSelected": "{{ actor }}从“{{ fromZone }}”区域随机选了一张牌：{{ cardName }}。",
+      "randomSelectedHidden": "{{ actor }}从“{{ fromZone }}”区域随机选了一张牌。",
       "battlefield": "战场",
       "graveyard": "坟场",
       "exile": "放逐区",
@@ -1269,6 +1310,10 @@
       "zone": "区域"
     },
     "card": {
+      "movedMany": "{{ actor }}将{{ count }}张牌从{{ fromZone }}移至{{ toZone }}。",
+      "faceChanged": "{{ actor }}将{{ cardName }}变为{{ faceName }}。",
+      "turnedFaceDown": "{{ actor }}将一张牌翻为背面。",
+      "turnedFaceUp": "{{ actor }}将一张牌翻为正面。",
       "faceDownInspected": "{{ actor }} 查看了一张背面朝上的牌。",
       "controllerChanged": "{{ actor }} 将一张牌的操控者改为 {{ target }}。",
       "revealed": "{{ actor }} 向 {{ recipients }} 展示了其{{ zone }}中的 1 张牌。",
@@ -1283,7 +1328,12 @@
     "audience": {
       "all": "所有玩家"
     },
-    "cardStats": {},
+    "cardStats": {
+      "defenseChanged": "{{ actor }}将{{ cardName }}的防御力从{{ previousDefense }}改为{{ defense }}。",
+      "sagaChanged": "{{ actor }}将{{ cardName }}的章节从{{ previousChapter }}改为{{ chapter }}。",
+      "loyaltyChanged": "{{ actor }}将{{ cardName }}的忠诚度从{{ previousValue }}改为{{ value }}。",
+      "powerToughnessChanged": "{{ actor }}将{{ cardName }}从{{ previousPower }}/{{ previousToughness }}改为{{ power }}/{{ toughness }}。"
+    },
     "cardCounter": {
       "changed": "{{ actor }} 将 {{ counter }} 计数器放入 {{ value }} 中。"
     },

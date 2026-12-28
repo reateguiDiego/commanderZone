@@ -172,12 +172,13 @@ export class GameTableUiState {
 
   openContextMenu(event: MouseEvent, target: Omit<GameContextMenu, 'x' | 'y'>): void {
     this.clearCardPreview();
-    this.contextMenu.set({ ...this.menuPosition(event.clientX, event.clientY, target), ...target });
+    const viewport = (event.currentTarget as Node | null)?.ownerDocument?.defaultView ?? event.view;
+    this.contextMenu.set({ ...this.menuPosition(event.clientX, event.clientY, target, viewport), ...target });
   }
 
-  openContextMenuAt(position: { x: number; y: number }, target: Omit<GameContextMenu, 'x' | 'y'>): void {
+  openContextMenuAt(position: { x: number; y: number }, target: Omit<GameContextMenu, 'x' | 'y'>, viewport?: Window | null): void {
     this.clearCardPreview();
-    this.contextMenu.set({ ...this.menuPosition(position.x, position.y, target), ...target });
+    this.contextMenu.set({ ...this.menuPosition(position.x, position.y, target, viewport), ...target });
   }
 
   closeContextMenu(): void {
@@ -269,9 +270,11 @@ export class GameTableUiState {
     clientX: number,
     clientY: number,
     target?: Pick<GameContextMenu, 'kind'>,
+    viewport?: Window | null,
   ): Pick<GameContextMenu, 'x' | 'y' | 'verticalOrigin' | 'horizontalPlacement' | 'width'> {
-    const viewportWidth = window.innerWidth || 0;
-    const viewportHeight = window.innerHeight || 0;
+    const view = viewport ?? window;
+    const viewportWidth = view.innerWidth || 0;
+    const viewportHeight = view.innerHeight || 0;
     const isNarrowViewport = viewportWidth > 0 && viewportWidth <= CONTEXT_MENU_NARROW_VIEWPORT_WIDTH;
     const preferredWidth = target?.kind === 'counter' || target?.kind === 'arrow'
       ? isNarrowViewport ? CONTEXT_MENU_NARROW_COMPACT_WIDTH : CONTEXT_MENU_COMPACT_WIDTH

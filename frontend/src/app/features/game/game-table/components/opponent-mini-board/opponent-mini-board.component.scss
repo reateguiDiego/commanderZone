@@ -3,6 +3,28 @@
   width: 100%;
 }
 
+:host(.activity-board) {
+  --opponent-board-height: 0px;
+  --mini-battlefield-display: block;
+  --mini-battlefield-height: 100%;
+}
+
+:host(.activity-board) .opponent-board-stage {
+  box-sizing: border-box;
+  min-height: 0;
+  aspect-ratio: 340 / 173;
+}
+
+:host(.activity-board) .opponent-board-stage > app-opponent-mini-battlefield,
+:host(.activity-board) .opponent-board-stage > app-opponent-cards-target,
+:host(.activity-board) .opponent-defeated-board {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
 .player-thumb {
   position: relative;
   display: grid;

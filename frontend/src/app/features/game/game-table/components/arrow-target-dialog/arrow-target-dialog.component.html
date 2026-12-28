@@ -58,23 +58,46 @@
       </label>
     }
 
-    <footer>
-      <button
-        type="button"
-        class="secondary-button"
-        data-testid="arrow-target-cancel"
-        (click)="cancelled.emit()"
-      >
-        {{ 'shared.text.cancel' | runtimeTranslate }}
-      </button>
-      <button
-        type="button"
-        class="primary-button"
-        data-testid="arrow-target-confirm"
-        (click)="confirm()"
-      >
-        {{ 'game.arrowTargetDialog.selectTarget' | runtimeTranslate }}
-      </button>
-    </footer>
+    @if (playtest()) {
+      <footer>
+        <button
+          type="button"
+          czButton="secondary"
+          class="secondary-button"
+          data-testid="arrow-target-cancel"
+          (click)="cancelled.emit()"
+        >
+          {{ 'shared.text.cancel' | runtimeTranslate }}
+        </button>
+        <button
+          type="button"
+          czButton="primary"
+          class="primary-button"
+          data-testid="arrow-target-confirm"
+          (click)="confirm()"
+        >
+          {{ 'game.arrowTargetDialog.selectTarget' | runtimeTranslate }}
+        </button>
+      </footer>
+    } @else {
+      <footer>
+        <button
+          type="button"
+          class="secondary-button"
+          data-testid="arrow-target-cancel"
+          (click)="cancelled.emit()"
+        >
+          {{ 'shared.text.cancel' | runtimeTranslate }}
+        </button>
+        <button
+          type="button"
+          class="primary-button"
+          data-testid="arrow-target-confirm"
+          (click)="confirm()"
+        >
+          {{ 'game.arrowTargetDialog.selectTarget' | runtimeTranslate }}
+        </button>
+      </footer>
+    }
   </form>
 </section>

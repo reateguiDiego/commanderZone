@@ -27,6 +27,7 @@ import { GameCardViewComponent } from '../game-card-view/game-card-view.componen
 import { MulliganOverlayAnimations } from './mulligan-overlay.animations';
 import { RuntimeTranslatePipe } from '../../../../../core/localization/runtime-translate.pipe';
 import { CzButtonDirective } from '../../../../../shared/ui/button/button.directive';
+import { CloseButtonComponent } from '../../../../../shared/ui/close-button/close-button.component';
 import { activeCardFaceIndex, canShowAlternateFaceToggle, nextCardFaceIndex } from '../../utils/double-faced-card';
 import { calculateMulliganState } from '../../utils/mulligan-rules';
 
@@ -39,12 +40,14 @@ interface MulliganRuleDescriptionLine {
 
 @Component({
   selector: 'app-mulligan-overlay',
-  imports: [GameCardViewComponent, LucideAngularModule, RuntimeTranslatePipe, CzButtonDirective],
+  imports: [GameCardViewComponent, LucideAngularModule, RuntimeTranslatePipe, CzButtonDirective, CloseButtonComponent],
   templateUrl: './mulligan-overlay.component.html',
   styleUrl: './mulligan-overlay.component.scss',
+  host: { '[class.playtest]': 'playtest()' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MulliganOverlayComponent implements AfterViewChecked, OnDestroy {
+  readonly playtest = input(false);
   readonly gamePhase = input<GamePhase | null>(null);
   readonly config = input<GameMulliganConfig | null>(null);
   readonly currentPlayerId = input<string | null>(null);

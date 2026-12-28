@@ -92,8 +92,11 @@
 .page-header-context {
   display: flex;
   align-items: center;
+  flex: 1 1 auto;
+  gap: 0.75rem;
   min-height: 2.5rem;
   min-width: 0;
+  padding: 0.65rem 0 0.65rem clamp(0.75rem, 2vw, 1.6rem);
 }
 
 .day-night-indicator {

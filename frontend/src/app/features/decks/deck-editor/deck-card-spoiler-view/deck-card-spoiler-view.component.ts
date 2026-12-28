@@ -39,6 +39,7 @@ import { deckSectionLucideIcon } from '../deck-section-icons';
 import { DeckTokenSourcesComponent } from '../deck-token-sources/deck-token-sources.component';
 import { DeviceProfileService } from '../../../../shared/services/device-profile.service';
 import { PreloadCardAlternateFaceDirective } from '../../../../shared/directives/preload-card-alternate-face.directive';
+import { RememberCardImageDirective } from '../../../../shared/directives/remember-card-image.directive';
 import { bestCardFaceImage, bestCardImage } from '../../../../shared/utils/card-image';
 import { isLandscapeCardFace } from '../../../../shared/utils/card-reading-orientation';
 import { ImagePreloadQueueService, type ImagePreloadRequest } from '../../../../shared/services/image-preload-queue.service';
@@ -75,6 +76,7 @@ function spoilerSectionSize(group: DeckCardGroup): SpoilerSectionSize {
     DeckCardMenuComponent,
     DeckCosmeticsSectionComponent,
     PreloadCardAlternateFaceDirective,
+    RememberCardImageDirective,
     DeckTokenSourcesComponent,
   ],
   templateUrl: './deck-card-spoiler-view.component.html',

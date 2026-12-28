@@ -1,6 +1,7 @@
 <section
   #gameScreen
   class="game-screen"
+  [class.playtest]="store.isPlaytest"
   [class.has-table-exit-modal]="tableExitAction() !== null"
   data-testid="game-screen"
   [style.--game-wallpaper-image]="tableBackgroundImage()"
@@ -9,6 +10,9 @@
   (dragstart)="handleNativeDragStart($event)"
 >
   <app-game-table-header
+    [playtest]="store.isPlaytest"
+    [roomInfo]="store.roomInfo()"
+    (exitPlaytest)="requestPlaytestExit()"
     [class.grid-layout-header]="tableLayout.mode() === 'grid'"
     (click)="$event.stopPropagation()"
     (contextmenu)="$event.stopPropagation()"
@@ -76,18 +80,190 @@
       (arrowMenuOpened)="store.openArrowMenu($event.event, $event.playerId, $event.arrowId)"
     />
 
+    <ng-template #activityLogContent let-detached="detached">
+      <app-game-log-panel
+        class="floating-expanded-content"
+        [class.activity-log-panel]="detached"
+        [entries]="visibleEventLog()"
+        [highlightedEntryIds]="highlightedLogEntryIds()"
+        [fadingEntryIds]="fadingLogEntryIds()"
+        [loadingOlder]="logHistory.loadingOlder()"
+        [loadingNewer]="logHistory.loadingNewer()"
+        [canLoadOlder]="logHistory.canLoadOlder()"
+        [canLoadNewer]="logHistory.canLoadNewer()"
+        [playerColor]="playerNameColor"
+        [logTime]="logTime"
+        (loadOlder)="loadOlderLogHistory()"
+        (loadNewer)="loadNewerLogHistory()"
+        (previewCard)="detached ? showDetachedPreview($event) : store.showCardPreview($event)"
+        (hidePreview)="detached ? clearDetachedPreview() : store.hideCardPreview()"
+      />
+
+    </ng-template>
+
+    <ng-template #activityChatContent>
+      <div class="chat-panel-content floating-expanded-content" data-testid="chat-panel">
+        <div
+          #autoScrollFeed
+          appPrettyScroll
+          class="panel-feed"
+          data-testid="chat-feed"
+          (scroll)="handleChatHistoryScroll($event)"
+        >
+          @if (chatHistory.loadingOlder()) {
+            <p class="history-loading" role="status">
+              {{ 'gameLog.history.loading' | runtimeTranslate }}
+            </p>
+          }
+          @for (
+            message of snapshot.chat;
+            track message.id ?? message.createdAt + message.userId
+          ) {
+            <app-game-chat-message
+              [message]="message"
+              [isHighlighted]="isChatMessageHighlighted(message, $index)"
+              [isEvaporating]="isChatMessageEvaporating(message, $index)"
+              [playerColor]="playerNameColor"
+              [logTime]="logTime"
+              [canReact]="activityCanReactToChatMessage"
+              [reactionOptions]="chatReactionOptions"
+              [hasOwnReaction]="activityHasOwnChatReaction"
+              [reactionCount]="activityChatReactionCount"
+              [reactionUsers]="activityChatReactionUsers"
+              [hasAnyReaction]="activityHasAnyChatReaction"
+              [shouldShowReactionUsers]="activityShouldShowChatReactionUsers"
+              [canReport]="activityCanReportChatMessage"
+              (reactionToggled)="
+                toggleChatReaction($event.event, $event.message, $event.reaction)
+              "
+              (reportRequested)="openChatMessageReport($event)"
+            />
+          }
+          @if (chatHistory.loadingNewer()) {
+            <p class="history-loading" role="status">
+              {{ 'gameLog.history.loading' | runtimeTranslate }}
+            </p>
+          }
+        </div>
+        <ng-container [ngTemplateOutlet]="chatComposer" />
+      </div>
+    </ng-template>
+
+    <ng-template #cardPreviewOverlay let-preview let-bounds="bounds" let-viewport="viewport" let-detached="detached">
+      @let previewCard = hoveredPreviewCard();
+      <app-card-preview-overlay
+        [card]="previewCard ?? preview.card"
+        [image]="
+          preview.revealFaceDownCard
+            ? store.faceDownPreviewImage(previewCard ?? preview.card)
+            : store.cardImage(previewCard ?? preview.card)
+        "
+        [dungeonMarkerOverride]="hoveredPreviewDungeonMarkerOverride()"
+        [sourceRect]="preview.sourceRect"
+        [avoidRect]="detached ? null : contextMenuAvoidRect()"
+        [battlefieldRect]="bounds"
+        [useViewportPosition]="viewport"
+        [attachmentInfo]="hoveredPreviewAttachmentInfo()"
+        [cardStateInfo]="hoveredPreviewCardStateInfo()"
+        [revealLabel]="hoveredPreviewRevealLabel()"
+        [showFaceDownPill]="preview.revealFaceDownCard === true && (previewCard ?? preview.card).faceDown === true"
+      />
+    </ng-template>
+
+    <ng-template #detachedCardPreview let-kind>
+      @if (detachedPreviewKind() === kind) {
+        @if (detachedPreview(); as preview) {
+          @if (detachedPreviewBounds(); as bounds) {
+            <div class="detached-preview-layer">
+              <ng-container
+                [ngTemplateOutlet]="cardPreviewOverlay"
+                [ngTemplateOutletContext]="{ $implicit: preview, bounds: bounds, viewport: kind !== 'activity' || tableLayout.mode() === 'grid', detached: true }"
+              />
+            </div>
+          }
+        }
+      }
+    </ng-template>
+
+    <ng-template #opponentBoards let-players="players" let-detached="detached">
+      <div class="opponents-list">
+        @for (player of players; track player.id) {
+          <app-opponent-mini-board
+            [expanded]="detached"
+            [player]="player"
+            [players]="store.players()"
+            [attachments]="snapshot.attachments ?? []"
+            [colorAccent]="colorAccent"
+            [deckLabel]="deckLabel"
+            [backgroundImage]="gameBackgroundImage"
+            [zoneCount]="zoneCount"
+            [cardPosition]="cardPosition"
+            [cardImage]="cardImage"
+            [isPlayerDropHighlighted]="isPlayerDropHighlighted"
+            [isCardDropSettling]="isCardDropSettling"
+            [isManaDropSettling]="isManaDropSettling"
+            [isBattlefieldEntrySettling]="isBattlefieldEntrySettling"
+            [isCommanderEntrySettling]="isCommanderEntrySettling"
+            [isCardTransferPending]="isCardTransferPending"
+            [arrowTargeting]="manualRelationTargetingActive()"
+            [isActiveTurnPlayer]="snapshot.turn.activePlayerId === player.id"
+            [isOffline]="player.state.isOnline === false"
+            [targetingPill]="opponentTargetingPills().get(player.id) ?? null"
+            [cardsTargetCards]="opponentCardsTargetCards().get(player.id) ?? []"
+            [specialEntitiesSummary]="playerSpecialEntitiesSummary(player.id)"
+            [mechanicCards]="battlefieldMechanicCardsForPlayer(player.id)"
+            [battlefieldSize]="battlefieldLayoutSize()"
+            (focusPlayer)="detached ? focusOpponentFromActivityWindow($event) : focusOpponentFromSidebar($event)"
+            (helperPreviewRequested)="detached ? showDetachedHelperPreview($event) : showHelperPreview($event)"
+            (helperPreviewHidden)="detached ? clearDetachedPreview() : store.hideCardPreview()"
+            (helperContextRequested)="handleHelperContextRequest($event)"
+            (dropAllowed)="store.allowDrop($event)"
+            (playerDropped)="handlePlayerDrop($event)"
+            (playerMenuOpened)="popouts.setMenuSource($event.event); store.openPlayerMenu($event.event, $event.playerId)"
+            (cardPreviewShown)="detached ? showDetachedPreview($event) : store.showCardPreview($event)"
+            (cardPreviewHidden)="detached ? clearDetachedPreview() : store.hideCardPreview()"
+            (battlefieldCardClicked)="detached ? focusOpponentFromActivityCard($event) : handleOpponentMiniBattlefieldCardClick($event)"
+          />
+        }
+      </div>
+    </ng-template>
+
+    <ng-template #chatComposer>
+      <form class="chat-form" (ngSubmit)="store.sendChat()">
+        @if (store.shouldShowChatRecipientSelect()) {
+          <app-chat-recipient-select
+            [recipients]="store.chatRecipients()"
+            [selectedValue]="store.selectedChatTargetValue()"
+            (valueChanged)="store.setChatTargetPlayerId($event)"
+          />
+        }
+        <input
+          data-testid="chat-input"
+          name="chatMessage"
+          [placeholder]="'shared.text.message' | runtimeTranslate"
+          [ngModel]="store.chatMessage()"
+          (ngModelChange)="store.setChatMessage($event)"
+        />
+        <button data-testid="chat-send" type="submit">
+          <lucide-icon name="send" size="16" />
+        </button>
+      </form>
+    </ng-template>
+
     <ng-template #viewControls>
       @if (compactSquareHeader() && tableLayout.mode() !== 'grid') {
         <div class="battlefield-compact-controls">
-          <app-compact-checkbox
-            class="battlefield-focus-turn-toggle"
-            testId="follow-active-turn-player"
-            [label]="'game.turnPhasePanel.focusTurn' | runtimeTranslate"
-            [title]="'game.turnPhasePanel.focusTheActiveTurnPlayer' | runtimeTranslate"
-            [tooltipStretch]="true"
-            [checked]="followActiveTurnPlayer()"
-            (checkedChange)="updateFollowActiveTurnPlayer($event)"
-          />
+          @if (!store.isPlaytest) {
+            <app-compact-checkbox
+              class="battlefield-focus-turn-toggle"
+              testId="follow-active-turn-player"
+              [label]="'game.turnPhasePanel.focusTurn' | runtimeTranslate"
+              [title]="'game.turnPhasePanel.focusTheActiveTurnPlayer' | runtimeTranslate"
+              [tooltipStretch]="true"
+              [checked]="followActiveTurnPlayer()"
+              (checkedChange)="updateFollowActiveTurnPlayer($event)"
+            />
+          }
 
           <ng-container [ngTemplateOutlet]="battlefieldZoomControls" />
         </div>
@@ -108,7 +284,7 @@
         [playerCount]="store.players().length"
         [selectedViewLayout]="tableLayout.mode()"
         [viewLayoutAvailable]="tableLayout.gridAvailable()"
-        [showZoom]="!aggressiveCompactViewport()"
+        [showZoom]="store.isPlaytest || !aggressiveCompactViewport()"
         (viewLayoutChanged)="selectBattlefieldViewLayout($event)"
         (zoomPercentChanged)="setBattlefieldZoom($event)"
         (resetZoom)="resetBattlefieldZoom()"
@@ -321,15 +497,19 @@
     <main
       appPrettyScroll
       class="table-surface game-table-v2"
+      [class.playtest]="store.isPlaytest"
       [class.layout-grid]="tableLayout.mode() === 'grid'"
       [class.compact-grid-header]="compactSquareHeader()"
     >
       @if (tableToast(); as toast) {
         <p class="table-error" role="status" aria-live="polite">{{ toast | runtimeTranslate }}</p>
       }
+      @if (store.isPlaytest && store.playtestPersistenceUnavailable()) {
+        <p class="table-error" role="status">{{ 'playtestSession.saveUnavailable' | runtimeTranslate }}</p>
+      }
 
       @if (presentedPlayer(); as player) {
-        <div class="player-strip game-table-main-top">
+        <div class="player-strip game-table-main-top" [class.activity-detached]="activityWindowOpen()">
           @if (tableLayout.mode() === 'square' && !compactSquareHeader()) {
             @if (store.currentPlayer() ?? player; as summaryPlayer) {
               <app-player-summary-panel
@@ -370,6 +550,7 @@
             [isPhasePast]="isPhasePast"
             [canAdvance]="store.canAdvanceTurnPhase()"
             [gridLayout]="tableLayout.mode() === 'grid' || compactSquareHeader()"
+            [showFollowTurn]="!store.isPlaytest"
             [followActiveTurnPlayer]="followActiveTurnPlayer()"
             (advancePhase)="store.advanceTurnPhase()"
             (passTurn)="store.passTurn()"
@@ -381,6 +562,7 @@
           <section
             class="floating-panel game-table-game-log"
             data-testid="game-log-panel"
+            [class.activity-panel-detached]="activityWindowOpen()"
             [attr.data-active-tab]="store.activeFloatingTab()"
             [class.combined-activity-panel]="combineChatAndGameLog()"
             [class.suppress-hover-expansion]="suppressFloatingPanelHoverExpansion()"
@@ -408,7 +590,11 @@
                   (tabSelected)="selectFloatingTab($event)"
                 />
               }
+              @if (!store.isPlaytest) {
+                <app-window-action (pressed)="activityPopout.open()" />
+              }
             </header>
+            @if (!activityPopout.detached()) {
             <div
               appPrettyScroll
               class="floating-collapsed-preview panel-feed"
@@ -506,7 +692,7 @@
                     <span>{{ 'game.gameTable.noGameActionsYet' | runtimeTranslate }}</span>
                   </p>
                 }
-              } @else {
+              } @else if (!store.isPlaytest) {
                 @for (message of collapsedPreviewChatMessages(); track message.id ?? $index) {
                   <p class="chat-entry collapsed-chat-entry">
                     <small>{{ logTime(message.createdAt) }}</small>
@@ -580,93 +766,39 @@
                 <ng-container [ngTemplateOutlet]="chatComposer" />
               </div>
             } @else if (store.activeFloatingTab() === 'log') {
-              <app-game-log-panel
-                class="floating-expanded-content"
-                [entries]="visibleEventLog()"
-                [highlightedEntryIds]="highlightedLogEntryIds()"
-                [fadingEntryIds]="fadingLogEntryIds()"
-                [loadingOlder]="logHistory.loadingOlder()"
-                [loadingNewer]="logHistory.loadingNewer()"
-                [canLoadOlder]="logHistory.canLoadOlder()"
-                [canLoadNewer]="logHistory.canLoadNewer()"
-                [playerColor]="playerNameColor"
-                [logTime]="logTime"
-                (loadOlder)="loadOlderLogHistory()"
-                (loadNewer)="loadNewerLogHistory()"
-                (previewCard)="store.showCardPreview($event)"
-                (hidePreview)="store.hideCardPreview()"
-              />
-            } @else {
-              <div class="chat-panel-content floating-expanded-content" data-testid="chat-panel">
-                <div
-                  #autoScrollFeed
-                  appPrettyScroll
-                  class="panel-feed"
-                  data-testid="chat-feed"
-                  (scroll)="handleChatHistoryScroll($event)"
-                >
-                  @if (chatHistory.loadingOlder()) {
-                    <p class="history-loading" role="status">
-                      {{ 'gameLog.history.loading' | runtimeTranslate }}
-                    </p>
-                  }
-                  @for (
-                    message of snapshot.chat;
-                    track message.id ?? message.createdAt + message.userId
-                  ) {
-                    <app-game-chat-message
-                      [message]="message"
-                      [isHighlighted]="isChatMessageHighlighted(message, $index)"
-                      [isEvaporating]="isChatMessageEvaporating(message, $index)"
-                      [playerColor]="playerNameColor"
-                      [logTime]="logTime"
-                      [canReact]="activityCanReactToChatMessage"
-                      [reactionOptions]="chatReactionOptions"
-                      [hasOwnReaction]="activityHasOwnChatReaction"
-                      [reactionCount]="activityChatReactionCount"
-                      [reactionUsers]="activityChatReactionUsers"
-                      [hasAnyReaction]="activityHasAnyChatReaction"
-                      [shouldShowReactionUsers]="activityShouldShowChatReactionUsers"
-                      [canReport]="activityCanReportChatMessage"
-                      (reactionToggled)="
-                        toggleChatReaction($event.event, $event.message, $event.reaction)
-                      "
-                      (reportRequested)="openChatMessageReport($event)"
-                    />
-                  }
-                  @if (chatHistory.loadingNewer()) {
-                    <p class="history-loading" role="status">
-                      {{ 'gameLog.history.loading' | runtimeTranslate }}
-                    </p>
-                  }
-                </div>
-                <ng-container [ngTemplateOutlet]="chatComposer" />
-              </div>
+              <ng-container [ngTemplateOutlet]="activityLogContent" [ngTemplateOutletContext]="{ detached: false }" />
+            } @else if (!store.isPlaytest) {
+              <ng-container [ngTemplateOutlet]="activityChatContent" />
+            }
             }
           </section>
 
-          <ng-template #chatComposer>
-            <form class="chat-form" (ngSubmit)="store.sendChat()">
-              @if (store.shouldShowChatRecipientSelect()) {
-                <app-chat-recipient-select
-                  [recipients]="store.chatRecipients()"
-                  [selectedValue]="store.selectedChatTargetValue()"
-                  (valueChanged)="store.setChatTargetPlayerId($event)"
-                />
-              }
-              <input
-                data-testid="chat-input"
-                name="chatMessage"
-                [placeholder]="'shared.text.message' | runtimeTranslate"
-                [ngModel]="store.chatMessage()"
-                (ngModelChange)="store.setChatMessage($event)"
-              />
-              <button data-testid="chat-send" type="submit">
-                <lucide-icon name="send" size="16" />
-              </button>
-            </form>
-          </ng-template>
+
         </div>
+
+
+        <app-gameplay-popout #activityPopout popoutKind="activity" [allowDetach]="!store.isPlaytest" (detachedChanged)="setActivityWindowOpen($event)">
+          @if (activityPopout.detached()) {
+            <app-game-activity-workspace
+              #activityWorkspace
+              [tabs]="floatingPanelTabs()"
+              [activeTab]="store.activeFloatingTab()"
+              (tabSelected)="selectFloatingTab($event)"
+              (dualFeedsChanged)="setActivityWindowWide($event)"
+            >
+              <div workspace-opponents class="activity-workspace-opponents">
+                <ng-container [ngTemplateOutlet]="opponentBoards" [ngTemplateOutletContext]="{ players: opponentSidebarPlayers(), detached: true }" />
+              </div>
+              <div workspace-log class="activity-workspace-feed">
+                <ng-container [ngTemplateOutlet]="activityLogContent" [ngTemplateOutletContext]="{ detached: true }" />
+              </div>
+              <div workspace-chat class="activity-workspace-feed">
+                <ng-container [ngTemplateOutlet]="activityChatContent" />
+              </div>
+            </app-game-activity-workspace>
+            <ng-container [ngTemplateOutlet]="detachedCardPreview" [ngTemplateOutletContext]="{ $implicit: 'activity' }" />
+          }
+        </app-gameplay-popout>
 
         @if (tableLayout.mode() === 'grid') {
           <div class="grid-layout-surface">
@@ -794,7 +926,7 @@
         }
       }
 
-      @if (tableLayout.mode() === 'square') {
+      @if (tableLayout.mode() === 'square' && !store.isPlaytest && !activityWindowOpen()) {
         <aside
           appPrettyScroll
           class="player-sidebar game-table-opponents"
@@ -810,43 +942,7 @@
             {{ 'game.gameTable.opponents' | runtimeTranslate }}
           </button>
           <div id="game-table-opponents-list" class="opponents-list">
-            @for (player of opponentSidebarPlayers(); track player.id) {
-              <app-opponent-mini-board
-                [player]="player"
-                [players]="store.players()"
-                [attachments]="snapshot.attachments ?? []"
-                [colorAccent]="colorAccent"
-                [deckLabel]="deckLabel"
-                [backgroundImage]="gameBackgroundImage"
-                [zoneCount]="zoneCount"
-                [cardPosition]="cardPosition"
-                [cardImage]="cardImage"
-                [isPlayerDropHighlighted]="isPlayerDropHighlighted"
-                [isCardDropSettling]="isCardDropSettling"
-                [isManaDropSettling]="isManaDropSettling"
-                [isBattlefieldEntrySettling]="isBattlefieldEntrySettling"
-                [isCommanderEntrySettling]="isCommanderEntrySettling"
-                [isCardTransferPending]="isCardTransferPending"
-                [arrowTargeting]="manualRelationTargetingActive()"
-                [isActiveTurnPlayer]="snapshot.turn.activePlayerId === player.id"
-                [isOffline]="player.state.isOnline === false"
-                [targetingPill]="opponentTargetingPills().get(player.id) ?? null"
-                [cardsTargetCards]="opponentCardsTargetCards().get(player.id) ?? []"
-                [specialEntitiesSummary]="playerSpecialEntitiesSummary(player.id)"
-                [mechanicCards]="battlefieldMechanicCardsForPlayer(player.id)"
-                [battlefieldSize]="battlefieldLayoutSize()"
-                (focusPlayer)="focusOpponentFromSidebar($event)"
-                (helperPreviewRequested)="showHelperPreview($event)"
-                (helperPreviewHidden)="store.hideCardPreview()"
-                (helperContextRequested)="handleHelperContextRequest($event)"
-                (dropAllowed)="store.allowDrop($event)"
-                (playerDropped)="handlePlayerDrop($event)"
-                (playerMenuOpened)="store.openPlayerMenu($event.event, $event.playerId)"
-                (cardPreviewShown)="store.showCardPreview($event)"
-                (cardPreviewHidden)="store.hideCardPreview()"
-                (battlefieldCardClicked)="handleOpponentMiniBattlefieldCardClick($event)"
-              />
-            }
+            <ng-container [ngTemplateOutlet]="opponentBoards" [ngTemplateOutletContext]="{ players: opponentSidebarPlayers(), detached: false }" />
           </div>
         </aside>
       }
@@ -868,6 +964,7 @@
 
       @if (powerToughnessDialog(); as dialog) {
         <app-power-toughness-dialog
+        [playtest]="store.isPlaytest"
           class="cz-modal-motion-host"
           animate.leave="cz-modal-motion-leave"
           [cardName]="dialog.menu.card?.name ?? 'Card'"
@@ -882,6 +979,7 @@
 
       @if (manaActionDialog(); as dialog) {
         <app-mana-action-dialog
+        [playtest]="store.isPlaytest"
           [suggestion]="dialog.suggestion"
           [selectedColor]="dialog.selectedColor"
           [amount]="dialog.amount"
@@ -935,14 +1033,28 @@
         (closed)="closeDisconnectVoteModal()"
       />
 
+      @if (gameplayCardSearchRequest(); as request) {
+      <app-gameplay-popout #tokenPopout popoutKind="tokens" (detachedChanged)="!$event && clearDetachedPreview()"
+        [modalContext]="{ kind: 'tokens', playerId: request.playerId, search: request.kind }">
       <app-token-search-modal
         [open]="gameplayCardSearchRequest() !== null"
+        [showWindowAction]="true"
+        [windowActionMode]="tokenPopout.detached() ? 'return' : 'open'"
+        (windowRequested)="tokenPopout.detached() ? tokenPopout.restore() : tokenPopout.open()"
         [kind]="gameplayCardSearchRequest()?.kind ?? 'token'"
         [deckId]="store.currentDeckId()"
+        [localOnly]="store.isPlaytest"
+        [localTokens]="store.localPlaytestTokens()"
+        [previewEnabled]="tokenPopout.detached()"
         [pending]="gameplayCardSearchPending()"
+        (previewRequested)="showDetachedPreview($event.preview, 'tokens', $event.viewport)"
+        (previewHidden)="clearDetachedPreview()"
         (cardSelected)="createSelectedGameplayCard($event)"
         (closed)="closeGameplayCardSearchModal()"
       />
+      <ng-container [ngTemplateOutlet]="detachedCardPreview" [ngTemplateOutletContext]="{ $implicit: 'tokens' }" />
+      </app-gameplay-popout>
+      }
 
       @if (pendingDungeonReplacement(); as replacement) {
         <app-modal animate.leave="cz-modal-motion-leave"
@@ -1160,22 +1272,39 @@
       }
 
       @if (store.zoneModal(); as modal) {
+        <app-gameplay-popout #zonePopout popoutKind="zone" [allowDetach]="store.canDetachZoneModal()" (detachedChanged)="!$event && clearDetachedPreview()"
+          [modalContext]="modal.zone === 'graveyard' || modal.zone === 'exile' ? { kind: 'zone', playerId: modal.playerId, zone: modal.zone } : null">
+        @if (!zonePopout.detached() || store.canDetachZoneModal()) {
         <app-zone-modal
           class="cz-modal-motion-host"
           animate.leave="cz-modal-motion-leave"
           [modal]="modal"
+          [showWindowAction]="store.canDetachZoneModal()"
+          [windowActionMode]="zonePopout.detached() ? 'return' : 'open'"
+          (windowRequested)="zonePopout.detached() ? zonePopout.restore() : zonePopout.open()"
+          [playtest]="store.isPlaytest"
           [cardImage]="cardImage"
           (close)="store.closeZoneModal()"
           (filterChanged)="store.updateZoneFilter($event)"
           (cardSelected)="store.selectZoneCard($event)"
           (cardsReordered)="store.reorderTopLibraryCards($event)"
-          (cardMenuOpened)="store.openZoneModalCardMenu($event.event, $event.card)"
+          [externalDrag]="zonePopout.detached()"
+          [previewEnabled]="zonePopout.detached()"
+          (previewRequested)="showDetachedPreview($event.preview, 'zone', $event.viewport)"
+          (previewHidden)="clearDetachedPreview()"
+          (externalDragStarted)="store.dragStart($event.event, modal.playerId, modal.zone, $event.card)"
+          (externalDragEnded)="store.dragEnd()"
+          (cardMenuOpened)="popouts.setMenuSource($event.event); store.openZoneModalCardMenu($event.event, $event.card)"
         />
+        }
+        <ng-container [ngTemplateOutlet]="detachedCardPreview" [ngTemplateOutletContext]="{ $implicit: 'zone' }" />
+        </app-gameplay-popout>
       }
     </main>
 
     @if (rollModalOpen()) {
       <app-roll-modal
+        [playtest]="store.isPlaytest"
         class="cz-modal-motion-host"
         animate.leave="cz-modal-motion-leave"
         size="big"
@@ -1191,6 +1320,7 @@
 
     @if (store.mulliganActive()) {
       <app-mulligan-overlay
+        [playtest]="store.isPlaytest"
         [gamePhase]="store.mulliganGamePhase()"
         [config]="store.mulliganConfig()"
         [currentPlayerId]="store.currentPlayer()?.id ?? null"
@@ -1208,32 +1338,23 @@
     }
 
     @if (store.pendingLibraryMove() === null) {
-      @if (store.hoveredPreview(); as preview) {
-        @let previewCard = hoveredPreviewCard();
-        <app-card-preview-overlay
-          [card]="previewCard ?? preview.card"
-          [image]="
-            preview.revealFaceDownCard
-              ? store.faceDownPreviewImage(previewCard ?? preview.card)
-              : store.cardImage(previewCard ?? preview.card)
-          "
-          [dungeonMarkerOverride]="hoveredPreviewDungeonMarkerOverride()"
-          [sourceRect]="preview.sourceRect"
-          [avoidRect]="contextMenuAvoidRect()"
-          [battlefieldRect]="tableLayout.rectangle(preview.playerId) ?? battlefieldLayoutSize()"
-          [useViewportPosition]="tableLayout.mode() === 'grid'"
-          [attachmentInfo]="hoveredPreviewAttachmentInfo()"
-          [cardStateInfo]="hoveredPreviewCardStateInfo()"
-          [revealLabel]="hoveredPreviewRevealLabel()"
-          [showFaceDownPill]="
-            preview.revealFaceDownCard === true && (previewCard ?? preview.card).faceDown === true
-          "
-        />
+      @if (!detachedPreview()) {
+        @if (store.hoveredPreview(); as preview) {
+          <ng-container
+            [ngTemplateOutlet]="cardPreviewOverlay"
+            [ngTemplateOutletContext]="{
+              $implicit: preview,
+              bounds: tableLayout.rectangle(preview.playerId) ?? battlefieldLayoutSize(),
+              viewport: tableLayout.mode() === 'grid'
+            }"
+          />
+        }
       }
     }
 
     @if (arrowTargetDialog(); as dialog) {
       <app-arrow-target-dialog
+        [playtest]="store.isPlaytest"
         class="cz-modal-motion-host"
         animate.leave="cz-modal-motion-leave"
         [players]="arrowTargetPlayers()"
@@ -1249,6 +1370,9 @@
 
     @if (store.contextMenu(); as menu) {
       <app-context-menu
+        appGameplayPopoutMenu
+        (dismissed)="store.closeContextMenu()"
+          [playtest]="store.isPlaytest"
         [gridLayout]="tableLayout.mode() === 'grid'"
         [menu]="menu"
         [currentPlayer]="store.currentPlayer()"
@@ -1278,12 +1402,14 @@
         (close)="store.closeContextMenu()"
       />
     }
-    <app-report-modal />
-    <app-fair-play-notice
-      [userId]="fairPlayUserId()"
-      [gameId]="store.gameId()"
-    />
+    @if (!store.isPlaytest) {
+      <app-report-modal />
+      <app-fair-play-notice [userId]="fairPlayUserId()" [gameId]="store.gameId()" />
+    }
   } @else if (store.error()) {
     <p class="notice error">{{ store.error()! | runtimeTranslate }}</p>
+    @if (store.isPlaytest) {
+      <button type="button" (click)="store.leaveTable()">{{ 'playtestSession.backToDecks' | runtimeTranslate }}</button>
+    }
   }
 </section>

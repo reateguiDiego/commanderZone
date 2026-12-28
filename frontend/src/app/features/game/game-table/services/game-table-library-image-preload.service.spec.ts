@@ -91,6 +91,17 @@ describe('GameTableLibraryImagePreloadService', () => {
     expect(requests.every(({ request: scheduledRequest }) => !vi.mocked(scheduledRequest.cancel).mock.calls.length)).toBe(true);
   });
 
+  it('skips speculative background downloads for a local playtest', () => {
+    const service = TestBed.inject(GameTableLibraryImagePreloadService);
+    service.sync(snapshot({ viewer: player('viewer', [card('one', '/images/one.jpg')]) }), false);
+    expect(request).not.toHaveBeenCalled();
+
+    service.sync(snapshot({ viewer: player('viewer', [card('one', '/images/one.jpg')], {
+      revealedLibraryTo: ['viewer'],
+    }) }), false);
+    expect(request).toHaveBeenCalledWith('/images/one.jpg', 'interaction', true);
+  });
+
   it('does not request opponent card identities until they are explicitly revealed to this viewer', () => {
     const service = TestBed.inject(GameTableLibraryImagePreloadService);
 

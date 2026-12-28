@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import { LucideAngularModule } from 'lucide-angular';
 import { GameSnapshot } from '../../../../../core/models/game.model';
 import { CzButtonDirective } from '../../../../../shared/ui/button/button.directive';
+import { TextFitDirective } from '../../../../../shared/ui/text-fit/text-fit.directive';
 import { CompactCheckboxComponent } from '../../../../../shared/ui/compact-checkbox/compact-checkbox.component';
 import { PlayerView } from '../../game-table.store';
 import { playerIsDefeated } from '../../utils/game-player-defeat';
@@ -20,6 +21,7 @@ interface NextTurnPlayer {
     LucideAngularModule,
     PlayersOrderComponent,
     CzButtonDirective,
+    TextFitDirective,
     CompactCheckboxComponent,
   ],
   templateUrl: './turn-phase-panel.component.html',
@@ -35,6 +37,7 @@ export class TurnPhasePanelComponent {
   readonly isPhasePast = input.required<(phase: string) => boolean>();
   readonly canAdvance = input.required<boolean>();
   readonly gridLayout = input(false);
+  readonly showFollowTurn = input(true);
   readonly followActiveTurnPlayer = input(false);
   readonly advancePhase = output<void>();
   readonly passTurn = output<void>();

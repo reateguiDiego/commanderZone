@@ -123,7 +123,7 @@ export class ContextSubmenuComponent {
       return preferredSide;
     }
 
-    const viewportWidth = window.innerWidth;
+    const viewportWidth = (target.ownerDocument.defaultView ?? window).innerWidth;
     if (viewportWidth <= 0) {
       return preferredSide;
     }

@@ -204,8 +204,8 @@
             @if (headerState.deckMetrics) {
               <ng-container [ngTemplateOutlet]="deckMetricsTemplate" />
             }
-            @if (canShowPlaytest()) {
-              <app-playtest-button class="page-header-playtest" />
+            @if (canShowPlaytest() && headerState.playtest) {
+              <app-playtest-button class="page-header-playtest" (playtest)="headerState.playtest()" />
             }
           </div>
         }

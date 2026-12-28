@@ -1,0 +1,15 @@
+<button
+  type="button"
+  czButton="icon"
+  czButtonSize="sm"
+  [attr.aria-label]="(mode() === 'return' ? 'gameplayPopout.returnToTable' : 'gameplayPopout.openWindow') | runtimeTranslate"
+  [title]="(mode() === 'return' ? 'gameplayPopout.returnToTable' : 'gameplayPopout.openWindow') | runtimeTranslate"
+  (mousedown)="$event.stopPropagation()"
+  (click)="$event.stopPropagation(); pressed.emit()"
+>
+  @if (mode() === 'return') {
+    <lucide-icon name="table-2" size="18" aria-hidden="true" />
+  } @else {
+    <lucide-icon name="external-link" size="17" aria-hidden="true" />
+  }
+</button>

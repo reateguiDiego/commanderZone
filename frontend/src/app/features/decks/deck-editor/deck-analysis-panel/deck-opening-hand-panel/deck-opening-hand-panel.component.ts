@@ -4,12 +4,18 @@ import {
 import { LucideAngularModule } from 'lucide-angular';
 import { RuntimeTranslatePipe } from '../../../../../core/localization/runtime-translate.pipe';
 import { CardFaceImageComponent } from '../../../../../shared/components/card-face-image/card-face-image.component';
+import { CardFaceToggleButtonComponent } from '../../../../../shared/components/card-face-toggle-button/card-face-toggle-button.component';
+import { Card } from '../../../../../core/models/card.model';
+import { hasAlternateCardFace } from '../../../../../shared/utils/card-faces';
+import { isLandscapeCardFace } from '../../../../../shared/utils/card-reading-orientation';
 import { CzButtonDirective } from '../../../../../shared/ui/button/button.directive';
 import { GameChangerIconComponent } from '../../../../../shared/ui/game-changer-icon/game-changer-icon.component';
 import { PlaytestButtonComponent } from '../../../../../shared/ui/playtest-button/playtest-button.component';
+import { PlaytestLaunchService } from '../../../../game/playtest/playtest-launch.service';
 import { DeviceProfileService } from '../../../../../shared/services/device-profile.service';
 import { DECK_ANALYSIS_STORE } from '../deck-analysis-store.token';
-import { OPENING_HAND_GAP, openingHandCardWidth, openingHandColumns } from './opening-hand-layout';
+import { type OpeningHandCard } from '../../../models/deck-editor.models';
+import { OPENING_HAND_GAP, openingHandCardWidth, openingHandColumns, openingHandExpansionSpaceRatio } from './opening-hand-layout';
 import { animateOpeningHand, clearOpeningHandMotion } from './opening-hand-motion';
 
 type HandAnimationPhase = 'idle' | 'collecting' | 'dealing';
@@ -17,15 +23,24 @@ const HOVER_DEBOUNCE_MS = 100;
 
 @Component({
   selector: 'app-deck-opening-hand-panel',
-  imports: [RuntimeTranslatePipe, LucideAngularModule, CzButtonDirective, CardFaceImageComponent, GameChangerIconComponent, PlaytestButtonComponent],
+  imports: [RuntimeTranslatePipe, LucideAngularModule, CzButtonDirective, CardFaceImageComponent, CardFaceToggleButtonComponent, GameChangerIconComponent, PlaytestButtonComponent],
   templateUrl: './deck-opening-hand-panel.component.html',
   styleUrl: './deck-opening-hand-panel.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DeckOpeningHandPanelComponent {
   readonly store = inject(DECK_ANALYSIS_STORE);
+  private readonly playtest = inject(PlaytestLaunchService);
+
+  openPlaytest(): void {
+    const deck = this.store.deck();
+    if (deck) this.playtest.configure(deck, this.store.tokens?.() ?? [], this.store.unresolvedTokens?.() ?? [], this.store.cachedImageUrls?.());
+  }
   readonly animationPhase = signal<HandAnimationPhase>('idle');
   readonly activeCardId = signal<string | null>(null);
+  private readonly flippedCards = signal<ReadonlySet<string>>(new Set());
+  private readonly collectingHand = signal<readonly OpeningHandCard[] | null>(null);
+  readonly visibleHand = computed(() => this.collectingHand() ?? this.store.openingHand());
   readonly gap = OPENING_HAND_GAP;
   private readonly device = inject(DeviceProfileService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -33,14 +48,58 @@ export class DeckOpeningHandPanelComponent {
   private readonly zone = inject(NgZone);
   private readonly handList = viewChild<ElementRef<HTMLElement>>('handList');
   private readonly listWidth = signal(0);
-  readonly columns = computed(() => openingHandColumns(this.listWidth()));
-  readonly cardWidth = computed(() => openingHandCardWidth(this.listWidth(), this.columns()));
+  private readonly handCards = computed(() => this.visibleHand().map((entry) => {
+      const frontLandscape = isLandscapeCardFace(entry.card, 0);
+      const backLandscape = isLandscapeCardFace(entry.card, 1);
+      const hasAlternateFace = hasAlternateCardFace(entry.card);
+      return { ...entry, hasAlternateFace, frontLandscape, backLandscape };
+  }));
+  private readonly hasLandscapeCards = computed(() =>
+    this.handCards().some((card) => card.frontLandscape || (card.hasAlternateFace && card.backLandscape)));
+  readonly edgeSpaceRatio = computed(() => openingHandExpansionSpaceRatio(this.hasLandscapeCards()));
+  readonly columns = computed(() => openingHandColumns(this.listWidth(), this.hasLandscapeCards()));
+  readonly cardWidth = computed(() => openingHandCardWidth(this.listWidth(), this.columns(), this.hasLandscapeCards()));
   readonly handRows = computed(() => {
-    const cards = this.store.openingHand();
+    const cards = this.handCards();
     const columns = this.columns();
     return Array.from({ length: Math.ceil(cards.length / columns) }, (_, index) =>
       cards.slice(index * columns, (index + 1) * columns));
   });
+
+  isCardFlipped(id: string): boolean {
+    return this.flippedCards().has(id);
+  }
+
+  setCardFace(id: string, flipped: boolean): void {
+    this.flippedCards.update((current) => {
+      const next = new Set(current);
+      if (flipped) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+    if (this.activeCardId() === id) {
+      const card = this.handCards().find((entry) => entry.id === id);
+      const list = this.handList()?.nativeElement;
+      if (card && list) {
+        const reducedMotion = list.ownerDocument.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
+        this.zone.runOutsideAngular(() => animateOpeningHand(list, id, reducedMotion, flipped ? card.backLandscape : card.frontLandscape));
+      }
+    }
+  }
+
+  visibleCardName(card: Card, id: string): string {
+    const name = this.store.displayCardName(card);
+    if (!hasAlternateCardFace(card)) return name;
+    const index = this.isCardFlipped(id) ? 1 : 0;
+    return card.cardFaces?.[index]?.name?.trim() || name.split(/\s*\/\/\s*/)[index]?.trim() || name;
+  }
+
+  clearCardFocus(event: FocusEvent, id: string): void {
+    const card = event.currentTarget as HTMLElement;
+    if (!(event.relatedTarget instanceof Node) || !card.contains(event.relatedTarget)) {
+      this.clearCard(id);
+    }
+  }
   private phaseTimeout: ReturnType<typeof setTimeout> | null = null;
   private hoverTimeout: ReturnType<typeof setTimeout> | null = null;
   private pendingHoverId: string | null = null;
@@ -115,14 +174,16 @@ export class DeckOpeningHandPanelComponent {
     if (event.pointerType !== 'mouse' || !this.device.hasHover() || this.animationPhase() !== 'idle') {
       return;
     }
-    const cards = Array.from(row.querySelectorAll<HTMLButtonElement>('.opening-hand-card'));
+    const cards = Array.from(row.querySelectorAll<HTMLElement>('.opening-hand-card'));
     let nearest: string | null = null;
     let distance = Infinity;
     for (const card of cards) {
       // The button stays in its grid position while its visual is animated.
       const bounds = card.getBoundingClientRect();
       const offset = Math.abs(event.clientX - (bounds.left + bounds.width / 2));
-      if (card.dataset['cardId'] === this.activeCardId() && offset <= bounds.width * 0.625) {
+      const landscape = card.classList.contains('opening-hand-card--landscape');
+      const activeHalfWidth = bounds.width * (0.5 + openingHandExpansionSpaceRatio(landscape));
+      if (card.dataset['cardId'] === this.activeCardId() && offset <= activeHalfWidth) {
         nearest = this.activeCardId();
         break;
       }
@@ -164,27 +225,37 @@ export class DeckOpeningHandPanelComponent {
   }
 
   drawNewHand(): void {
-    if (this.animationPhase() !== 'idle') {
-      return;
-    }
-
     this.cancelHover();
     this.activateCard(null);
+    const previousHand = this.visibleHand();
+    const alreadyCollecting = this.animationPhase() === 'collecting';
+    this.store.drawOpeningHand();
+
     if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
-      this.store.drawOpeningHand();
+      this.clearPhaseTimeout();
+      this.collectingHand.set(null);
+      this.flippedCards.set(new Set());
+      this.animationPhase.set('idle');
       return;
     }
 
-    if (this.store.openingHand().length === 0) {
-      this.dealHand();
+    // Keep the outgoing cards visible until their animation ends. Every click
+    // still draws immediately, including clicks during an existing animation.
+    if (alreadyCollecting) {
       return;
     }
 
+    if (previousHand.length === 0) {
+      this.showDrawnHand();
+      return;
+    }
+
+    this.collectingHand.set(previousHand);
     this.startPhase('collecting');
   }
 
   onCardAnimationEnd(event: AnimationEvent, index: number): void {
-    if (event.target !== event.currentTarget || index !== this.store.openingHand().length - 1) {
+    if (event.target !== event.currentTarget || index !== this.visibleHand().length - 1) {
       return;
     }
 
@@ -242,14 +313,15 @@ export class DeckOpeningHandPanelComponent {
   private finishPhase(): void {
     this.clearPhaseTimeout();
     if (this.animationPhase() === 'collecting') {
-      this.dealHand();
+      this.showDrawnHand();
     } else {
       this.animationPhase.set('idle');
     }
   }
 
-  private dealHand(): void {
-    this.store.drawOpeningHand();
+  private showDrawnHand(): void {
+    this.collectingHand.set(null);
+    this.flippedCards.set(new Set());
     if (this.store.openingHand().length > 0) {
       this.startPhase('dealing');
     } else {

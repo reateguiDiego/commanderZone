@@ -20,6 +20,7 @@ import { AppModalComponent } from '../shared/ui/app-modal/app-modal.component';
 import { AppThemeService } from '../core/theme/app-theme.service';
 import { AppBackgroundService } from '../core/ui/app-background.service';
 import { RouteStylesService } from '../core/ui/route-styles.service';
+import { PlaytestSetupModalComponent } from '../features/game/playtest/playtest-setup-modal.component';
 
 const GLOBAL_LOADING_DISPLAY_DELAY_MS = 250;
 
@@ -31,6 +32,7 @@ const GLOBAL_LOADING_DISPLAY_DELAY_MS = 250;
     FooterDisclaimerComponent,
     GlobalLoaderComponent,
     NoindexFooterDisclaimerComponent,
+    PlaytestSetupModalComponent,
     RouterOutlet,
   ],
   templateUrl: './app.html',
@@ -53,6 +55,7 @@ export class App {
   private readonly runtimeLanguageSelector = inject(RuntimeLanguageSelectorService);
   readonly loading = inject(LoadingStore);
   private readonly currentPath = signal(this.initialPath());
+  private deferredAuthInitialization = false;
   private readonly initialNavigationRequired = this.shouldShowInitialNavigationLoading(this.currentPath());
   private readonly navigationLoading = signal(this.initialNavigationRequired);
   private readonly initialNavigationFallback = signal(this.initialNavigationRequired);
@@ -92,7 +95,8 @@ export class App {
     this.theme.initialize();
 
     if (isPlatformBrowser(this.platformId)) {
-      void this.auth.initialize().catch(() => undefined);
+      this.deferredAuthInitialization = this.isLocalPlaytestPath(this.currentPath());
+      if (!this.deferredAuthInitialization) void this.auth.initialize().catch(() => undefined);
     }
 
     this.routeRobots.initialize();
@@ -101,6 +105,10 @@ export class App {
       .pipe(takeUntilDestroyed())
       .subscribe((event) => {
         if (event instanceof NavigationStart) {
+          if (this.deferredAuthInitialization && !this.isLocalPlaytestPath(this.normalizedPath(event.url))) {
+            this.deferredAuthInitialization = false;
+            void this.auth.initialize().catch(() => undefined);
+          }
           this.navigationLoading.set(true);
           this.syncRouteState(event.url);
           return;
@@ -141,6 +149,10 @@ export class App {
 
   private normalizedPath(url: string): string {
     return url.split(/[?#]/)[0];
+  }
+
+  private isLocalPlaytestPath(path: string): boolean {
+    return /^\/playtest\/[^/]+\/?$/.test(path);
   }
 
   private initialPath(): string {

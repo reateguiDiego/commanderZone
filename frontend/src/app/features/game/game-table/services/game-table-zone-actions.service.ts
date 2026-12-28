@@ -3,6 +3,7 @@ import { firstValueFrom } from 'rxjs';
 import { GamesApi } from '../../../../core/api/games.api';
 import { GameCardInstance, GameSnapshot, GameZoneName } from '../../../../core/models/game.model';
 import { GameTableZoneModalState, ZoneModalState } from '../state/zones/game-table-zone-modal.state';
+import { PlaytestService } from '../../playtest/playtest.service';
 
 export interface GameTableZoneActionContext {
   gameId(): string;
@@ -17,6 +18,7 @@ export class GameTableZoneActionsService {
   private readonly snapshotBackedZones: ReadonlySet<GameZoneName> = new Set(['graveyard', 'exile']);
   private readonly gamesApi = inject(GamesApi);
   private readonly zoneModalState = inject(GameTableZoneModalState);
+  private readonly playtest = inject(PlaytestService, { optional: true });
 
   async openZone(
     context: GameTableZoneActionContext,
@@ -27,7 +29,7 @@ export class GameTableZoneActionsService {
     options: { allowGiveDestination?: boolean } = {},
   ): Promise<void> {
     if (this.shouldBlockEmptyZone(context.snapshot(), playerId, zone)) {
-      context.setError(`No cards in ${context.zoneTitle(zone).toLowerCase()}.`);
+      context.setError(this.playtest?.active ? 'common.ui.emptyZone' : `No cards in ${context.zoneTitle(zone).toLowerCase()}.`);
       return;
     }
 
@@ -46,12 +48,13 @@ export class GameTableZoneActionsService {
 
     const modal = this.zoneModalState.zoneModal();
     const gameId = context.gameId();
+    const session = this.zoneModalState.currentSession();
     if (!modal || !gameId) {
       return;
     }
 
     if (modal.zone === 'library') {
-      await this.loadLibraryZone(gameId, modal);
+      await this.loadLibraryZone(gameId, modal, session);
       return;
     }
 
@@ -61,7 +64,9 @@ export class GameTableZoneActionsService {
       search: modal.search,
       limit: 200,
     }));
-    this.zoneModalState.setLoaded(response.data, response.total);
+    if (this.zoneModalState.isCurrentSession(session)) {
+      this.zoneModalState.setLoaded(response.data, response.total);
+    }
   }
 
   updateZoneFilter(context: GameTableZoneActionContext, patch: Partial<Pick<ZoneModalState, 'type' | 'search'>>): void {
@@ -104,6 +109,37 @@ export class GameTableZoneActionsService {
     this.zoneModalState.close();
   }
 
+  canDetachPublicZone(snapshot: GameSnapshot | null, modal: ZoneModalState | null): boolean {
+    if (!snapshot || !modal || !modal.showFilters || modal.loading
+      || !this.snapshotBackedZones.has(modal.zone)) {
+      return false;
+    }
+
+    return this.isPublicZone(snapshot, modal.playerId, modal.zone)
+      && modal.cards.every(card => this.isPublicZoneCard(card));
+  }
+
+  isPublicZone(snapshot: GameSnapshot | null, playerId: string, zone: GameZoneName): boolean {
+    if (!snapshot || !this.snapshotBackedZones.has(zone)) return false;
+    const cards = snapshot.players[playerId]?.zones[zone];
+    return !!cards && cards.every(card => this.isPublicZoneCard(card));
+  }
+
+  refreshPublicZone(snapshot: GameSnapshot): void {
+    const modal = this.zoneModalState.zoneModal();
+    if (!modal || !modal.showFilters || !this.snapshotBackedZones.has(modal.zone)) {
+      return;
+    }
+
+    const cards = this.filteredCards(snapshot.players[modal.playerId]?.zones[modal.zone] ?? [], modal);
+    this.zoneModalState.setLoaded(cards, cards.length);
+  }
+
+  private isPublicZoneCard(card: GameCardInstance): boolean {
+    return !card.hidden && !card.faceDown
+      && (!card.revealedTo?.length || card.revealedTo.includes('all'));
+  }
+
   private shouldBlockEmptyZone(snapshot: GameSnapshot | null, playerId: string, zone: GameZoneName): boolean {
     if (zone !== 'graveyard' && zone !== 'exile') {
       return false;
@@ -118,7 +154,7 @@ export class GameTableZoneActionsService {
 
   private loadSnapshotBackedZone(context: Pick<GameTableZoneActionContext, 'snapshot'>): boolean {
     const modal = this.zoneModalState.zoneModal();
-    if (!modal || !this.snapshotBackedZones.has(modal.zone)) {
+    if (!modal || (!this.playtest?.active && !this.snapshotBackedZones.has(modal.zone))) {
       return false;
     }
 
@@ -128,7 +164,7 @@ export class GameTableZoneActionsService {
     return true;
   }
 
-  private async loadLibraryZone(gameId: string, modal: ZoneModalState): Promise<void> {
+  private async loadLibraryZone(gameId: string, modal: ZoneModalState, session: number): Promise<void> {
     this.zoneModalState.setLoading();
     if (this.hasModalFilters(modal) && modal.filterSourceCards === null) {
       const filteredResponse = await firstValueFrom(this.gamesApi.zone(gameId, modal.playerId, modal.zone, {
@@ -136,13 +172,17 @@ export class GameTableZoneActionsService {
         search: modal.search,
         limit: 200,
       }));
-      this.zoneModalState.setLoaded(filteredResponse.data, filteredResponse.total, null);
+      const currentModal = this.zoneModalState.zoneModal();
+      if (this.zoneModalState.isCurrentSession(session)
+        && currentModal?.type === modal.type && currentModal.search === modal.search) {
+        this.zoneModalState.setLoaded(filteredResponse.data, filteredResponse.total, null);
+      }
       return;
     }
 
     const response = await firstValueFrom(this.gamesApi.zone(gameId, modal.playerId, modal.zone, { limit: 200 }));
     const currentModal = this.zoneModalState.zoneModal();
-    if (!currentModal || currentModal.playerId !== modal.playerId || currentModal.zone !== modal.zone) {
+    if (!currentModal || !this.zoneModalState.isCurrentSession(session)) {
       return;
     }
 
@@ -152,7 +192,9 @@ export class GameTableZoneActionsService {
       return;
     }
 
-    this.zoneModalState.setLoaded(response.data, response.total, null);
+    if (currentModal.type === modal.type && currentModal.search === modal.search) {
+      this.zoneModalState.setLoaded(response.data, response.total, null);
+    }
   }
 
   private applyCachedZoneFilter(): boolean {

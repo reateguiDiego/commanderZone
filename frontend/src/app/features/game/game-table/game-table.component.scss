@@ -138,6 +138,12 @@
   pointer-events: none;
 }
 
+.detached-preview-layer {
+  display: contents;
+  --card-preview-z-index: 16000;
+  --card-preview-transition: none;
+}
+
 .library-random-order-option {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -416,6 +422,11 @@
   overflow: visible;
 }
 
+.player-strip.activity-detached {
+  --game-top-log-column: 0px;
+  column-gap: 0;
+}
+
 .player-strip > app-player-summary-panel,
 .player-strip > app-turn-phase-panel,
 .player-strip > .extras-panel,
@@ -520,6 +531,10 @@
   grid-template-rows: auto minmax(0, 1fr);
 }
 
+.floating-panel.activity-panel-detached {
+  display: none;
+}
+
 .floating-panel:not(.suppress-hover-expansion):hover,
 .floating-panel:has(.floating-expanded-content:focus-within) {
   z-index: 2600;
@@ -587,7 +602,7 @@
   display: flex;
   align-items: center;
   min-height: 2.1rem;
-  padding: 0.35rem 0.6rem;
+  padding: 0.2rem 0.4rem;
   background: rgb(var(--game-surface-rgb) / 52%);
 }
 
@@ -611,7 +626,8 @@
 
 .floating-panel header app-tab-list {
   display: block;
-  width: 100%;
+  flex: 1;
+  width: auto;
   min-width: 0;
   --cz-tabs-border-bottom: 0;
   --cz-tabs-padding: 0;
@@ -622,6 +638,69 @@
   --cz-tab-color: var(--game-muted);
   --cz-tab-hover-border-color: var(--game-accent-line);
   --cz-tab-min-height: 1.65rem;
+}
+
+.floating-panel header.floating-handle {
+  container-type: inline-size;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem;
+}
+
+.floating-handle app-window-action {
+  --window-action-size: clamp(1.35rem, 7cqi, 1.65rem);
+  --window-action-icon-scale: 0.8;
+  --window-action-focus-offset: -2px;
+  align-self: center;
+}
+
+.activity-workspace-opponents {
+  --activity-board-width: clamp(340px, 30vw, 420px);
+  display: grid;
+  grid-template-columns: minmax(0, min(100%, var(--activity-board-width)));
+  grid-auto-rows: max-content;
+  justify-content: center;
+  align-content: start;
+  align-items: start;
+  gap: clamp(0.65rem, 1.1vw, 1.2rem);
+  min-width: 0;
+}
+
+.activity-workspace-opponents .opponents-list {
+  display: contents;
+}
+
+@container activity-workspace (max-width: 48rem) {
+  .activity-workspace-opponents {
+    grid-template-columns: none;
+    grid-template-rows: auto;
+    grid-auto-rows: auto;
+    grid-auto-columns: minmax(0, min(100%, var(--activity-board-width)));
+    grid-auto-flow: column;
+    justify-content: start;
+    overflow-x: auto;
+  }
+}
+
+.activity-workspace-feed,
+.activity-workspace-feed > .chat-panel-content {
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+}
+
+.activity-workspace-feed {
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.activity-workspace-feed > app-game-log-panel {
+  grid-row: auto;
+}
+
+.activity-workspace-feed > .chat-panel-content {
+  grid-row: auto;
 }
 
 .floating-panel header button {

@@ -1,0 +1,35 @@
+<app-modal
+  [open]="launch.setupRequest() !== null"
+  [title]="existing() ? 'navigation.dashboard.savedPlaytest.existingTitle' : 'playtestSession.label'"
+  [message]="existing() ? 'navigation.dashboard.savedPlaytest.existingMessage' : ''"
+  [showCloseButton]="true"
+  [secondaryLabel]="existing() ? 'navigation.dashboard.savedPlaytest.resume' : 'shared.text.cancel'"
+  [primaryLabel]="existing() ? 'navigation.dashboard.savedPlaytest.new' : 'playtestSession.label'"
+  size="compact"
+  (primary)="primaryAction()"
+  (secondary)="secondaryAction()"
+  (close)="cancel()"
+>
+  @if (existing(); as saved) {
+    <div class="existing-playtest">
+      <app-playtest-summary [summary]="saved" />
+    </div>
+  } @else {
+    <div class="setup-fields">
+      <app-format-select
+        name="playtestMulliganRule"
+        labelKey="shared.text.mulligan"
+        [formats]="options"
+        [value]="rule()"
+        (valueChange)="selectRule($event)"
+      />
+      <p class="mulligan-description">{{ ruleDescriptionKey() | runtimeTranslate }}</p>
+      <app-toggle
+        [label]="'shared.text.firstMulliganIsFree' | runtimeTranslate"
+        [description]="(firstFree() ? 'shared.text.free' : 'shared.text.firstMulliganIsNotFree') | runtimeTranslate"
+        [checked]="firstFree()"
+        (checkedChange)="firstFree.set($event)"
+      />
+    </div>
+  }
+</app-modal>

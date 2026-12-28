@@ -51,6 +51,23 @@ import type { PlayerView } from '../../game-table.store';
 import { ManaSourceSuggestion } from '../../utils/mana-source-detector';
 
 describe('ContextMenuComponent', () => {
+  it('offers only local destinations and hides player lists in playtest', () => {
+    const fixture = createContextMenuFixture({ kind: 'zone', zone: 'library' });
+    fixture.componentRef.setInput('playtest', true);
+    fixture.detectChanges();
+    expect(buttonLabels(fixture)).toContain('Reveal top card');
+    expect(buttonLabels(fixture)).not.toContain('Reveal X top cards›');
+    expect(buttonLabels(fixture)).not.toContain('Reveal library›');
+    expect(fixture.componentInstance.libraryMoveTopMenuItems().map(item => item.value)).toEqual([
+      'zone:library', 'zone:graveyard', 'zone:exile', 'hand:user-1', 'battlefield:user-1',
+    ]);
+    fixture.componentRef.setInput('menu', { ...fixture.componentInstance.menu(), kind: 'zone', zone: 'graveyard' });
+    fixture.detectChanges();
+    expect(fixture.componentInstance.moveAllToMenuItems().map(item => item.value)).toEqual([
+      'zone:exile', 'zone:library', 'battlefield:user-1',
+    ]);
+  });
+
   it('renders an arrow toward the click side and vertical origin', () => {
     const rightFixture = createContextMenuFixture({ horizontalPlacement: 'right', verticalOrigin: 'top' });
     const rightMenu = (rightFixture.nativeElement as HTMLElement).querySelector('.context-menu') as HTMLElement;

@@ -34,6 +34,7 @@ import { bestCardArtImage, bestCardFaceImage } from '../../../shared/utils/card-
 import { cardDisplayFace, hasAlternateCardFace } from '../../../shared/utils/card-faces';
 import { isLandscapeCardFace } from '../../../shared/utils/card-reading-orientation';
 import { deckCommanders } from '../../../shared/utils/deck-commander';
+import { shuffleItems } from '../../../shared/utils/shuffle-items';
 import {
   CardMenuState,
   CardPreviewState,
@@ -104,6 +105,7 @@ export class DeckEditorStore implements DeckAnalysisStore {
   private readonly clientValidation = inject(ClientCommanderValidationService);
   private readonly historyStore = inject(DeckHistoryStore);
   private readonly imageCache = inject(DeckCardImageCache);
+  readonly cachedImageUrls = this.imageCache.imageUrls;
   private readonly imagePreloadQueue = inject(ImagePreloadQueueService);
   private readonly viewModePreference = inject(DeckViewModePreferenceService);
   readonly missingStore = inject(MissingCardsStore);
@@ -601,7 +603,7 @@ export class DeckEditorStore implements DeckAnalysisStore {
         imageUrl: this.imageUrl(entry.card),
       })));
 
-    const hand = this.shuffle(entries).slice(0, 7);
+    const hand = shuffleItems(entries).slice(0, 7);
     for (const item of hand) {
       this.ensureCardImage(item.card);
     }
@@ -1785,16 +1787,6 @@ export class DeckEditorStore implements DeckAnalysisStore {
 
   private cardsBySection(section: DeckSection): DeckCard[] {
     return (this.deck()?.cards ?? []).filter((entry) => entry.section === section);
-  }
-
-  private shuffle<T>(items: T[]): T[] {
-    const next = [...items];
-    for (let index = next.length - 1; index > 0; index -= 1) {
-      const swapIndex = Math.floor(Math.random() * (index + 1));
-      [next[index], next[swapIndex]] = [next[swapIndex], next[index]];
-    }
-
-    return next;
   }
 
   private cardMenuPosition(event: MouseEvent): { top: number; left: number } {

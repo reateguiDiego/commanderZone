@@ -28,11 +28,12 @@
           [class.drop-target]="isDropTargetCard(card)"
           [attr.aria-label]="visibleCard.name"
           [attr.data-card-instance-id]="card.instanceId"
-          [attr.draggable]="allowReorder() ? 'true' : null"
+          [attr.draggable]="allowReorder() || externalDrag() ? 'true' : null"
           appGameTableLongPress
           [appGameTableLongPressDisabled]="!allowContextMenu()"
           (appGameTableLongPressed)="openCardMenu($event, card)"
           (click)="selectCard(card)"
+          (mouseenter)="previewEnabled() && cardPreviewRequested.emit({ event: $event, card: visibleCard })"
           (dblclick)="doubleClickCard($event, card)"
           (contextmenu)="openCardMenu($event, card)"
           (dragstart)="dragStart($event, card)"
@@ -40,7 +41,7 @@
           (dragleave)="dragLeave($event, card)"
           (drop)="dropCard($event, card)"
           (dragend)="dragEnd()"
-          (mouseleave)="resetFacePreview(card)"
+          (mouseleave)="resetFacePreview(card); previewEnabled() && cardPreviewHidden.emit()"
         >
           @if (orderLabel(slot.index); as label) {
             <span class="draw-order-label">{{ label }}</span>

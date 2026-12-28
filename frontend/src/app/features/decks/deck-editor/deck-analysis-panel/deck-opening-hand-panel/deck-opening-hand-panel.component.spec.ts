@@ -1,6 +1,7 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
+import { type Card, type CardFace } from '../../../../../core/models/card.model';
 import { DeviceProfileService } from '../../../../../shared/services/device-profile.service';
 import { DECK_ANALYSIS_STORE } from '../deck-analysis-store.token';
 import { DeckOpeningHandPanelComponent } from './deck-opening-hand-panel.component';
@@ -20,7 +21,7 @@ describe('DeckOpeningHandPanelComponent', () => {
     await TestBed.configureTestingModule({
       imports: [DeckOpeningHandPanelComponent],
       providers: [
-        { provide: DECK_ANALYSIS_STORE, useValue: { openingHand: hand, drawOpeningHand, hideCardPreview } },
+        { provide: DECK_ANALYSIS_STORE, useValue: { openingHand: hand, drawOpeningHand, hideCardPreview, displayCardName: (card: Card) => card.name } },
         { provide: DeviceProfileService, useValue: { hasHover } },
       ],
     }).overrideComponent(DeckOpeningHandPanelComponent, { set: { template: '' } }).compileComponents();
@@ -31,19 +32,39 @@ describe('DeckOpeningHandPanelComponent', () => {
     vi.useRealTimers();
   });
 
-  it('collects the old hand before drawing and ignores repeated clicks during the deal', () => {
+  it('draws on the first click and shows the new hand after collecting the old one', () => {
     const component = TestBed.createComponent(DeckOpeningHandPanelComponent).componentInstance;
     component.drawNewHand();
-    component.drawNewHand();
     expect(component.animationPhase()).toBe('collecting');
-    expect(drawOpeningHand).not.toHaveBeenCalled();
+    expect(drawOpeningHand).toHaveBeenCalledTimes(1);
+    expect(component.visibleHand()[0].id).toBe('old');
+    expect(hand()[0].id).toBe('new');
 
     component.onCardAnimationEnd(Object.assign(new Event('animationend'), { animationName: 'collect-hand-card' }) as AnimationEvent, 0);
     expect(drawOpeningHand).toHaveBeenCalledTimes(1);
     expect(component.animationPhase()).toBe('dealing');
+    expect(component.visibleHand()[0].id).toBe('new');
 
     component.onCardAnimationEnd(Object.assign(new Event('animationend'), { animationName: 'deal-hand-card' }) as AnimationEvent, 0);
     expect(component.animationPhase()).toBe('idle');
+  });
+
+  it('accepts clicks during both collection and dealing', () => {
+    const component = TestBed.createComponent(DeckOpeningHandPanelComponent).componentInstance;
+    component.drawNewHand();
+    component.drawNewHand();
+    expect(drawOpeningHand).toHaveBeenCalledTimes(2);
+    expect(component.animationPhase()).toBe('collecting');
+
+    const collected = Object.assign(new Event('animationend'), { animationName: 'collect-hand-card' }) as AnimationEvent;
+    component.onCardAnimationEnd(collected, 0);
+    expect(component.animationPhase()).toBe('dealing');
+
+    component.drawNewHand();
+    expect(drawOpeningHand).toHaveBeenCalledTimes(3);
+    expect(component.animationPhase()).toBe('collecting');
+    component.onCardAnimationEnd(collected, 0);
+    expect(component.animationPhase()).toBe('dealing');
   });
 
   it('draws immediately when reduced motion is enabled', () => {
@@ -52,6 +73,22 @@ describe('DeckOpeningHandPanelComponent', () => {
     component.drawNewHand();
     expect(drawOpeningHand).toHaveBeenCalledTimes(1);
     expect(component.animationPhase()).toBe('idle');
+  });
+
+  it('updates the visible face name independently for each card and resets it on a new hand', () => {
+    const component = TestBed.createComponent(DeckOpeningHandPanelComponent).componentInstance;
+    const face: CardFace = { name: 'Frente', manaCost: null, typeLine: null, oracleText: null, power: null, toughness: null, loyalty: null, colors: [], imageUris: { normal: 'front' } };
+    const card: Card = {
+      id: 'card', scryfallId: 'card', name: 'Frente // Dorso', manaCost: null, typeLine: null, oracleText: null,
+      colors: [], colorIdentity: [], legalities: {}, imageUris: {}, layout: 'transform', commanderLegal: true,
+      set: null, collectorNumber: null, cardFaces: [face, { ...face, name: 'Dorso', imageUris: { normal: 'back' } }],
+    };
+    component.setCardFace('first', true);
+    expect(component.visibleCardName(card, 'first')).toBe('Dorso');
+    expect(component.visibleCardName(card, 'second')).toBe('Frente');
+    vi.stubGlobal('matchMedia', vi.fn(() => ({ matches: true })));
+    component.drawNewHand();
+    expect(component.visibleCardName(card, 'first')).toBe('Frente');
   });
 
   it('debounces hover and cancels a pending expansion when leaving', () => {

@@ -6,13 +6,14 @@ import { PreloadCardAlternateFaceDirective } from '../../directives/preload-card
 import { CardFaceToggleButtonComponent, CardFaceToggleButtonSize } from '../card-face-toggle-button/card-face-toggle-button.component';
 import { CardFaceImageResolution, CardFaceImageSource, cardDisplayFace, cardFaceImage, hasAlternateCardFace } from '../../utils/card-faces';
 import { ImagePreloadQueueService } from '../../services/image-preload-queue.service';
+import { RememberCardImageDirective } from '../../directives/remember-card-image.directive';
 import { isLandscapeCardFace } from '../../utils/card-reading-orientation';
 
 export type CardFaceImageVariant = 'result' | 'spoiler' | 'detail' | 'printing';
 
 @Component({
   selector: 'app-card-face-image',
-  imports: [CardFaceToggleButtonComponent, PreloadCardAlternateFaceDirective],
+  imports: [CardFaceToggleButtonComponent, PreloadCardAlternateFaceDirective, RememberCardImageDirective],
   templateUrl: './card-face-image.component.html',
   styleUrl: './card-face-image.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -24,9 +25,11 @@ export class CardFaceImageComponent implements OnDestroy {
   readonly variant = input<CardFaceImageVariant>('result');
   readonly imageResolution = input<CardFaceImageResolution>('normal');
   readonly battle = input(false);
+  readonly landscapePresentation = input<'reading' | 'scan'>('reading');
   readonly loading = input<'lazy' | 'eager'>('lazy');
   readonly fallback = input<string | null>(null);
   readonly showToggle = input(true);
+  readonly animateOnTouch = input(false);
   readonly controlledFlipped = input<boolean | null>(null);
   readonly flippedChange = output<boolean>();
 
@@ -36,8 +39,10 @@ export class CardFaceImageComponent implements OnDestroy {
   readonly visibleFace = computed<CardFace | null>(() => cardDisplayFace(this.card(), this.flipped()));
   readonly visibleFaceIndex = computed(() => this.flipped() ? 1 : 0);
   readonly imageUrl = computed(() => this.imageUrlForFace(this.flipped()));
-  readonly landscape = computed(() => isLandscapeCardFace(this.card(), this.visibleFaceIndex())
-    || (this.battle() && !this.flipped() && !this.card().layout && !this.card().typeLine));
+  readonly landscape = computed(() => this.landscapePresentation() === 'reading' && (
+    isLandscapeCardFace(this.card(), this.visibleFaceIndex())
+    || (this.battle() && !this.flipped() && !this.card().layout && !this.card().typeLine)
+  ));
   readonly displayName = computed(() => this.fallback()?.trim() || this.card().name);
   readonly toggleSize = computed<CardFaceToggleButtonSize>(() => {
     switch (this.variant()) {
@@ -227,6 +232,13 @@ export class CardFaceImageComponent implements OnDestroy {
   }
 
   private shouldSkipFlipAnimation(): boolean {
+    const view = this.stage()?.nativeElement.ownerDocument.defaultView;
+    if (view?.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      return true;
+    }
+    if (this.animateOnTouch()) {
+      return false;
+    }
     return !this.device.isDesktopLayout() || this.device.hasCoarsePointer() || !this.device.hasHover();
   }
 

@@ -14,6 +14,7 @@ interface LayoutPlayers {
   readonly gameId: () => string | null;
   readonly players: () => readonly PlayerView[];
   readonly currentPlayer: () => PlayerView | null;
+  readonly squareOnly?: boolean;
 }
 
 interface GridViewport {
@@ -65,6 +66,7 @@ export class GameTableLayoutState {
     return this.previousGridSeats;
   });
   readonly gridAvailable = computed(() => {
+    if (this.source()?.squareOnly) return false;
     const seats = this.seats();
     const viewport = this.viewport();
     if (seats.length === 0 || viewport === null) {
@@ -79,7 +81,7 @@ export class GameTableLayoutState {
   });
   private readonly selectedMode = signal<BattlefieldViewLayout>(this.initialLayout);
   readonly mode = computed<BattlefieldViewLayout>(() =>
-    this.selectedMode() === 'grid' && this.gridAvailable() ? 'grid' : 'square',
+    !this.source()?.squareOnly && this.selectedMode() === 'grid' && this.gridAvailable() ? 'grid' : 'square',
   );
   private readonly rectangles = signal<ReadonlyMap<string, BattlefieldLayoutRect>>(new Map());
 
@@ -157,6 +159,7 @@ export class GameTableLayoutState {
   }
 
   select(mode: BattlefieldViewLayout): void {
+    if (this.source()?.squareOnly) return;
     this.selectedMode.set(mode);
     this.persistSelectedMode();
   }
@@ -184,6 +187,10 @@ export class GameTableLayoutState {
   }
 
   private initializeGameLayout(gameId: string | null): void {
+    if (this.source()?.squareOnly) {
+      this.selectedMode.set('square');
+      return;
+    }
     if (!gameId) {
       this.activeGameId = null;
       return;

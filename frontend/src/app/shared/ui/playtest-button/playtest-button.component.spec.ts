@@ -19,8 +19,6 @@ describe('PlaytestButtonComponent', () => {
     }).compileComponents();
   });
 
-  afterEach(() => vi.useRealTimers());
-
   it('only shows the button on desktop layouts with hover', () => {
     const fixture = TestBed.createComponent(PlaytestButtonComponent);
     fixture.detectChanges();
@@ -38,15 +36,12 @@ describe('PlaytestButtonComponent', () => {
     expect(fixture.nativeElement.querySelector('button')).toBeNull();
   });
 
-  it('shows and dismisses the coming soon notice', () => {
-    vi.useFakeTimers();
+  it('emits a playtest action when clicked', () => {
     const fixture = TestBed.createComponent(PlaytestButtonComponent);
+    const playtest = vi.fn();
+    fixture.componentInstance.playtest.subscribe(playtest);
     fixture.detectChanges();
     (fixture.nativeElement.querySelector('button') as HTMLButtonElement).click();
-    fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('[role="status"]')?.textContent).toContain('Coming soon');
-    vi.advanceTimersByTime(3000);
-    fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('[role="status"]')?.textContent).not.toContain('Coming soon');
+    expect(playtest).toHaveBeenCalledOnce();
   });
 });

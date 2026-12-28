@@ -3,6 +3,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, ElementRef, HostListener, computed, inject, input, output, signal } from '@angular/core';
 import { LucideAngularModule } from 'lucide-angular';
 import { AppModalComponent } from '../../../../../shared/ui/app-modal/app-modal.component';
+import { CzButtonDirective } from '../../../../../shared/ui/button/button.directive';
 import { ManaSymbolsComponent } from '../../../../../shared/mana/mana-symbols/mana-symbols.component';
 import { ManaAbilityOption, ManaAddition, ManaPoolColor, ManaProductionPart, ManaSourceSuggestion } from '../../utils/mana-source-detector';
 import { GameXQuantityStepperComponent } from '../game-x-quantity-stepper/game-x-quantity-stepper.component';
@@ -52,12 +53,14 @@ const MANA_COLOR_ORDER: readonly ManaPoolColor[] = ['W', 'U', 'B', 'R', 'G', 'C'
 
 @Component({
   selector: 'app-mana-action-dialog',
-  imports: [RuntimeTranslatePipe, NgTemplateOutlet, AppModalComponent, LucideAngularModule, ManaSymbolsComponent, GameXQuantityStepperComponent],
+  imports: [RuntimeTranslatePipe, NgTemplateOutlet, AppModalComponent, CzButtonDirective, LucideAngularModule, ManaSymbolsComponent, GameXQuantityStepperComponent],
   templateUrl: './mana-action-dialog.component.html',
   styleUrl: './mana-action-dialog.component.scss',
+  host: { '[class.playtest]': 'playtest()' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ManaActionDialogComponent {
+  readonly playtest = input(false);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly viewportSize = signal<ManaActionDialogViewport>(this.currentViewportSize());
 

@@ -1,0 +1,11 @@
+<div class="summary">
+  <strong class="deck-name">{{ summary().deckName }}</strong>
+  @if (summary().commanderNames) {
+    <span class="commander">
+      <span class="commander-name">{{ summary().commanderNames }}</span>
+      @if (summary().colors.length) {
+        <app-mana-symbols [symbols]="summary().colors" />
+      }
+    </span>
+  }
+</div>

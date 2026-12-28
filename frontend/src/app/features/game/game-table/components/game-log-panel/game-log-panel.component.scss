@@ -7,6 +7,10 @@
   background: var(--game-surface-deep);
 }
 
+:host(.activity-log-panel) {
+  background: transparent;
+}
+
 .panel-feed {
   display: grid;
   align-content: start;

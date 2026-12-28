@@ -49,6 +49,23 @@ const allowedReferenceValueDuplicates = new Map([
   ['Top', ['common.ui.top', 'game.gameTable.libraryPlacementTop']],
   ['Bottom', ['common.ui.bottom', 'game.gameTable.libraryPlacementBottom']],
   ['Delete', ['common.actions.delete', 'shared.text.delete']],
+  // Plural forms and analytics labels can differ in other languages.
+  ['{{ count }} copies {{ section }}', ['common.ui.copySummary', 'common.ui.copySummaryFew']],
+  [
+    'Tutors',
+    [
+      'deckBuilder.deckAnalysisPanel.tutors',
+      'deckBuilder.advancedAnalysis.health.cards.tutors',
+      'deckBuilder.advancedAnalysis.roles.cards.tutors',
+      'shared.text.tutors',
+    ],
+  ],
+  ['Board wipes', ['deckBuilder.deckAnalysisPanel.boardWipes', 'deckBuilder.advancedAnalysis.metrics.boardWipes']],
+  // Keep the event keys stable for persisted logs and runtime messages.
+  [
+    '{{ actor }} moved {{ count }} cards from {{ fromZone }} to {{ toZone }}.',
+    ['gameLog.card.movedMany', 'gameLog.zone.movedAll'],
+  ],
   ['Support', ['admin.users.roles.support', 'shared.text.support']],
   ['Admin', ['admin.users.roles.admin', 'shared.text.admin']],
   ['Owner', ['admin.users.roles.owner', 'shared.text.owner']],
@@ -96,14 +113,6 @@ const allowedReferenceValueDuplicates = new Map([
       'deckBuilder.advancedAnalysis.metrics.stax',
       'deckBuilder.advancedAnalysis.roles.cards.stax',
       'shared.text.stax',
-    ],
-  ],
-  [
-    'Tutors',
-    [
-      'deckBuilder.advancedAnalysis.health.cards.tutors',
-      'deckBuilder.advancedAnalysis.roles.cards.tutors',
-      'shared.text.tutors',
     ],
   ],
   [

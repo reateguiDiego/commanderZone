@@ -18,9 +18,11 @@ import { RuntimeTranslatePipe } from '../../../core/localization/runtime-transla
 import { BodyScrollLockService } from '../../services/body-scroll-lock.service';
 import { PrettyScrollDirective } from '../pretty-scroll/pretty-scroll.directive';
 import { CzButtonDirective } from '../button/button.directive';
+import { CloseButtonComponent } from '../close-button/close-button.component';
 import { BackButtonComponent } from '../back-button/back-button.component';
 import { HeroRuleComponent } from '../hero-rule/hero-rule.component';
 import { TextFitDirective } from '../text-fit/text-fit.directive';
+import { WindowActionComponent } from '../window-action/window-action.component';
 
 @Component({
   selector: 'app-modal',
@@ -28,10 +30,12 @@ import { TextFitDirective } from '../text-fit/text-fit.directive';
     LucideAngularModule,
     RuntimeTranslatePipe,
     CzButtonDirective,
+    CloseButtonComponent,
     PrettyScrollDirective,
     HeroRuleComponent,
     BackButtonComponent,
     TextFitDirective,
+    WindowActionComponent,
   ],
   templateUrl: './app-modal.component.html',
   styleUrl: './app-modal.component.scss',
@@ -76,6 +80,8 @@ export class AppModalComponent implements OnChanges, OnDestroy {
   @Input() headerActionLabel = '';
   @Input() showHeaderRule = false;
   @Input() showCloseButton = false;
+  @Input() showWindowAction = false;
+  @Input() windowActionMode: 'open' | 'return' = 'open';
   @Input() closeLabel = 'Close modal';
   @Input() showTertiary = false;
   @Input() tertiaryLabel = 'Cancel';
@@ -90,6 +96,7 @@ export class AppModalComponent implements OnChanges, OnDestroy {
   @Output() back = new EventEmitter<void>();
   @Output() headerAction = new EventEmitter<void>();
   @Output() close = new EventEmitter<void>();
+  @Output() windowRequested = new EventEmitter<void>();
   @Output() tertiary = new EventEmitter<void>();
   @Output() primary = new EventEmitter<void>();
   @Output() secondary = new EventEmitter<void>();

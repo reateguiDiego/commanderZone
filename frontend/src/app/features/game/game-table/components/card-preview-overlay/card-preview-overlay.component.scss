@@ -1,9 +1,9 @@
 .card-preview-overlay {
   position: fixed;
-  z-index: 5000;
+  z-index: var(--card-preview-z-index, 5000);
   display: block;
   pointer-events: none;
-  transition: left 140ms ease, top 140ms ease, opacity 120ms ease;
+  transition: var(--card-preview-transition, left 140ms ease, top 140ms ease, opacity 120ms ease);
 }
 
 .card-preview-visual {

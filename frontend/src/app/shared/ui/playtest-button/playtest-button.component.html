@@ -1,11 +1,6 @@
 @if (available()) {
-  <button czButton="secondary" czButtonSize="sm" type="button" (click)="showNotice()">
+  <button czButton="secondary" czButtonSize="sm" type="button" (click)="playtest.emit()">
     <lucide-icon [img]="playIcon" size="16" aria-hidden="true" />
-    Playtest
+    {{ 'playtestSession.label' | runtimeTranslate }}
   </button>
-  <span class="playtest-notice" role="status">
-    @if (noticeVisible()) {
-      Coming soon
-    }
-  </span>
 }

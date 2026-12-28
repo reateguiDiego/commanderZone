@@ -14,6 +14,7 @@ import { DeckBracketEstimate } from '../../../core/models/deck-analysis.model';
 import { NotFoundNavigationService } from '../../../core/routing/not-found-navigation.service';
 import { DynamicPublicSeoService } from '../../../core/seo/dynamic-public-seo.service';
 import { PageHeaderStore, type PageHeaderCommanderArt } from '../../../core/ui/page-header.store';
+import { PlaytestLaunchService } from '../../game/playtest/playtest-launch.service';
 import { CardDetailsModalComponent } from '../../../shared/components/card-details-modal/card-details-modal.component';
 import { CardPrintingsModalComponent } from '../../../shared/components/card-printings-modal/card-printings-modal.component';
 import { AppModalComponent } from '../../../shared/ui/app-modal/app-modal.component';
@@ -72,6 +73,7 @@ export class CommunityDeckDetailPageComponent implements OnDestroy {
   private readonly seo = inject(DynamicPublicSeoService);
   readonly auth = inject(AuthStore);
   private readonly pageHeader = inject(PageHeaderStore);
+  private readonly playtest = inject(PlaytestLaunchService);
   private readonly importExport = inject(DeckImportExportService);
   private readonly deckViewerStore = inject(CommunityDeckViewerStore);
   private readonly deckId = this.route.snapshot.paramMap.get('id');
@@ -117,6 +119,7 @@ export class CommunityDeckDetailPageComponent implements OnDestroy {
       this.pageHeader.set({
         context: 'community-deck-detail',
         title: deck?.name ?? 'community.detail.headerTitle',
+        playtest: deck ? () => this.playtest.configure(deck) : undefined,
         commanderArt: communityCommanderArt(deck),
         commanderNames: communityCommanderNames(deck),
         bracket,

@@ -99,6 +99,7 @@
                       >
                         @if (store.displayCardImageUrl(entry.token); as imageUrl) {
                           <img
+                            appRememberCardImage
                             [src]="imageUrl"
                             [alt]="store.displayCardName(entry.token)"
                             [class.card-image--battle]="isBattleVisibleFace(entry.token)"
@@ -173,6 +174,7 @@
                           >
                             @if (battleFaceImage(entry.card, flipped); as imageUrl) {
                               <img
+                                appRememberCardImage
                                 [src]="imageUrl"
                                 [alt]="entry.card.cardFaces?.[flipped ? 1 : 0]?.name ?? entry.card.name"
                                 [loading]="imageLoading(entry.id)"
@@ -185,6 +187,7 @@
                         }
                       } @else if (store.displayCardImageUrl(entry.card); as imageUrl) {
                         <img
+                          appRememberCardImage
                           [src]="imageUrl"
                           [alt]="store.displayCardName(entry.card)"
                           [class.card-image--battle]="isBattleVisibleFace(entry.card)"

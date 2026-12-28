@@ -221,6 +221,9 @@
           ></i>
           <span class="monarch-card-title">{{ 'shared.text.monarch' | runtimeTranslate }}</span>
         </span>
+      } @else if (currentCard.isToken) {
+        <span class="generic-token-fallback">{{ fallbackLabel() }}</span>
+        <span class="generic-token-visual"><span>{{ currentCard.name }}</span></span>
       } @else {
         <span>{{ fallbackLabel() }}</span>
       }

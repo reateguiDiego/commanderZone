@@ -1,0 +1,23 @@
+<ng-content />
+@if (detached() && popoutKind() === 'activity') {
+  <div class="popout-toolbar">
+    <div class="popout-toolbar-title">
+      <lucide-icon name="layout-grid" size="18" aria-hidden="true" />
+      <span>{{ 'gameplayPopout.activityTitle' | runtimeTranslate }}</span>
+    </div>
+    <button
+      class="popout-return"
+      type="button"
+      czButton="icon"
+      czButtonSize="sm"
+      [attr.aria-label]="'gameplayPopout.returnToTable' | runtimeTranslate"
+      [title]="'gameplayPopout.returnToTable' | runtimeTranslate"
+      (click)="restore()"
+    >
+      <lucide-icon name="table-2" size="18" aria-hidden="true" />
+    </button>
+  </div>
+}
+@if (unavailable()) {
+  <span class="popout-notice" role="status">{{ 'gameplayPopout.windowBlocked' | runtimeTranslate }}</span>
+}

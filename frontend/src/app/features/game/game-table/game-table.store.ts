@@ -1,4 +1,6 @@
-import { Injectable, OnDestroy, WritableSignal, computed, effect, inject, signal } from '@angular/core';
+import { Injectable, OnDestroy, WritableSignal, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
+import { Subscription } from 'rxjs';
 import { Card } from '../../../core/models/card.model';
 import { ChatReactionType, GameCardDungeonMarker, GameCardInstance, GameCardPosition, GameCardStatValue, GameCommandType, GameControlPlaneState, GameMulliganConfig, GamePhase, GamePlayerMulliganState, GamePowerToughnessValue, GameSnapshot, GameSpecialEntity, GameZoneName } from '../../../core/models/game.model';
 import { GameplayMulliganPublicPlayerState } from '../../../core/models/game-realtime.model';
@@ -38,6 +40,7 @@ import { GameTableCountersState } from './state/cards/game-table-counters.state'
 import { GameTableCoreState } from './state/core/game-table-core.state';
 import { GameTableDragDropStore } from './state/drag-drop/game-table-drag-drop.store';
 import { GameTableGameActionsStore } from './state/game-actions/game-table-game-actions.store';
+import { gameTableRoomInfo, sameGameTableRoomInfo } from './state/game-actions/game-table-room-info';
 import { GameTableHandState } from './state/hand/game-table-hand.state';
 import { GameTableLibraryTopState } from './state/zones/game-table-library-top.state';
 import { GameTableMulliganState } from './state/mulligan/game-table-mulligan.state';
@@ -60,6 +63,9 @@ import { GameTableSpecialEntitiesState } from './state/helpers/game-table-specia
 import { AuthStore } from '../../../core/auth/auth.store';
 import { ContentSafetyService } from '../../../core/content-safety/content-safety.service';
 import { pruneTransientCardUiState } from './utils/transient-card-ui';
+import { PlaytestService } from '../playtest/playtest.service';
+import { PlaytestLoadingService } from '../playtest/playtest-loading.service';
+import { ROLL_OPTIONS, rollOption } from '../../../core/ui/roll-modal/roll';
 
 export type { PlayerView } from './state/core/game-table-snapshot-selectors';
 export type { SelectedCard } from './models/game-table-card.model';
@@ -94,6 +100,18 @@ export class GameTableStore implements OnDestroy {
   private readonly specialEntityActions = inject(GameTableSpecialEntityActionsService);
   private readonly specialEntitiesState = inject(GameTableSpecialEntitiesState);
   private readonly auth = inject(AuthStore);
+  private readonly playtest = inject(PlaytestService);
+  private readonly playtestLoading = inject(PlaytestLoadingService);
+  private readonly route = inject(ActivatedRoute);
+  private playtestRouteSubscription: Subscription | null = null;
+  private playtestStorageSubscription: Subscription | null = null;
+  private playtestLoadSequence = 0;
+  readonly isPlaytest = this.playtest.active;
+  readonly playtestPersistenceUnavailable = this.playtest.persistenceUnavailable;
+
+  localPlaytestTokens(): readonly Card[] {
+    return this.playtest.localTokens();
+  }
   private readonly contentSafety = inject(ContentSafetyService);
   private readonly coreState = inject(GameTableCoreState);
   private readonly arrowsState = inject(GameTableArrowsState);
@@ -131,8 +149,13 @@ export class GameTableStore implements OnDestroy {
   readonly snapshot = this.coreState.snapshot;
   readonly viewerCanControlTable = this.coreState.viewerCanControlTable;
   readonly currentDeckId = this.coreState.currentDeckId;
+  readonly roomInfo = computed(
+    () => gameTableRoomInfo(this.coreState.currentRoom(), this.snapshot()),
+    { equal: sameGameTableRoomInfo },
+  );
   private readonly shuffleLibraryOnModalClosePlayerId = signal<string | null>(null);
   private readonly shuffleLibraryOnModalCloseReason = signal<'owner-view' | 'revealed-library-closed' | null>(null);
+  private readonly dismissedRevealedLibraries = new Set<string>();
   private readonly localDiceRollResult = signal<DiceRollResult | null>(null);
   readonly focusedPlayerId = this.uiState.focusedPlayerId;
   readonly selectedCards: WritableSignal<SelectedCard[]> = this.selection.selectedCards as WritableSignal<SelectedCard[]>;
@@ -141,6 +164,7 @@ export class GameTableStore implements OnDestroy {
   readonly dungeonMarkerPreviewOverride = this.uiState.dungeonMarkerPreviewOverride;
   readonly contextMenu = this.uiState.contextMenu;
   readonly zoneModal = this.zoneModalState.zoneModal;
+  readonly canDetachZoneModal = computed(() => this.zoneActions.canDetachPublicZone(this.snapshot(), this.zoneModal()));
   readonly activeFloatingTab = this.uiState.activeFloatingTab;
   readonly floatingPanel = this.uiState.floatingPanel;
   readonly floatingMinimized = this.uiState.floatingMinimized;
@@ -217,6 +241,7 @@ export class GameTableStore implements OnDestroy {
   readonly chatRecipients = this.chatStore.chatRecipients;
   readonly shouldShowChatRecipientSelect = this.chatStore.shouldShowChatRecipientSelect;
   readonly syncStatus = computed<GameTableSyncStatus>(() => {
+    if (this.isPlaytest) return 'live';
     if (this.pending()) {
       return 'pending';
     }
@@ -229,6 +254,7 @@ export class GameTableStore implements OnDestroy {
     return 'connecting';
   });
   readonly syncStatusLabel = computed(() => {
+    if (this.isPlaytest) return 'Playtest local';
     const labels: Record<GameTableSyncStatus, string> = {
       pending: 'Applying action',
       connecting: 'Connecting',
@@ -273,10 +299,35 @@ export class GameTableStore implements OnDestroy {
     effect(() => {
       this.toastState.scheduleErrorDismiss(this.error(), this.snapshot() !== null);
     });
+    if (this.isPlaytest) {
+      this.playtestStorageSubscription = this.playtest.watchForDiscardedSession(() => {
+        void this.leaveTable();
+      });
+      this.playtestRouteSubscription = this.route.paramMap?.subscribe(params => {
+        const gameId = 'local-playtest-' + (params.get('id') ?? '');
+        if (gameId === this.gameId()) return;
+        this.coreState.gameId.set(gameId);
+        this.closeContextMenu();
+        this.zoneActions.closeZoneModal();
+        void this.load();
+      }) ?? null;
+      effect(() => {
+        const userId = this.auth.user()?.id;
+        if (!userId) return;
+        const pool = this.manaPoolState.pool(userId);
+        untracked(() => {
+          const snapshot = this.snapshot();
+          if (snapshot) this.playtest.scheduleCommit(snapshot, pool);
+        });
+      });
+    }
     void this.load();
   }
 
   ngOnDestroy(): void {
+    this.playtestLoadSequence++;
+    this.playtestRouteSubscription?.unsubscribe();
+    this.playtestStorageSubscription?.unsubscribe();
     this.toastState.destroy();
     this.debouncedValueCommands.clear();
     this.cardsState.clearCardCounterFlushTimers();
@@ -284,14 +335,50 @@ export class GameTableStore implements OnDestroy {
     this.cardStats.clear();
     this.dropFeedbackState.destroy();
     this.pendingTransferState.clear();
-    this.session.stop();
+    if (this.isPlaytest) this.playtest.dispose();
+    else this.session.stop();
   }
 
   async load(): Promise<void> {
+    if (this.isPlaytest) {
+      const finish = this.playtestLoading.track();
+      try {
+        await this.loadPlaytest();
+      } finally {
+        finish();
+      }
+      return;
+    }
     await this.session.load(this.contexts.session());
   }
 
+  private async loadPlaytest(): Promise<void> {
+    const sequence = ++this.playtestLoadSequence;
+    const user = this.auth.user();
+    const lock = user ? await this.playtest.acquireSession(user.id) : null;
+    if (sequence !== this.playtestLoadSequence) return;
+    if (lock && lock !== 'acquired') {
+      this.setSnapshot(null);
+      this.coreState.viewerCanControlTable.set(false);
+      this.error.set(lock === 'busy' ? 'playtestSession.inUse' : 'playtestSession.lockUnavailable');
+      this.loading.set(false);
+      return;
+    }
+    const snapshot = user ? this.playtest.start(user) : null;
+    if (!snapshot) this.playtest.releaseSession();
+    if (user) {
+      this.manaPoolState.resetAll();
+      if (this.playtest.restoredManaPool) this.manaPoolState.restore(user.id, this.playtest.restoredManaPool);
+    }
+    this.coreState.currentDeckId.set(null);
+    this.coreState.viewerCanControlTable.set(!!snapshot);
+    this.setSnapshot(snapshot);
+    this.error.set(snapshot ? null : 'playtestSession.missingDeck');
+    this.loading.set(false);
+  }
+
   async refetch(force = false): Promise<void> {
+    if (this.isPlaytest) return;
     if (force) {
       this.dragDropStore.clearForceRefreshState();
     }
@@ -780,6 +867,7 @@ export class GameTableStore implements OnDestroy {
         fromFixedZoneModal: modal.allowGiveDestination,
         sourceRect,
         menuPosition: this.cardCenterPosition(event, sourceRect),
+        viewport: (event.target as Node | null)?.ownerDocument?.defaultView,
       },
     );
   }
@@ -1022,6 +1110,7 @@ export class GameTableStore implements OnDestroy {
   }
 
   private async cacheOwnerFaceDownPreviewImage(card: GameCardInstance): Promise<void> {
+    if (this.isPlaytest) return;
     if (this.faceDownPreviewImage(card)) {
       return;
     }
@@ -1065,9 +1154,10 @@ export class GameTableStore implements OnDestroy {
 
   async viewLibrary(playerId: string): Promise<void> {
     await this.libraryActions.view(this.contexts.libraryAction(), playerId);
-    await this.openZone(playerId, 'library', null, false, { allowGiveDestination: true });
+    const opening = this.openZone(playerId, 'library', null, false, { allowGiveDestination: true });
     this.shuffleLibraryOnModalClosePlayerId.set(playerId);
     this.shuffleLibraryOnModalCloseReason.set('owner-view');
+    await opening;
   }
 
   async viewTopLibrary(playerId: string, count: number): Promise<void> {
@@ -1114,7 +1204,7 @@ export class GameTableStore implements OnDestroy {
     }
 
     if (this.visibleCardsFromZone(playerId, zone).length === 0) {
-      this.error.set(`No cards in ${this.zoneTitle(zone).toLowerCase()}.`);
+      this.error.set(this.isPlaytest ? 'common.ui.emptyZone' : `No cards in ${this.zoneTitle(zone).toLowerCase()}.`);
       return;
     }
 
@@ -1638,6 +1728,11 @@ export class GameTableStore implements OnDestroy {
       return;
     }
 
+    if (this.isPlaytest) {
+      const snapshot = this.snapshot();
+      if (snapshot) this.applyPlaytestSnapshot(this.playtest.mulligan(snapshot, 'take'));
+      return;
+    }
     if (!this.websocketGameplay.sendMulliganTake(gameId)) {
       this.mulliganState.failAction('WebSocket gameplay connection is not available.');
     }
@@ -1649,6 +1744,11 @@ export class GameTableStore implements OnDestroy {
       return;
     }
 
+    if (this.isPlaytest) {
+      const snapshot = this.snapshot();
+      if (snapshot) this.applyPlaytestSnapshot(this.playtest.mulligan(snapshot, 'keep', bottomCardInstanceIds));
+      return;
+    }
     if (!this.websocketGameplay.sendMulliganKeep(gameId, bottomCardInstanceIds)) {
       this.mulliganState.failAction('WebSocket gameplay connection is not available.');
     }
@@ -1660,6 +1760,11 @@ export class GameTableStore implements OnDestroy {
       return;
     }
 
+    if (this.isPlaytest) {
+      const snapshot = this.snapshot();
+      if (snapshot) this.applyPlaytestSnapshot(this.playtest.mulligan(snapshot, 'scry', [], destination));
+      return;
+    }
     if (!this.websocketGameplay.sendMulliganScryConfirm(gameId, destination)) {
       this.mulliganState.failAction('WebSocket gameplay connection is not available.');
     }
@@ -1719,6 +1824,10 @@ export class GameTableStore implements OnDestroy {
     });
   }
 
+  canRestorePublicZone(playerId: string, zone: GameZoneName): boolean {
+    return this.zoneActions.isPublicZone(this.snapshot(), playerId, zone);
+  }
+
   openFixedZone(
     playerId: string,
     zone: GameZoneName,
@@ -1744,20 +1853,30 @@ export class GameTableStore implements OnDestroy {
     this.zoneActions.selectZoneCard(card);
   }
 
-  async closeZoneModal(): Promise<void> {
+  async closeZoneModal(options: { shuffle?: boolean } = {}): Promise<void> {
     const modal = this.zoneModal();
     const shufflePlayerId = this.shuffleLibraryOnModalClosePlayerId();
     const shuffleReason = this.shuffleLibraryOnModalCloseReason();
-    const shouldShuffleLibrary = shufflePlayerId !== null
+    const shouldShuffleLibrary = options.shuffle !== false
+      && this.snapshot() !== null
+      && shufflePlayerId !== null
       && modal?.playerId === shufflePlayerId
       && modal.zone === 'library'
       && modal.showFilters;
 
+    if (shuffleReason === 'revealed-library-closed' && shufflePlayerId !== null) {
+      this.dismissedRevealedLibraries.add(shufflePlayerId);
+    }
     this.shuffleLibraryOnModalClosePlayerId.set(null);
     this.shuffleLibraryOnModalCloseReason.set(null);
     this.zoneActions.closeZoneModal();
+    this.clearCardPreview();
+    this.closeContextMenu();
 
     if (shouldShuffleLibrary) {
+      const gameId = this.gameId();
+      if (!this.isPlaytest) await this.commandStore.waitForIdle();
+      if (this.gameId() !== gameId || !this.snapshot()) return;
       if (shuffleReason === 'revealed-library-closed') {
         await this.shuffleRevealedLibrary(shufflePlayerId);
         return;
@@ -1819,6 +1938,20 @@ export class GameTableStore implements OnDestroy {
       return;
     }
 
+    if (this.isPlaytest) {
+      const snapshot = this.snapshot();
+      if (!snapshot) return;
+      try {
+        this.error.set(null);
+        const option = type === 'dice.rolled' ? ROLL_OPTIONS.find(item => item.kind === payload['kind']) : undefined;
+        const roll = option ? { kind: option.kind, finalResult: rollOption(option.kind).finalResult } : null;
+        this.applyPlaytestSnapshot(this.playtest.execute(snapshot, type, roll ? { ...payload, result: roll.finalResult } : payload));
+        if (roll) this.localDiceRollResult.set(roll);
+      } catch {
+        this.error.set('playtestSession.actionFailed');
+      }
+      return;
+    }
     await this.commandStore.command(this.contexts.command(), type, payload, force);
   }
 
@@ -1836,9 +1969,10 @@ export class GameTableStore implements OnDestroy {
 
     this.closeContextMenu();
     this.locallyConcededPlayerId = current.id;
-    this.websocketGameplay.prepareForLocalConcede();
+    if (!this.isPlaytest) this.websocketGameplay.prepareForLocalConcede();
     try {
       await this.command('game.concede', { playerId: current.id }, true);
+      if (this.isPlaytest) await this.leaveTable();
     } catch (error) {
       this.locallyConcededPlayerId = null;
       throw error;
@@ -1853,10 +1987,30 @@ export class GameTableStore implements OnDestroy {
     const current = this.currentPlayer() ?? this.localPlayerFromSnapshot();
     this.closeContextMenu();
 
+    if (this.isPlaytest) {
+      this.playtest.exit();
+      this.setSnapshot(null);
+      this.manaPoolState.resetAll();
+      return;
+    }
+
     if (current || this.viewerCanControlTable()) {
       await this.gameActionsStore.leaveCurrentRoom();
     }
     await this.gameActionsStore.navigateToRooms();
+  }
+
+  restartPlaytest(): void {
+    if (this.isPlaytest) {
+      this.playtest.restart();
+      void this.load();
+    }
+  }
+
+  private applyPlaytestSnapshot(snapshot: GameSnapshot): void {
+    this.setSnapshot(snapshot);
+    const playerId = this.auth.user()?.id;
+    this.playtest.scheduleCommit(snapshot, playerId ? this.manaPoolState.pool(playerId) : undefined);
   }
 
   private localPlayerFromSnapshot(): PlayerView | null {
@@ -1920,6 +2074,23 @@ export class GameTableStore implements OnDestroy {
   }
 
   private setSnapshot(snapshot: GameSnapshot | null, options: GameTableSnapshotOptions = {}): void {
+    const previous = this.snapshot();
+    const modal = this.zoneModal();
+    const wasPublicZone = this.canDetachZoneModal();
+    const libraryOpen = modal?.zone === 'library';
+    const librarySession = this.zoneModalState.currentSession();
+    const viewerId = this.currentPlayer()?.id;
+    const libraryOwner = modal && snapshot?.players[modal.playerId];
+    const accessRevoked = libraryOpen && modal.readOnly && modal.playerId !== viewerId
+      && (!viewerId || !libraryOwner || (modal.viewTopCount === null
+        ? !(libraryOwner.revealedLibraryTo ?? []).includes(viewerId)
+        : !(libraryOwner.topLibraryRevealedTo ?? []).some(id => id === viewerId || id === 'all')));
+    const turnChanged = previous !== null && snapshot !== null
+      && (previous.turn.activePlayerId !== snapshot.turn.activePlayerId
+        || previous.turn.number !== snapshot.turn.number
+        || previous.turn.phase !== snapshot.turn.phase
+        || previous.gamePhase !== snapshot.gamePhase);
+    const opponentPlayed = libraryOpen && this.hasNewOpponentGameplay(previous, snapshot);
     this.mulliganState.syncSnapshot(snapshot);
     if (snapshot === null) {
       this.locallyConcededPlayerId = null;
@@ -1944,7 +2115,28 @@ export class GameTableStore implements OnDestroy {
     this.snapshotCoordinatorState.setSnapshot({
       openRevealedLibraryFromSnapshot: (nextSnapshot) => this.openRevealedLibraryFromSnapshot(nextSnapshot),
     }, snapshot, options);
+    if (snapshot) {
+      this.zoneActions.refreshPublicZone(this.snapshot() ?? snapshot);
+    } else if (this.canDetachZoneModal() || wasPublicZone) {
+      void this.closeZoneModal({ shuffle: false });
+    }
+    if (wasPublicZone && !this.canDetachZoneModal()) {
+      this.clearCardPreview();
+      this.closeContextMenu();
+    }
     this.pruneTransientCardUiState(snapshot);
+    if (libraryOpen && this.zoneModalState.isCurrentSession(librarySession)
+      && (snapshot === null || accessRevoked || turnChanged || opponentPlayed)) {
+      void this.closeZoneModal({ shuffle: !accessRevoked });
+    }
+  }
+
+  private hasNewOpponentGameplay(previous: GameSnapshot | null, next: GameSnapshot | null): boolean {
+    if (!previous || !next || next.version <= previous.version) return false;
+    const viewerId = this.currentPlayer()?.id;
+    const previousIds = new Set(previous.eventLog.map(entry => entry.id));
+    return next.eventLog.some(entry => !previousIds.has(entry.id)
+      && !!entry.actorId && entry.actorId !== viewerId && !entry.type.startsWith('chat.'));
   }
 
   private pruneTransientCardUiState(snapshot: GameSnapshot | null): void {
@@ -1971,8 +2163,15 @@ export class GameTableStore implements OnDestroy {
       return;
     }
 
+    for (const playerId of this.dismissedRevealedLibraries) {
+      if (!(snapshot.players[playerId]?.revealedLibraryTo ?? []).includes(currentPlayerId)) {
+        this.dismissedRevealedLibraries.delete(playerId);
+      }
+    }
+
     const revealedEntry = Object.entries(snapshot.players).find(([playerId, player]) =>
-      playerId !== currentPlayerId && (player.revealedLibraryTo ?? []).includes(currentPlayerId),
+      playerId !== currentPlayerId && !this.dismissedRevealedLibraries.has(playerId)
+        && (player.revealedLibraryTo ?? []).includes(currentPlayerId),
     );
     if (!revealedEntry) {
       return;

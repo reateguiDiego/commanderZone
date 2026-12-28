@@ -77,6 +77,7 @@ export interface PageHeaderPlayerInfo {
 }
 
 export interface PageHeaderState {
+  playtest?: () => void;
   title: string;
   eyebrow?: string;
   description?: string;

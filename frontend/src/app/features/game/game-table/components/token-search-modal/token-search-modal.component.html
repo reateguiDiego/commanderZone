@@ -4,6 +4,9 @@
   secondaryLabel="shared.text.close"
   [showPrimary]="false"
   [showCloseButton]="true"
+  [showWindowAction]="showWindowAction"
+  [windowActionMode]="windowActionMode"
+  (windowRequested)="windowRequested.emit()"
   [lockBodyScroll]="false"
   size="wide"
   (secondary)="close()"
@@ -27,6 +30,13 @@
       />
     </label>
 
+    @if (localOnly && query().trim()) {
+      <button class="token-add-button local-create-button" type="button" [disabled]="pending" (click)="createLocalCard()">
+        <lucide-icon name="plus" size="18" aria-hidden="true" />
+        {{ query().trim() }}
+      </button>
+    }
+
     <div class="token-search-status" aria-live="polite">
       @if (loadingDeck() && showingDeckTokens()) {
         <span>{{ 'game.tokenSearchModal.loadingDeckTokens' | runtimeTranslate }}</span>
@@ -46,7 +56,9 @@
 
     <div appPrettyScroll class="token-grid">
       @for (card of displayCards(); track card.scryfallId) {
-        <article class="token-card" [class.pending]="pending">
+        <article class="token-card" [class.pending]="pending"
+          (mouseenter)="showCardPreview($event, card)"
+          (mouseleave)="previewEnabled && previewHidden.emit()">
           @if (imageFor(card); as image) {
             <img
               [appGameScheduledImage]="image"

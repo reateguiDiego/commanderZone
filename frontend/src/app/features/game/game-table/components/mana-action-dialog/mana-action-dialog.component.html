@@ -159,12 +159,21 @@
 
       <ng-container [ngTemplateOutlet]="manaActionContent" />
 
-      <footer class="mana-popover-actions">
-        <button type="button" class="secondary-button" (click)="cancelled.emit()">{{ 'shared.text.cancel' | runtimeTranslate }}</button>
-        <button type="button" class="primary-button" [disabled]="primaryDisabled()" (click)="confirm()">
-          {{ confirmLabel() }}
-        </button>
-      </footer>
+      @if (playtest()) {
+        <footer class="mana-popover-actions">
+          <button type="button" czButton="secondary" class="secondary-button" (click)="cancelled.emit()">{{ 'shared.text.cancel' | runtimeTranslate }}</button>
+          <button type="button" czButton="primary" class="primary-button" [disabled]="primaryDisabled()" (click)="confirm()">
+            {{ confirmLabel() }}
+          </button>
+        </footer>
+      } @else {
+        <footer class="mana-popover-actions">
+          <button type="button" class="secondary-button" (click)="cancelled.emit()">{{ 'shared.text.cancel' | runtimeTranslate }}</button>
+          <button type="button" class="primary-button" [disabled]="primaryDisabled()" (click)="confirm()">
+            {{ confirmLabel() }}
+          </button>
+        </footer>
+      }
     </div>
   </section>
 } @else {

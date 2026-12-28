@@ -1,4 +1,14 @@
 {
+  "playtestSession": {
+    "label": "Playtest",
+    "inUse": "Este Playtest ya está abierto en otra pestaña. Ciérrala para continuar.",
+    "lockUnavailable": "El navegador no puede proteger el Playtest frente a ediciones simultáneas. Usa una conexión segura para continuar.",
+    "saveUnavailable": "No se pudo guardar esta partida. Puede haberse reemplazado en otra pestaña o estar lleno el almacenamiento local.",
+    "backToDecks": "Volver a las barajas",
+    "missingDeck": "No se encontró la baraja de este Playtest. Ábrelo desde una baraja.",
+    "actionFailed": "No se pudo completar la acción local."
+  },
+  "gameplayPopout": {"activityTitle":"Actividad de la partida","openWindow":"Abrir en ventana","returnToTable":"Volver a la mesa","windowBlocked":"El navegador ha bloqueado la ventana. Permite las ventanas emergentes para abrirla."},
   "reports": {
     "actions": { "reportPlayer": "Denunciar al jugador", "reportMessage": "Denunciar el mensaje" },
     "modal": { "title": "Denunciar", "submit": "Enviar denuncia", "reporting": "Denunciando a {{ name }}", "categoryLabel": "Categoría", "commentLabel": "Detalles adicionales", "commentPlaceholder": "Explica a moderación lo que ocurrió.", "commentRequiredHint": "Describe el problema.", "commentRequired": "Se requiere una descripción para esta categoría.", "success": "Tu denuncia se ha enviado.\nGracias por ayudar a que CommanderZone sea acogedor." },
@@ -386,6 +396,13 @@
   },
   "navigation": {
     "dashboard": {
+      "savedPlaytest": {
+        "existingTitle": "Ya tienes un Playtest a medias",
+        "existingMessage": "Si empiezas uno nuevo, se eliminará el Playtest anterior.",
+        "new": "Nuevo",
+        "title": "Tienes un Playtest a medias",
+        "resume": "Continuar"
+      },
       "dashboardHome": {
         "commandersArrivalHeadline": "Tus comandantes esperan su momento",
         "welcome": "Bienvenido"
@@ -1195,6 +1212,23 @@
     }
   },
   "gameLog": {
+    "mulligan": {
+      "scryConfirmed": "{{ actor }} resolvió la adivinación del mulligan.",
+      "kept": "{{ actor }} conservó su mano.",
+      "taken": "{{ actor }} hizo un mulligan."
+    },
+    "attachment": {
+      "removed": "{{ actor }} desanexó una carta.",
+      "created": "{{ actor }} anexó una carta."
+    },
+    "arrow": {
+      "removed": "{{ actor }} eliminó una flecha.",
+      "created": "{{ actor }} creó una flecha."
+    },
+    "stack": {
+      "itemRemoved": "{{ actor }} retiró un elemento de la pila.",
+      "cardAdded": "{{ actor }} añadió una carta a la pila."
+    },
     "history": {
       "loading": "Cargando mensajes…"
     },
@@ -1231,6 +1265,10 @@
       }
     },
     "library": {
+      "putTop": "{{ actor }} puso una carta en la parte superior de su biblioteca.",
+      "putBottom": "{{ actor }} puso una carta al fondo de su biblioteca.",
+      "reorderTop": "{{ actor }} reordenó las {{ count }} cartas superiores de su biblioteca.",
+      "moveTop": "{{ actor }} movió {{ count }} cartas desde la parte superior de su biblioteca a {{ toZone }}.",
       "draw": "{{ actor }} robó una carta.",
       "drawMany": "{{ actor }} robó {{ count }} cartas.",
       "playTopFaceDown": "{{ actor }} ha jugado la primera carta de su biblioteca boca abajo.",
@@ -1244,6 +1282,10 @@
       "stoppedPlayingTopRevealed": "{{ actor }} dejó de jugar con la primera carta de su biblioteca revelada para {{ recipients }}."
     },
     "card": {
+      "movedMany": "{{ actor }} movió {{ count }} cartas de {{ fromZone }} a {{ toZone }}.",
+      "faceChanged": "{{ actor }} cambió {{ cardName }} a {{ faceName }}.",
+      "turnedFaceDown": "{{ actor }} puso una carta boca abajo.",
+      "turnedFaceUp": "{{ actor }} puso una carta boca arriba.",
       "moved": "{{ actor }} movió una carta de {{ fromZone }} a {{ toZone }}.",
       "faceDownInspected": "{{ actor }} ha mirado una carta boca abajo.",
       "controllerChanged": "{{ actor }} cambió el controlador de una carta a {{ target }}.",
@@ -1258,7 +1300,12 @@
     "audience": {
       "all": "todos los jugadores"
     },
-    "cardStats": {},
+    "cardStats": {
+      "defenseChanged": "{{ actor }} cambió la defensa de {{ cardName }} de {{ previousDefense }} a {{ defense }}.",
+      "sagaChanged": "{{ actor }} cambió el capítulo de {{ cardName }} de {{ previousChapter }} a {{ chapter }}.",
+      "loyaltyChanged": "{{ actor }} cambió la lealtad de {{ cardName }} de {{ previousValue }} a {{ value }}.",
+      "powerToughnessChanged": "{{ actor }} cambió {{ cardName }} de {{ previousPower }}/{{ previousToughness }} a {{ power }}/{{ toughness }}."
+    },
     "cardCounter": {
       "changed": "{{ actor }} puso los contadores {{ counter }} en {{ value }}."
     },
@@ -1321,6 +1368,9 @@
       "concede": "{{ player }} concedió."
     },
     "zone": {
+      "movedAll": "{{ actor }} movió {{ count }} cartas de {{ fromZone }} a {{ toZone }}.",
+      "randomSelected": "{{ actor }} ha elegido una carta al azar de la zona «{{ fromZone }}»: {{ cardName }}.",
+      "randomSelectedHidden": "{{ actor }} ha elegido una carta al azar de la zona «{{ fromZone }}».",
       "battlefield": "campo de batalla",
       "graveyard": "cementerio",
       "exile": "exilio",

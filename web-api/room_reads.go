@@ -212,10 +212,19 @@ func (s service) roomDetail(ctx context.Context, w http.ResponseWriter, r *http.
 	return true
 }
 
-// currentRoom only projects the membership and scalar turn information needed
-// by navigation, without serializing the game snapshot or room player decks.
+// currentRoom projects membership, room settings and turn information without
+// serializing the game snapshot or room player decks.
 func (s service) currentRoom(ctx context.Context, w http.ResponseWriter, viewer string) bool {
-	row, err := readObject(ctx, s.db, `SELECT jsonb_build_object('id',r.id,'name',r.name,'status',r.status,'visibility',r.visibility,'format',r.format,'maxPlayers',r.max_players,'mulliganRule',r.mulligan_rule,'firstMulliganFree',r.first_mulligan_free,'playerCount',(SELECT count(*) FROM room_player WHERE room_id=r.id),'gameId',r.game_id,'ownerId',r.owner_id,'playerId',p.id,'deckId',p.deck_id,'deckName',d.name,'turnNumber',g.snapshot::jsonb->'turn'->'number','language',u.card_language) FROM room_player p JOIN room r ON r.id=p.room_id JOIN app_user u ON u.id=p.user_id LEFT JOIN deck d ON d.id=p.deck_id LEFT JOIN game g ON g.id=r.game_id WHERE p.user_id=$1 AND r.status<>'archived' ORDER BY r.created_at DESC,r.id DESC LIMIT 1`, viewer)
+	row, err := readObject(ctx, s.db, `SELECT jsonb_build_object(
+		'id',r.id,'name',r.name,'status',r.status,'visibility',r.visibility,'format',r.format,
+		'maxPlayers',r.max_players,'startingLife',r.starting_life,'timerMode',r.timer_mode,
+		'timerDurationSeconds',r.timer_duration_seconds,'mulliganRule',r.mulligan_rule,
+		'firstMulliganFree',r.first_mulligan_free,'playerCount',(SELECT count(*) FROM room_player WHERE room_id=r.id),
+		'gameId',r.game_id,'ownerId',r.owner_id,'playerId',p.id,'deckId',p.deck_id,'deckName',d.name,
+		'turnNumber',g.snapshot::jsonb->'turn'->'number','language',u.card_language
+	) FROM room_player p JOIN room r ON r.id=p.room_id JOIN app_user u ON u.id=p.user_id
+	LEFT JOIN deck d ON d.id=p.deck_id LEFT JOIN game g ON g.id=r.game_id
+	WHERE p.user_id=$1 AND r.status<>'archived' ORDER BY r.created_at DESC,r.id DESC LIMIT 1`, viewer)
 	if err == pgx.ErrNoRows {
 		writeJSON(w, 200, map[string]any{"room": nil, "player": nil, "turn": nil, "viewerRole": nil})
 		return true
@@ -223,7 +232,7 @@ func (s service) currentRoom(ctx context.Context, w http.ResponseWriter, viewer 
 	if err != nil {
 		return false
 	}
-	summary := project(row, "id name status visibility format maxPlayers mulliganRule firstMulliganFree playerCount gameId")
+	summary := project(row, "id name status visibility format maxPlayers startingLife timerMode timerDurationSeconds mulliganRule firstMulliganFree playerCount gameId ownerId")
 	player := project(row, "playerId deckId deckName")
 	player["deckImageUrl"] = nil
 	if id := deckString(row["deckId"]); id != "" {

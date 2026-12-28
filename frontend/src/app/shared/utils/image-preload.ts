@@ -1,8 +1,11 @@
+import { loadedImages } from './loaded-image-registry';
+
 export type ImagePreloadPriority = 'auto' | 'high' | 'low';
 
 interface ImagePreloadOptions {
   fetchPriority?: ImagePreloadPriority;
   signal?: AbortSignal;
+  reuseLoaded?: boolean;
 }
 
 const pendingPreloads = new Map<string, Promise<boolean>>();
@@ -11,6 +14,8 @@ export function preloadImage(imageUrl: string | null, options: ImagePreloadOptio
   if (!imageUrl || typeof Image === 'undefined' || options.signal?.aborted) {
     return Promise.resolve(false);
   }
+
+  if (options.reuseLoaded && loadedImages.has(imageUrl)) return Promise.resolve(true);
 
   const existingPreload = pendingPreloads.get(imageUrl);
   if (existingPreload) {
@@ -29,6 +34,7 @@ export function preloadImage(imageUrl: string | null, options: ImagePreloadOptio
       image.onload = null;
       image.onerror = null;
       options.signal?.removeEventListener('abort', cancel);
+      if (loaded) loadedImages.remember(imageUrl);
       resolve(loaded);
     };
     const cancel = (): void => {

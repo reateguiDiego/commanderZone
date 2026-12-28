@@ -1,0 +1,116 @@
+@let info = room();
+@let currentRoom = info.room;
+<section
+  class="room-details"
+  [attr.aria-label]="'rooms.roomCurrentBanner.currentRoomDetails' | runtimeTranslate"
+>
+  <div class="room-heading">
+    <div class="room-heading-top">
+      <span class="eyebrow">{{ 'rooms.roomCurrentBanner.currentRoom' | runtimeTranslate }}</span>
+      <span class="room-status" [class.is-live]="currentRoom.status === 'started'">
+        <span class="status-dot" aria-hidden="true"></span>
+        {{
+          (currentRoom.status === 'started'
+            ? 'rooms.roomCurrentBanner.inProgress'
+            : 'rooms.roomCurrentBanner.waiting'
+          ) | runtimeTranslate
+        }}
+      </span>
+    </div>
+    <h2>{{ currentRoom.name }}</h2>
+    <span
+      class="room-code"
+      [attr.aria-label]="
+        ('tableAssistant.tableAssistantRoom.roomCode' | runtimeTranslate) + ': ' + roomCode()
+      "
+    >
+      {{ roomCode() }}
+    </span>
+  </div>
+
+  <dl class="room-settings">
+    <div>
+      <dt>{{ 'shared.text.format' | runtimeTranslate }}</dt>
+      <dd>{{ formatLabel() ? (formatLabel() | runtimeTranslate) : currentRoom.format }}</dd>
+    </div>
+    <div>
+      <dt>{{ 'shared.text.visibility' | runtimeTranslate }}</dt>
+      <dd>
+        <lucide-icon
+          [name]="currentRoom.visibility === 'private' ? 'lock' : 'globe'"
+          size="14"
+          aria-hidden="true"
+        />
+        {{
+          (currentRoom.visibility === 'private' ? 'shared.text.private' : 'shared.text.public')
+            | runtimeTranslate
+        }}
+      </dd>
+    </div>
+    @if (currentRoom.startingLife !== undefined) {
+      <div>
+        <dt>{{ 'shared.text.startingLifeTotal' | runtimeTranslate }}</dt>
+        <dd>{{ currentRoom.startingLife }}</dd>
+      </div>
+    }
+    @if (currentRoom.timerMode) {
+      <div>
+        <dt>{{ 'shared.text.timer' | runtimeTranslate }}</dt>
+        <dd>
+          @if (currentRoom.timerMode === 'none') {
+            {{ 'rooms.roomSetupControls.noTimer' | runtimeTranslate }}
+          } @else {
+            {{ 'shared.text.turn' | runtimeTranslate }} · {{ timerDuration() }}
+          }
+        </dd>
+      </div>
+    }
+    <div>
+      <dt>{{ 'shared.text.mulligan' | runtimeTranslate }}</dt>
+      <dd class="mulligan-value">
+        {{ mulliganLabel() | runtimeTranslate }}
+        <span class="setting-note">
+          {{
+            (currentRoom.firstMulliganFree
+              ? 'shared.text.firstMulliganIsFree'
+              : 'shared.text.firstMulliganIsNotFree'
+            ) | runtimeTranslate
+          }}
+        </span>
+      </dd>
+    </div>
+    @if (info.ownerName; as ownerName) {
+      <div>
+        <dt>{{ 'shared.text.host' | runtimeTranslate }}</dt>
+        <dd>{{ ownerName }}</dd>
+      </div>
+    }
+  </dl>
+
+  <div class="room-roster">
+    <div class="roster-heading">
+      <h3>{{ 'shared.text.players' | runtimeTranslate }}</h3>
+      <span>{{ info.players.length }} / {{ currentRoom.maxPlayers }}</span>
+    </div>
+    <ul>
+      @for (player of info.players; track player.id) {
+        <li>
+          <app-player-avatar
+            [displayName]="player.displayName"
+            [avatar]="player.avatar"
+            size="xs"
+          />
+          <span>{{ player.displayName }}</span>
+          @if (player.isHost) {
+            <lucide-icon
+              name="crown"
+              size="14"
+              [attr.aria-label]="'shared.text.host' | runtimeTranslate"
+              role="img"
+            />
+          }
+        </li>
+      }
+    </ul>
+  </div>
+</section>

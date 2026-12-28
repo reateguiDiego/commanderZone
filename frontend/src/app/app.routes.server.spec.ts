@@ -86,6 +86,8 @@ describe('server routes', () => {
       'contact',
       'games/:id/debug',
       'games/:id',
+      'playtest',
+      'playtest/:id',
       'admin',
       'dashboard',
       'cards',

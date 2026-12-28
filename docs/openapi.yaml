@@ -8956,7 +8956,7 @@ components:
       enum: [owner, player, owner_player]
     CurrentRoomSummary:
       type: object
-      required: [id, name, status, visibility, format, maxPlayers, mulliganRule, firstMulliganFree, playerCount, gameId]
+      required: [id, name, status, visibility, format, maxPlayers, startingLife, timerMode, timerDurationSeconds, ownerId, mulliganRule, firstMulliganFree, playerCount, gameId]
       properties:
         id:
           type: string
@@ -8976,6 +8976,16 @@ components:
           type: integer
           minimum: 2
           maximum: 6
+        startingLife:
+          type: integer
+        timerMode:
+          type: string
+          enum: [none, turn]
+        timerDurationSeconds:
+          type: integer
+        ownerId:
+          type: string
+          format: uuid
         mulliganRule:
           type: string
           enum: [LONDON, VANCOUVER, PARIS, GENEROUS]

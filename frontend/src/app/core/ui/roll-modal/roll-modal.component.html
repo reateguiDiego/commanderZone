@@ -20,18 +20,37 @@
   >
     <header>
       <span class="eyebrow">{{ title() | runtimeTranslate }}</span>
-      <button
-        class="roll-close-button"
-        type="button"
-        czButton="icon"
-        czButtonSize="sm"
-        czButtonTone="danger"
-        [attr.aria-label]="'modals.roll.rollModal.closeRoll' | runtimeTranslate"
-        [disabled]="isRolling()"
-        (click)="close()"
-      >
-        &#10005;
-      </button>
+      <div class="roll-header-actions">
+        @if (showWindowAction()) {
+          <app-window-action (pressed)="windowRequested.emit()" />
+        }
+        @if (playtest()) {
+        <button
+          class="roll-close-button"
+          type="button"
+          czCloseButton
+          czButton="icon"
+          czButtonSize="sm"
+          czButtonTone="danger"
+          [attr.aria-label]="'modals.roll.rollModal.closeRoll' | runtimeTranslate"
+          [disabled]="isRolling()"
+          (click)="close()"
+        ></button>
+      } @else {
+        <button
+          class="roll-close-button"
+          type="button"
+          czButton="icon"
+          czButtonSize="sm"
+          czButtonTone="danger"
+          [attr.aria-label]="'modals.roll.rollModal.closeRoll' | runtimeTranslate"
+          [disabled]="isRolling()"
+          (click)="close()"
+        >
+          &#10005;
+        </button>
+      }
+      </div>
     </header>
 
     <div

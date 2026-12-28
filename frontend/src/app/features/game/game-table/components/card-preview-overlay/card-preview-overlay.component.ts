@@ -1,5 +1,5 @@
 import { RuntimeTranslatePipe } from '../../../../../core/localization/runtime-translate.pipe';
-import { ChangeDetectionStrategy, Component, OnChanges, OnDestroy, computed, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, OnChanges, OnDestroy, computed, inject, input, signal } from '@angular/core';
 import { LucideAngularModule } from 'lucide-angular';
 import { GameCardDungeonMarker, GameCardInstance } from '../../../../../core/models/game.model';
 import { CardPreviewAttachmentInfo, CardPreviewCardStateInfo, CardPreviewSourceRect } from '../../models/card-preview.model';
@@ -70,6 +70,7 @@ const DETAIL_INFO_ESTIMATED_HEIGHT = 104;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CardPreviewOverlayComponent implements OnChanges, OnDestroy {
+  private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
   readonly card = input.required<GameCardInstance>();
   readonly image = input.required<string | null>();
   readonly dungeonMarkerOverride = input<GameCardDungeonMarker | null>(null);
@@ -218,13 +219,14 @@ export class CardPreviewOverlayComponent implements OnChanges, OnDestroy {
 
   private previewBounds(): BattlefieldRect {
     const battlefieldRect = this.battlefieldRect();
+    const viewport = this.element.nativeElement.ownerDocument.defaultView;
 
-    if (!this.useViewportPosition() || typeof window === 'undefined') {
+    if (!this.useViewportPosition() || !viewport) {
       return battlefieldRect;
     }
 
-    const width = window.innerWidth;
-    const height = window.innerHeight;
+    const width = viewport.innerWidth;
+    const height = viewport.innerHeight;
 
     return width > 0 && height > 0
       ? { left: 0, top: 0, right: width, bottom: height, width, height }

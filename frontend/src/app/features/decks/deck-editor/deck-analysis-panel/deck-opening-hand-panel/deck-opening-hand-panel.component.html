@@ -5,14 +5,13 @@
       <p>{{ 'deckBuilder.deckManaCurvePanel.sevenRandomCardsFromTheMainDeck' | runtimeTranslate }}</p>
     </div>
     <div class="opening-hand-actions">
-      <app-playtest-button />
+      <app-playtest-button (playtest)="openPlaytest()" />
       <button
         czButton="secondary"
         czButtonSize="sm"
         type="button"
         class="draw-hand-button"
         [class.is-animating]="animationPhase() !== 'idle'"
-        [attr.aria-disabled]="animationPhase() !== 'idle' ? 'true' : null"
         (click)="drawNewHand()"
       >
         <lucide-icon name="shuffle" size="16" />
@@ -26,36 +25,63 @@
     class="opening-hand-list"
     [style.--hand-columns]="columns()"
     [style.--hand-gap]="gap + 'px'"
-    [style.--hand-edge-space]="cardWidth() * 0.125 + 'px'"
-    [style.--hand-vertical-space]="cardWidth() * 0.18 + 5 + 'px'"
+    [style.--hand-card-width]="cardWidth() + 'px'"
+    [style.--hand-edge-space]="cardWidth() * edgeSpaceRatio() + 'px'"
+    [style.--hand-vertical-space]="cardWidth() * 0.35 + 8 + 'px'"
     [class.is-collecting]="animationPhase() === 'collecting'"
     [class.is-dealing]="animationPhase() === 'dealing'"
   >
     @for (row of handRows(); track $index; let rowIndex = $index) {
       <div class="opening-hand-row">
-        @for (card of row; track card.id; let columnIndex = $index) {
-          <button
-            type="button"
+        @for (card of row; track card; let columnIndex = $index) {
+          <div
             class="opening-hand-card"
             [attr.data-card-id]="card.id"
             [class.is-active]="activeCardId() === card.id"
+            [class.opening-hand-card--landscape]="isCardFlipped(card.id) ? card.backLandscape : card.frontLandscape"
             [style.--card-index]="rowIndex * columns() + columnIndex"
-            [attr.aria-pressed]="activeCardId() === card.id"
-            (focus)="focusCard($event, card.id)"
-            (blur)="clearCard(card.id)"
-            (click)="clickCard($event, card.id)"
+            (focusout)="clearCardFocus($event, card.id)"
             (animationend)="onCardAnimationEnd($event, rowIndex * columns() + columnIndex)"
           >
-            <span class="opening-hand-card-content">
-              <app-card-face-image [card]="card.card" variant="detail" [showToggle]="false" aria-hidden="true" />
+            <div class="opening-hand-card-content">
+              <div class="opening-hand-image-surface">
+                <button
+                  type="button"
+                  class="opening-hand-card-select"
+                  [attr.aria-label]="visibleCardName(card.card, card.id)"
+                  [attr.aria-pressed]="activeCardId() === card.id"
+                  (focus)="focusCard($event, card.id)"
+                  (click)="clickCard($event, card.id)"
+                >
+                  <app-card-face-image
+                    #faceImage
+                    [card]="card.card"
+                    variant="detail"
+                    landscapePresentation="scan"
+                    [showToggle]="false"
+                    [controlledFlipped]="isCardFlipped(card.id)"
+                    [animateOnTouch]="true"
+                    (flippedChange)="setCardFace(card.id, $event)"
+                    aria-hidden="true"
+                  />
+                </button>
+                @if (card.hasAlternateFace) {
+                  <app-card-face-toggle-button
+                    class="opening-hand-face-toggle"
+                    tone="overlay"
+                    size="md"
+                    (pressed)="faceImage.toggleFace($event)"
+                  />
+                }
+              </div>
               <span class="opening-hand-card-name">
-                <span>{{ store.displayCardName(card.card) }}</span>
+                <span>{{ visibleCardName(card.card, card.id) }}</span>
                 @if (card.card.isGameChanger) {
                   <app-game-changer-icon />
                 }
               </span>
-            </span>
-          </button>
+            </div>
+          </div>
         }
       </div>
     } @empty {
