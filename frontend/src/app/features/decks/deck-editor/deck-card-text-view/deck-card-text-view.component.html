@@ -92,11 +92,16 @@
                   @if (group.id === 'commander' && group.cards.length === 0) {
                     <p class="notice warning compact-notice">{{ 'deckBuilder.deckEditor.noCommanderAssignedYet' | runtimeTranslate }}</p>
                   } @else if (group.id === 'commander') {
-                    <app-deck-commander-showcase [entries]="group.cards" [interactive]="interactive()" />
+                    <app-deck-commander-showcase
+                      [entries]="group.cards"
+                      [interactive]="interactive()"
+                      [invalidEntryIds]="invalidEntryIds()"
+                    />
                   } @else {
                     @for (entry of group.cards; track entry.id) {
                       <div
                         class="deck-card-row deck-card-row--change-aware"
+                        [class.deck-card-row--invalid]="invalidEntryIds().has(entry.id)"
                         [attr.data-deck-entry-id]="entry.id"
                         [class.deck-card-row--with-type]="showsCardTypeLine(group.id)"
                         [class.deck-card-row--menu-open]="isRowMenuOpen(entry.id)"
@@ -144,7 +149,10 @@
                                 <lucide-icon name="rotate-cw" size="13" />
                               </button>
                             }
-                            @if (store.isCardInvalidForDeck(entry.card)) {
+                            @if (invalidEntryIds().has(entry.id)) {
+                              <lucide-icon class="validation-mark" name="triangle-alert" size="14"
+                                [attr.aria-label]="'deckBuilder.deckEditor.validationReport.invalid' | runtimeTranslate" />
+                            } @else if (store.isCardInvalidForDeck(entry.card)) {
                               <lucide-icon class="warning-mark" name="triangle-alert" size="14" [attr.title]="store.invalidCardMessage(entry.card)" />
                             }
                           </strong>

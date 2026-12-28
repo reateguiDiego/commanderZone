@@ -5,10 +5,11 @@ import { BasicChartDefinition } from '../../../../../shared/charts/basic-chart.m
 import { BasicChartComponent } from '../../../../../shared/charts/basic-chart/basic-chart.component';
 import { DECK_ANALYSIS_STORE } from '../deck-analysis-store.token';
 import { manaCurvePlot } from './mana-curve-plot';
+import { AnalysisTooltipTriggerDirective } from '../deck-analysis-tooltip/analysis-tooltip-trigger.directive';
 
 @Component({
   selector: 'app-deck-mana-curve-panel',
-  imports: [RuntimeTranslatePipe, LucideAngularModule, BasicChartComponent],
+  imports: [RuntimeTranslatePipe, LucideAngularModule, BasicChartComponent, AnalysisTooltipTriggerDirective],
   templateUrl: './deck-mana-curve-panel.component.html',
   styleUrl: './deck-mana-curve-panel.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

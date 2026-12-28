@@ -576,26 +576,30 @@
           @if (!store.newDeckCreateEmpty) {
             <div class="form-stack">
               <div class="import-decklist-heading">
-                <span class="field-label">
-                  {{ 'shared.text.importDecklist' | runtimeTranslate }}
-                  <span class="required-mark" aria-hidden="true">*</span>
-                </span>
+                <label class="field-label import-decklist-label" for="createdDecklist">
+                  <span>{{ 'shared.text.importDecklist' | runtimeTranslate }}&nbsp;<span class="required-mark" aria-hidden="true">*</span></span>
+                </label>
                 <button
+                  class="import-decklist-upload"
                   czButton="secondary"
                   czButtonSize="sm"
                   type="button"
+                  [attr.aria-label]="'deckBuilder.deckEditor.loadFile' | runtimeTranslate"
+                  [attr.title]="'deckBuilder.deckEditor.loadFile' | runtimeTranslate"
                   [disabled]="store.createdDeckFileLoading()"
                   (click)="createdDeckFileInput.click()"
                 >
                   @if (store.createdDeckFileLoading()) {
-                    {{ 'common.app.app.loading' | runtimeTranslate }}
+                    <lucide-icon class="import-upload-spinner" name="loader-circle" size="16" aria-hidden="true" />
+                    <span>{{ 'common.app.app.loading' | runtimeTranslate }}</span>
                   } @else {
-                    <lucide-icon name="file-up" size="16" />
-                    {{ 'deckBuilder.deckEditor.loadFile' | runtimeTranslate }}
+                    <lucide-icon name="file-up" size="16" aria-hidden="true" />
+                    <span>{{ 'deckBuilder.deckEditor.loadFile' | runtimeTranslate }}</span>
                   }
                 </button>
               </div>
               <textarea
+                id="createdDecklist"
                 appPrettyScroll
                 name="createdDecklist"
                 rows="8"

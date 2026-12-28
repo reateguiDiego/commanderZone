@@ -38,7 +38,8 @@ export interface DeckAnalysisStore {
   curveManaValueLabel(manaValue: number): string;
   manaSourceCards(color: ManaSourceColor): readonly string[];
   showHoverList(event: Pick<MouseEvent, 'clientX' | 'clientY'>, title: string, items: readonly string[], manaSymbol?: string): void;
-  showCurveHoverList(event: MouseEvent, manaValue: number): void;
+  showCurveHoverList(event: Pick<MouseEvent, 'clientX' | 'clientY'>, manaValue: number): void;
+  pinHoverList(owner: symbol): void;
   moveHoverList(event: MouseEvent): void;
   hideHoverList(): void;
   scheduleHideHoverList(): void;

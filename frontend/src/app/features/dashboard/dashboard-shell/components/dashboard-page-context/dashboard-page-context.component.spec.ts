@@ -1,6 +1,6 @@
 import { importProvidersFrom } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { CircleHelp, Copy, Heart, Info, LucideAngularModule, Save, X } from 'lucide-angular';
+import { CircleHelp, Copy, Heart, Info, LucideAngularModule, Pencil, Save, TriangleAlert, X } from 'lucide-angular';
 import { RUNTIME_TRANSLATION_FALLBACKS } from '../../../../../core/localization/runtime-translation-fallbacks';
 import { DashboardPageContextComponent } from './dashboard-page-context.component';
 
@@ -9,9 +9,36 @@ describe('DashboardPageContextComponent', () => {
     await TestBed.configureTestingModule({
       imports: [DashboardPageContextComponent],
       providers: [
-        importProvidersFrom(LucideAngularModule.pick({ CircleHelp, Copy, Heart, Info, Save, X })),
+        importProvidersFrom(LucideAngularModule.pick({ CircleHelp, Copy, Heart, Info, Pencil, Save, TriangleAlert, X })),
       ],
     }).compileComponents();
+  });
+
+  it('hides the invalid deck warning during title editing and restores it afterwards', () => {
+    const fixture = TestBed.createComponent(DashboardPageContextComponent);
+    fixture.componentRef.setInput('header', {
+      title: 'Precon',
+      context: 'deck-editor',
+      titleWarning: { icon: 'triangle-alert', label: 'shared.text.invalidDeck', tone: 'danger' },
+      deckMetadataActions: {
+        updateName: async () => true,
+        toggleVisibility: async () => true,
+      },
+    });
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.page-header-deck-status .deck-card-status-label')?.textContent?.trim())
+      .toBe(RUNTIME_TRANSLATION_FALLBACKS['shared.text.invalidDeck']);
+    const edit = fixture.nativeElement.querySelector('.deck-header-name-editor__button') as HTMLButtonElement;
+    edit.click();
+    fixture.detectChanges();
+
+    const input = fixture.nativeElement.querySelector('.deck-header-name-editor__input') as HTMLInputElement;
+    expect(fixture.nativeElement.querySelector('.page-header-deck-status')).toBeNull();
+
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.page-header-deck-status .deck-card-status')).not.toBeNull();
   });
 
   it('keeps title actions without tooltip hidden when no tooltip text is provided', () => {

@@ -14,6 +14,7 @@ import { isEmblemCard, isSchemeCard, isTokenCard } from '../../utils/token-card'
 import { CzButtonDirective } from '../../ui/button/button.directive';
 
 const AUTOCOMPLETE_SEARCH_LIMIT = 40;
+const MAX_CARD_QUANTITY = 99;
 
 export interface CardAutocompleteSelection {
   card: Card;
@@ -36,6 +37,7 @@ export interface CardAutocompleteSelection {
 })
 export class CardAutocompleteComponent implements OnDestroy {
   readonly cardArtImage = bestCardArtImage;
+  readonly maxQuantity = MAX_CARD_QUANTITY;
   private readonly cardsApi = inject(CardsApi);
   private readonly hostElement = inject<ElementRef<HTMLElement>>(ElementRef);
 
@@ -115,10 +117,14 @@ export class CardAutocompleteComponent implements OnDestroy {
     return this.quantities()[cardId] ?? 1;
   }
 
-  setQuantity(cardId: string, value: unknown): void {
+  setQuantity(cardId: string, value: unknown, input?: HTMLInputElement): void {
+    const quantity = this.normalizeQuantity(value);
+    if (input && Number(value) > MAX_CARD_QUANTITY) {
+      input.value = String(quantity);
+    }
     this.quantities.set({
       ...this.quantities(),
-      [cardId]: this.normalizeQuantity(value),
+      [cardId]: quantity,
     });
   }
 
@@ -127,7 +133,7 @@ export class CardAutocompleteComponent implements OnDestroy {
       return;
     }
 
-    const quantity = this.showQuantity ? this.quantityFor(card.scryfallId) : 1;
+    const quantity = this.showQuantity ? this.normalizeQuantity(this.quantityFor(card.scryfallId)) : 1;
     this.cardSelected.emit({ card, quantity });
     this.results.set([]);
     this.searched.set(false);
@@ -194,7 +200,7 @@ export class CardAutocompleteComponent implements OnDestroy {
 
   private normalizeQuantity(value: unknown): number {
     const numeric = Number.parseInt(String(value ?? 1), 10);
-    return Number.isFinite(numeric) && numeric > 0 ? numeric : 1;
+    return Number.isFinite(numeric) && numeric > 0 ? Math.min(numeric, MAX_CARD_QUANTITY) : 1;
   }
 
   private resetResults(): void {

@@ -36,11 +36,11 @@ const GROUPS: Array<{ id: string; title: string; matcher: (entry: DeckCard) => b
     title: group.title,
     matcher: (entry: DeckCard) => hasMaindeckType(entry, group.type),
   })),
-  { id: 'sideboard', title: 'shared.text.sideboard', matcher: (entry) => entry.section === 'sideboard' },
 ];
 
 const DECK_TEXT_VIEW_TARGET_COLUMN_WEIGHT = 42;
 const DECK_TEXT_VIEW_MAX_COLUMNS = 2;
+const DEFAULT_COLLAPSED_GROUPS = ['sideboard', 'considering', 'tokens'] as const;
 const CARD_CONTEXT_MENU_WIDTH = 300;
 const CARD_CONTEXT_MENU_HEIGHT = 250;
 
@@ -66,7 +66,7 @@ export class CommunityDeckViewerStore implements DeckViewStore, DeckAnalysisStor
   readonly cardMenu = signal<CardMenuState | null>(null);
   readonly cardPreview = signal<CardPreviewState | null>(null);
   readonly contextMenu = signal<CommunityCardContextMenuState | null>(null);
-  readonly collapsedGroups = signal<Set<string>>(new Set());
+  readonly collapsedGroups = signal<Set<string>>(new Set(DEFAULT_COLLAPSED_GROUPS));
   readonly flippedFaces = signal<Record<string, boolean>>({});
   readonly hoverList = signal<HoverListState | null>(null);
   private readonly hoverDismiss = new AnalysisHoverDismiss();
@@ -80,7 +80,7 @@ export class CommunityDeckViewerStore implements DeckViewStore, DeckAnalysisStor
       .reduce((total, entry) => total + entry.quantity, 0)
   ));
   readonly playableSectionCount = computed(() => this.cardGroups()
-    .filter((group) => group.id !== 'sideboard')
+    .filter((group) => group.id !== 'sideboard' && group.id !== 'considering')
     .length);
   readonly typeMetrics = computed(() => {
     const analysis = this.analysis();
@@ -118,8 +118,11 @@ export class CommunityDeckViewerStore implements DeckViewStore, DeckAnalysisStor
   private lastPreviewPointer: { x: number; y: number } | null = null;
 
   setDeck(deck: Deck): void {
+    const changedDeck = this.deck()?.id !== deck.id;
     this.deck.set(deck);
-    this.collapsedGroups.set(new Set());
+    if (changedDeck) {
+      this.collapsedGroups.set(new Set(DEFAULT_COLLAPSED_GROUPS));
+    }
     this.flippedFaces.set({});
     this.closeContextMenu();
     this.hideCardPreview();
@@ -179,7 +182,7 @@ export class CommunityDeckViewerStore implements DeckViewStore, DeckAnalysisStor
     });
   }
 
-  showCurveHoverList(event: MouseEvent, manaValue: number): void {
+  showCurveHoverList(event: Pick<MouseEvent, 'clientX' | 'clientY'>, manaValue: number): void {
     this.cancelHideHoverList();
     this.hoverList.set({
       title: this.translateText('deckBuilder.deckManaCurvePanel.manaValue', { value: this.curveManaValueLabel(manaValue) }),
@@ -201,7 +204,7 @@ export class CommunityDeckViewerStore implements DeckViewStore, DeckAnalysisStor
 
   moveHoverList(event: MouseEvent): void {
     const current = this.hoverList();
-    if (!current) {
+    if (!current || current.pinnedBy) {
       return;
     }
 
@@ -218,7 +221,14 @@ export class CommunityDeckViewerStore implements DeckViewStore, DeckAnalysisStor
   }
 
   scheduleHideHoverList(): void {
+    if (this.hoverList()?.pinnedBy) return;
     this.hoverDismiss.schedule(() => this.hideHoverList());
+  }
+
+  pinHoverList(owner: symbol): void {
+    this.cancelHideHoverList();
+    const current = this.hoverList();
+    if (current) this.hoverList.set({ ...current, pinnedBy: owner });
   }
 
   cancelHideHoverList(): void {
@@ -419,8 +429,7 @@ export class CommunityDeckViewerStore implements DeckViewStore, DeckAnalysisStor
   }
 
   private buildCardGroups(): DeckCardGroup[] {
-    const cards = [...(this.deck()?.cards ?? [])]
-      .filter((entry) => entry.section !== 'maybeboard');
+    const cards = [...(this.deck()?.cards ?? [])];
     const groups: DeckCardGroup[] = [];
     const assigned = new Set<string>();
     const assignedMdfcLandQuantity = () => cards
@@ -429,7 +438,7 @@ export class CommunityDeckViewerStore implements DeckViewStore, DeckAnalysisStor
 
     for (const group of GROUPS) {
       const items = cards.filter((entry) => !assigned.has(entry.id) && group.matcher(entry));
-      const groupCards = group.id === 'sideboard' ? sortSideboardCards(items) : sortCardsWithinSection(items);
+      const groupCards = sortCardsWithinSection(items);
       if (items.length === 0 && group.id !== 'commander') {
         continue;
       }
@@ -439,9 +448,19 @@ export class CommunityDeckViewerStore implements DeckViewStore, DeckAnalysisStor
       groups.push(this.toCardGroup(group.id, group.title, groupCards, mdfcLandQuantity));
     }
 
-    const remaining = cards.filter((entry) => !assigned.has(entry.id));
+    const remaining = cards.filter((entry) => !assigned.has(entry.id) && entry.section === 'main');
     if (remaining.length > 0) {
       groups.push(this.toCardGroup('other', 'community.deckViewer.groups.other', sortCardsWithinSection(remaining)));
+    }
+
+    const sideboard = cards.filter((entry) => entry.section === 'sideboard');
+    if (sideboard.length > 0) {
+      groups.push(this.toCardGroup('sideboard', 'shared.text.sideboard', sortSideboardCards(sideboard)));
+    }
+
+    const considering = cards.filter((entry) => entry.section === 'maybeboard');
+    if (considering.length > 0) {
+      groups.push(this.toCardGroup('considering', 'shared.text.considering', sortCardsWithinSection(considering)));
     }
 
     return groups;
@@ -664,7 +683,7 @@ function hasType(entry: DeckCard, type: string): boolean {
 }
 
 function hasMaindeckType(entry: DeckCard, type: string): boolean {
-  return entry.section !== 'sideboard' && hasType(entry, type);
+  return entry.section === 'main' && hasType(entry, type);
 }
 
 function sortCardsWithinSection(cards: DeckCard[]): DeckCard[] {

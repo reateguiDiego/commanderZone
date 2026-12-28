@@ -33,22 +33,9 @@ import { DeckCommanderShowcaseComponent } from '../deck-commander-showcase/deck-
 import { DeckCosmeticsSectionComponent } from '../deck-cosmetics-section.component';
 import { type DeckCosmeticSelectionKind } from '../../components/deck-cosmetic-selection/deck-cosmetic-selection.component';
 import { DECK_VIEW_STORE } from '../deck-view-store.token';
-import { deckSectionLucideIcon } from '../deck-section-icons';
+import { deckSectionLucideIcon, deckSectionTypeIcon } from '../deck-section-icons';
 import { DeckTokenSourcesComponent } from '../deck-token-sources/deck-token-sources.component';
 import { DeviceProfileService } from '../../../../shared/services/device-profile.service';
-
-const CARD_TYPE_ICONS: Readonly<Record<string, string>> = {
-  artifact: 'artifact',
-  battle: 'battle',
-  commander: 'commander',
-  creature: 'creature',
-  enchantment: 'enchantment',
-  instant: 'instant',
-  land: 'land',
-  planeswalker: 'planeswalker',
-  saga: 'saga',
-  sorcery: 'sorcery',
-};
 
 const DECK_CARD_COLUMN_BREAKPOINTS = {
   twoColumns: 800,
@@ -64,6 +51,7 @@ const DECK_CARD_COLUMN_BREAKPOINTS = {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DeckCardTextViewComponent {
+  readonly invalidEntryIds = input<ReadonlySet<string>>(new Set());
   readonly interactive = input(true);
   readonly cardClickEnabled = input(true);
   readonly cosmetics = input<DeckCosmeticsSectionState | null>(null);
@@ -171,7 +159,7 @@ export class DeckCardTextViewComponent {
   }
 
   groupTypeIcon(groupId: string): string | null {
-    return CARD_TYPE_ICONS[groupId] ?? null;
+    return deckSectionTypeIcon(groupId);
   }
 
   groupLucideIcon(groupId: string): string | null {

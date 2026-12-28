@@ -133,6 +133,7 @@ export interface CommanderValidationEntry {
   title: string;
   detail: string;
   cards: string[];
+  deckCardIds?: string[];
 }
 
 export interface CommanderValidationCounts {

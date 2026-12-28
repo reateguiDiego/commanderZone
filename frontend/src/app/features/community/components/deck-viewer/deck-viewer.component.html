@@ -1,14 +1,12 @@
 <section class="deck-viewer-panel">
   <div class="deck-summary">
-    <div class="deck-summary-status">
-      <div class="deck-summary-counts">
-        <strong>{{
-          'shared.text.countCards' | runtimeTranslate: { count: store.playableCardCount() }
-        }}</strong>
-        <span>{{
-          'shared.text.countSections' | runtimeTranslate: { count: store.playableSectionCount() }
-        }}</span>
-      </div>
+    <div class="deck-summary-counts">
+      <strong>{{
+        'shared.text.countCards' | runtimeTranslate: { count: store.playableCardCount() }
+      }}</strong>
+      <span>{{
+        'shared.text.countSections' | runtimeTranslate: { count: store.playableSectionCount() }
+      }}</span>
     </div>
 
     <div class="deck-view-mode-control">

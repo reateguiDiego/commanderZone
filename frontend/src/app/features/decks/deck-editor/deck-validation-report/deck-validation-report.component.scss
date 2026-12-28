@@ -1,0 +1,36 @@
+:host {
+  display: block;
+}
+
+:host:empty {
+  display: none;
+}
+
+.validation-report {
+  padding: 0.85rem 1rem;
+  border: 1px solid rgb(var(--cz-danger-rgb) / 48%);
+  border-radius: 0.75rem;
+  background: rgb(var(--cz-danger-rgb) / 8%);
+}
+
+.validation-status {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--cz-danger);
+}
+
+.retry-button {
+  cursor: pointer;
+}
+
+.issue-list {
+  display: grid;
+  gap: 0.55rem;
+  padding-inline-start: 1.4rem;
+}
+
+.issue-cards {
+  display: block;
+  overflow-wrap: anywhere;
+}

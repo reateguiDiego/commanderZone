@@ -15,9 +15,13 @@ type AnalysisRouteState = {
   templateUrl: './deck-section-navigation.component.html',
   styleUrl: './deck-section-navigation.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    '[class.section-navigation--inline]': 'inlineAction()',
+  },
 })
 export class DeckSectionNavigationComponent {
   readonly analysisLink = input<readonly string[] | null>(null);
   readonly analysisState = input<AnalysisRouteState | null>(null);
   readonly analysisAriaLabel = input('shared.text.advancedAnalysis');
+  readonly inlineAction = input(false);
 }

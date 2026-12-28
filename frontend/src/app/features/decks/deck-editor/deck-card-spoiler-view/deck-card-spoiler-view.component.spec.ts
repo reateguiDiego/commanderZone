@@ -6,6 +6,7 @@ import { DeckCard } from '../../../../core/models/deck.model';
 import { CardMenuState } from '../../models/deck-editor.models';
 import { DeviceProfileService } from '../../../../shared/services/device-profile.service';
 import { DECK_VIEW_STORE } from '../deck-view-store.token';
+import { DeckEditorStore } from '../../data-access/deck-editor.store';
 import { DeckCardSpoilerViewComponent } from './deck-card-spoiler-view.component';
 
 describe('DeckCardSpoilerViewComponent', () => {
@@ -256,11 +257,11 @@ describe('DeckCardSpoilerViewComponent', () => {
           LucideAngularModule.pick({ ArrowLeft, Ban, BarChart3, Bell, Biohazard, BookmarkPlus, Bug, Building2, Camera, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Circle, CircleHelp, CircleQuestionMark, CircleUserRound, Copy, Crown, Dices, DoorOpen, EllipsisVertical, Eye, EyeOff, FileDown, FileUp, Flag, FlaskConical, Folder, FolderPlus, Ghost, Gift, Globe, Hammer, Heart, HeartHandshake, History, Image, Info, KeyRound, Layers3, LayoutGrid, Library, Link, Link2Off, List, LoaderCircle, Lock, LogIn, LogOut, MapPin, Maximize2, Menu, MessageCircle, MessageSquare, Minus, MoonStar, MoreVertical, MoveDown, MoveUp, Palette, Pencil, Play, Plus, Radiation, RefreshCcw, Repeat, RotateCcw, RotateCw, Save, ScrollText, Search, SearchX, Send, Settings, ShieldAlert, ShieldCheck, Shuffle, Skull, SlidersHorizontal, Sparkles, Square, Sun, Swords, TabletSmartphone, Tickets, Trash, Trash2, TriangleAlert, Trophy, Unlink2, Upload, UserPlus, UserRoundX, Users, Vote, X, Zap }),
         ),
         { provide: DECK_VIEW_STORE, useValue: store },
+        { provide: DeckEditorStore, useValue: store },
       ],
     }).compileComponents();
 
     const fixture = TestBed.createComponent(DeckCardSpoilerViewComponent);
-    fixture.componentRef.setInput('interactive', false);
     store.cardMenu.set({
       entryId: 'deck-card-1',
       top: 0,
@@ -272,6 +273,9 @@ describe('DeckCardSpoilerViewComponent', () => {
 
     const article = fixture.nativeElement.querySelector('.spoiler-card') as HTMLElement | null;
     expect(article?.classList.contains('spoiler-card--menu-open')).toBe(true);
+    expect(article?.parentElement?.lastElementChild).toBe(article);
+    expect(fixture.nativeElement.querySelector('.spoiler-card-grid app-deck-card-menu')).toBeNull();
+    expect(fixture.nativeElement.querySelector('app-deck-card-menu')).not.toBeNull();
 
     store.cardMenu.set(null);
     fixture.detectChanges();

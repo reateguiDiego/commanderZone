@@ -5,6 +5,14 @@
   min-width: 0;
 }
 
+:host(.section-navigation--inline) {
+  flex-wrap: nowrap;
+}
+
+:host(.section-navigation--inline) .section-tabs {
+  flex: 1 1 auto;
+}
+
 .section-tabs {
   flex: 1 1 24rem;
   min-width: 0;
@@ -100,6 +108,36 @@
 
   .analysis-action-leave {
     animation-name: analysis-action-mobile-reveal;
+  }
+
+  :host(.section-navigation--inline) {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 0.4rem;
+
+    .section-tabs {
+      flex: 0 1 auto;
+      width: auto;
+    }
+
+    .analysis-action {
+      flex: 0 1 auto;
+      width: auto;
+      margin-inline-start: auto;
+    }
+
+    .analysis-advanced-button {
+      width: auto;
+      min-height: 2.2rem;
+      padding: 0.35rem 0.55rem;
+      gap: 0.35rem;
+      font-size: 0.72rem;
+    }
+
+    .analysis-action-arrow {
+      display: none;
+    }
   }
 }
 

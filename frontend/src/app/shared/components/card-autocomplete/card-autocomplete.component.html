@@ -40,12 +40,14 @@
               </div>
               @if (showQuantity) {
                 <input
+                  #quantityInput
                   class="quantity-input"
                   type="number"
                   min="1"
+                  [attr.max]="maxQuantity"
                   [attr.aria-label]="'shared.text.quantity' | runtimeTranslate"
                   [ngModel]="quantityFor(card.scryfallId)"
-                  (ngModelChange)="setQuantity(card.scryfallId, $event)"
+                  (ngModelChange)="setQuantity(card.scryfallId, $event, quantityInput)"
                 />
               }
               <button czButton="primary" czButtonSize="sm" type="button" (click)="selectCard(card)">

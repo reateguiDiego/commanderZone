@@ -27,6 +27,7 @@ import {
   type FormatSelectOption,
 } from '../../../../shared/components/format-select/format-select.component';
 import { ManaSymbolsComponent } from '../../../../shared/mana/mana-symbols/mana-symbols.component';
+import { MTGIconComponent } from '../../../../shared/mtg/mtg-icon/mtg-icon.component';
 import { GameChangerIconComponent } from '../../../../shared/ui/game-changer-icon/game-changer-icon.component';
 import { DeckCardMenuComponent } from '../deck-card-menu/deck-card-menu.component';
 import { DeckCosmeticsSectionComponent } from '../deck-cosmetics-section.component';
@@ -35,7 +36,7 @@ import { deckEditorDisplayGroups } from '../utils/deck-editor-display-groups';
 import { DeckCardChangeTracker } from '../utils/deck-card-change-tracker';
 import { runDeckFaceToggleAnimation } from '../deck-face-toggle-animation';
 import { DECK_VIEW_STORE } from '../deck-view-store.token';
-import { deckSectionLucideIcon } from '../deck-section-icons';
+import { deckSectionLucideIcon, deckSectionTypeIcon } from '../deck-section-icons';
 import { DeckTokenSourcesComponent } from '../deck-token-sources/deck-token-sources.component';
 import { DeviceProfileService } from '../../../../shared/services/device-profile.service';
 import { PreloadCardAlternateFaceDirective } from '../../../../shared/directives/preload-card-alternate-face.directive';
@@ -72,6 +73,7 @@ function spoilerSectionSize(group: DeckCardGroup): SpoilerSectionSize {
     LucideAngularModule,
     FormatSelectComponent,
     ManaSymbolsComponent,
+    MTGIconComponent,
     GameChangerIconComponent,
     DeckCardMenuComponent,
     DeckCosmeticsSectionComponent,
@@ -84,6 +86,7 @@ function spoilerSectionSize(group: DeckCardGroup): SpoilerSectionSize {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DeckCardSpoilerViewComponent implements AfterViewInit {
+  readonly invalidEntryIds = input<ReadonlySet<string>>(new Set());
   readonly interactive = input(true);
   readonly cardClickEnabled = input(true);
   readonly full = input(false);
@@ -96,6 +99,16 @@ export class DeckCardSpoilerViewComponent implements AfterViewInit {
   readonly cosmeticsSelectionRequested = output<DeckCosmeticSelectionKind>();
   readonly store = inject(DECK_VIEW_STORE);
   private readonly device = inject(DeviceProfileService);
+  readonly menuEntry = computed(() => {
+    const entryId = this.store.cardMenu()?.entryId;
+    if (!entryId || !this.interactive()) return null;
+
+    for (const group of this.store.cardGroups()) {
+      const entry = group.cards.find((card) => card.id === entryId);
+      if (entry) return entry;
+    }
+    return null;
+  });
   readonly displayCardGroups = computed(() => deckEditorDisplayGroups(
     this.store.cardGroups(),
     this.cosmetics() !== null,
@@ -222,6 +235,10 @@ export class DeckCardSpoilerViewComponent implements AfterViewInit {
 
   sectionIcon(groupId: string): string | null {
     return deckSectionLucideIcon(groupId);
+  }
+
+  sectionTypeIcon(groupId: string): string | null {
+    return deckSectionTypeIcon(groupId);
   }
 
   isRowMenuOpen(entryId: string): boolean {

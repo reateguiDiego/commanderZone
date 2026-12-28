@@ -5,11 +5,12 @@ import { DeckManaBalancePanelComponent } from './deck-mana-balance-panel/deck-ma
 import { DeckManaCurvePanelComponent } from './deck-mana-curve-panel/deck-mana-curve-panel.component';
 import { DeckOpeningHandPanelComponent } from './deck-opening-hand-panel/deck-opening-hand-panel.component';
 import { DECK_ANALYSIS_STORE, type DeckAnalysisMetric } from './deck-analysis-store.token';
+import { AnalysisTooltipTriggerDirective } from './deck-analysis-tooltip/analysis-tooltip-trigger.directive';
 
 type AnalysisTogglePanel = 'type-breakdown' | 'utility-counts';
 @Component({
   selector: 'app-deck-analysis-panel',
-  imports: [RuntimeTranslatePipe, LucideAngularModule, DeckManaBalancePanelComponent, DeckManaCurvePanelComponent, DeckOpeningHandPanelComponent],
+  imports: [RuntimeTranslatePipe, LucideAngularModule, AnalysisTooltipTriggerDirective, DeckManaBalancePanelComponent, DeckManaCurvePanelComponent, DeckOpeningHandPanelComponent],
   templateUrl: './deck-analysis-panel.component.html',
   styleUrl: './deck-analysis-panel.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

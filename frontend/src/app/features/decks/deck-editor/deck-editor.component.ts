@@ -26,11 +26,13 @@ import { AppModalComponent } from '../../../shared/ui/app-modal/app-modal.compon
 import { DeckCardImageCache } from '../data-access/deck-card-image-cache.service';
 import { DeckEditorStore } from '../data-access/deck-editor.store';
 import { type DeckCosmeticsSectionState, type DeckCosmeticsUpdate, type DeckEditorTab } from '../models/deck-editor.models';
+import { DeckValidationReportComponent } from './deck-validation-report/deck-validation-report.component';
 import { DeckAnalysisPanelComponent } from './deck-analysis-panel/deck-analysis-panel.component';
 import { DeckAnalysisTooltipComponent } from './deck-analysis-panel/deck-analysis-tooltip/deck-analysis-tooltip.component';
 import { DeckSectionNavigationComponent } from './deck-section-navigation/deck-section-navigation.component';
 import { DeckCardSpoilerViewComponent } from './deck-card-spoiler-view/deck-card-spoiler-view.component';
 import { DeckCardTextViewComponent } from './deck-card-text-view/deck-card-text-view.component';
+import { DeckImportModalComponent } from '../components/deck-import-modal/deck-import-modal.component';
 import { DeckCosmeticSelectionModalComponent } from '../components/deck-cosmetic-selection-modal/deck-cosmetic-selection-modal.component';
 import { type DeckCosmeticSelectionKind } from '../components/deck-cosmetic-selection/deck-cosmetic-selection.component';
 import { CzButtonDirective } from '../../../shared/ui/button/button.directive';
@@ -55,11 +57,13 @@ import { bestCardArtImage } from '../../../shared/utils/card-image';
     CardDetailsModalComponent,
     ManaSymbolsComponent,
     DeckAnalysisPanelComponent,
+    DeckValidationReportComponent,
     DeckAnalysisTooltipComponent,
     DeckSectionNavigationComponent,
     DeckCardSpoilerViewComponent,
     DeckCardTextViewComponent,
     DeckCosmeticSelectionModalComponent,
+    DeckImportModalComponent,
     CzButtonDirective,
     TabListComponent,
     TooltipComponent,
@@ -106,16 +110,7 @@ export class DeckEditorComponent implements OnDestroy {
   ];
   readonly tabItems = computed<readonly TabListItem[]>(() => {
     const items: TabListItem[] = [
-      ...(this.store.canShowAnalysisTab()
-        ? [
-            {
-              id: 'analysis',
-              label: 'deckBuilder.deckEditor.analysis',
-              icon: 'bar-chart-3',
-            } satisfies TabListItem,
-          ]
-        : []),
-      { id: 'validation', label: 'deckBuilder.deckEditor.validation', icon: 'shield-check' },
+      { id: 'analysis', label: 'deckBuilder.deckEditor.analysis', icon: 'bar-chart-3' },
     ];
 
     if (this.store.hasMissingContent()) {
@@ -202,13 +197,8 @@ export class DeckEditorComponent implements OnDestroy {
             .filter((name) => name.length > 0),
           bracket: this.store.visibleBracket(),
           heroRule: true,
-          titleWarning: this.store.hasDeckIssues()
-            ? {
-                icon: 'triangle-alert',
-                label: 'shared.text.deckWarnings',
-                tooltip: this.store.deckIssueTooltip(),
-                tone: 'danger',
-              }
+          titleWarning: deck.valid === false || this.store.hasInvalidValidation()
+            ? { icon: 'triangle-alert', label: 'shared.text.invalidDeck', tone: 'danger' }
             : undefined,
           deckMetrics: {
             likes: deck.likes ?? 0,
@@ -458,7 +448,6 @@ function commanderArtBackground(card: Card | undefined): string | null {
 function isDeckEditorTab(tab: string): tab is DeckEditorTab {
   return (
     tab === 'analysis' ||
-    tab === 'validation' ||
     tab === 'missing' ||
     tab === 'history'
   );

@@ -25,6 +25,28 @@ describe('CardAutocompleteComponent', () => {
     expect(fixture.nativeElement.querySelector('input')?.getAttribute('placeholder')).toBe('Find a card');
   });
 
+  it('limits each selected quantity to 99', () => {
+    const fixture = TestBed.createComponent(CardAutocompleteComponent);
+    const component = fixture.componentInstance;
+    const selectedCard = card('Sol Ring', 'Artifact', null);
+    component.showQuantity = true;
+    component.results.set([selectedCard]);
+    fixture.detectChanges();
+
+    const input = fixture.nativeElement.querySelector('.quantity-input') as HTMLInputElement;
+    const selected = vi.fn();
+    component.cardSelected.subscribe(selected);
+    expect(input.max).toBe('99');
+
+    input.value = '150';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    fixture.detectChanges();
+    expect(input.value).toBe('99');
+
+    component.selectCard(selectedCard);
+    expect(selected).toHaveBeenCalledWith({ card: selectedCard, quantity: 99 });
+  });
+
   it('filters out non-commander cards when commanderCandidateOnly is enabled', async () => {
     const cardsApi = TestBed.inject(CardsApi) as unknown as { search: ReturnType<typeof vi.fn> };
     cardsApi.search.mockReturnValue(of({

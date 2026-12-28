@@ -183,6 +183,24 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.import-decklist-label {
+  min-width: 0;
+}
+
+.import-decklist-upload {
+  flex: 0 0 auto;
+}
+
+.import-upload-spinner {
+  animation: import-upload-spin 0.8s linear infinite;
+}
+
+@keyframes import-upload-spin {
+  to { transform: rotate(360deg); }
 }
 
 .create-empty-checkbox {
@@ -326,32 +344,104 @@
   white-space: nowrap;
 }
 
-@media (max-width: 520px) {
+@media (max-width: 720px) {
+  :host ::ng-deep app-modal.create-deck-modal .modal-panel header {
+    min-height: 3rem;
+    align-content: center;
+  }
+
   :host ::ng-deep app-modal.create-deck-modal .modal-backdrop {
-    overflow-x: hidden;
     --create-deck-modal-gutter: 0.65rem;
+    box-sizing: border-box;
+    inset: 0 auto 0 0;
+    width: 100vw;
+    height: 100dvh;
+    min-height: 0;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    overflow: hidden;
   }
 
   :host ::ng-deep app-modal.create-deck-modal .modal-panel {
+    --create-deck-panel-padding: clamp(0.75rem, 3.8vw, 1rem);
+    box-sizing: border-box;
+    width: min(var(--cosmetic-modal-width, 42rem), 100%);
     min-width: 0;
-    padding: 1rem;
+    max-width: 100%;
+    max-height: 100%;
+    margin: 0;
+    padding: var(--create-deck-panel-padding);
     border-radius: 12px;
   }
 
   :host ::ng-deep app-modal.create-deck-modal .modal-body {
-    max-width: 100%;
-    margin-inline-start: -0.25rem;
-    margin-inline-end: -0.35rem;
-    padding-inline-end: 0.9rem;
-    scrollbar-gutter: stable;
+    box-sizing: border-box;
+    width: auto;
+    max-width: none;
+    min-width: 0;
+    margin-inline: calc(-1 * var(--create-deck-panel-padding));
+    padding-inline: var(--create-deck-panel-padding);
+    scrollbar-gutter: auto;
   }
 
   .create-deck-form,
   .create-deck-form fieldset,
+  .create-deck-form .form-stack,
   .create-name-row,
   .create-meta-row.has-folder {
+    box-sizing: border-box;
     min-width: 0;
+    width: 100%;
     max-width: 100%;
+  }
+
+  .create-deck-form .form-stack {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .import-decklist-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  .import-decklist-label {
+    display: block;
+    flex: 1 1 auto;
+    line-height: 1.35;
+  }
+
+  .import-decklist-upload {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    min-width: 2.75rem;
+    height: 2.75rem;
+    min-height: 2.75rem;
+    padding: 0;
+    border-color: rgb(var(--cz-primary-rgb) / 42%);
+    background: linear-gradient(110deg, rgb(var(--cz-primary-rgb) / 13%), transparent 75%), var(--cz-surface);
+    color: var(--cz-accent);
+
+    > span { display: none; }
+
+    lucide-icon {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+  }
+
+  :host ::ng-deep .create-deck-form app-deck-cosmetics-preview .cosmetics-previews {
+    justify-content: center;
+  }
+
+  .create-deck-form textarea {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    resize: vertical;
   }
 
   .create-name-row,
@@ -373,10 +463,14 @@
 
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .import-upload-spinner { animation: none; }
+}
+
 @media (max-height: 720px) {
   :host ::ng-deep app-modal.create-deck-modal .modal-panel {
     gap: 0.6rem;
-    padding: 0.75rem;
+    padding: var(--create-deck-panel-padding, 0.75rem);
   }
 
   :host ::ng-deep app-modal.create-deck-modal .modal-body {

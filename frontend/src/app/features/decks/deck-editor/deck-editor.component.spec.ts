@@ -136,7 +136,9 @@ describe('DeckEditorComponent', () => {
   });
 
   it('does not render the commander bracket for an invalid deck', async () => {
-    await setup({ id: 'deck-1' }, buildDeckWithSingleCard({ valid: false }));
+    await setup({ id: 'deck-1' }, buildDeckWithSingleCard({ valid: false }), {}, {
+      validateCommander: vi.fn().mockReturnValue(of({ ...validCommanderValidation(), valid: false })),
+    });
     const fixture = TestBed.createComponent(DeckEditorComponent);
     fixture.detectChanges();
 
@@ -147,41 +149,108 @@ describe('DeckEditorComponent', () => {
     expect(fixture.nativeElement.querySelector('app-bracket-pill')).toBeNull();
   });
 
-  it('hides the analysis tab while the deck is invalid', async () => {
+  it('keeps analysis available and reports errors for an invalid deck', async () => {
     await setup({ id: 'deck-1' }, buildDeckWithSingleCard({ valid: false }), {}, {
       validateCommander: vi.fn().mockReturnValue(of({
         ...validCommanderValidation(),
         valid: false,
-        errors: [{
-          code: 'deck.invalid',
-          title: 'Invalid deck',
-          detail: 'Deck is invalid.',
-          cards: [],
-        }],
+        errors: [{ code: 'deck.size.invalid', title: 'Invalid size', detail: 'Invalid size.', cards: [] }],
       })),
     });
     const fixture = TestBed.createComponent(DeckEditorComponent);
-    fixture.detectChanges();
-
-    await vi.waitFor(() => expect(fixture.componentInstance.store.deck()?.id).toBe('deck-1'));
-    fixture.detectChanges();
-
-    expect(fixture.componentInstance.tabItems().map((item) => item.id)).not.toContain('analysis');
-    expect(fixture.componentInstance.store.visibleActiveTab()).toBe('validation');
-    expect(fixture.nativeElement.querySelector('app-deck-analysis-panel')).toBeNull();
-  });
-
-  it('shows the analysis tab after validation marks an invalid deck as valid', async () => {
-    await setup({ id: 'deck-1' }, buildDeckWithSingleCard({ valid: false }));
-    const fixture = TestBed.createComponent(DeckEditorComponent);
-
     await fixture.componentInstance.store.load();
-    fixture.componentInstance.store.validation.set(validCommanderValidation());
     fixture.detectChanges();
 
     expect(fixture.componentInstance.tabItems().map((item) => item.id)).toContain('analysis');
     expect(fixture.componentInstance.store.visibleActiveTab()).toBe('analysis');
+    expect(fixture.nativeElement.querySelector('app-deck-validation-report .validation-report')).not.toBeNull();
     expect(fixture.nativeElement.querySelector('app-deck-analysis-panel')).not.toBeNull();
+  });
+
+  it('ignores validation responses from an earlier edit', async () => {
+    const { decksApi } = await setup({ id: 'deck-1' }, buildDeckWithSingleCard());
+    const fixture = TestBed.createComponent(DeckEditorComponent);
+    const store = fixture.componentInstance.store;
+    await store.load();
+
+    const earlier = new Subject<ReturnType<typeof validCommanderValidation>>();
+    const latest = new Subject<ReturnType<typeof validCommanderValidation>>();
+    decksApi.validateCommander.mockReturnValueOnce(earlier).mockReturnValueOnce(latest);
+    const firstCheck = store.validate('deck-1');
+    const secondCheck = store.validate('deck-1');
+    expect(store.validationStatus()).toBe('ready');
+
+    latest.next(validCommanderValidation());
+    await secondCheck;
+    earlier.next({ ...validCommanderValidation(), valid: false });
+    await firstCheck;
+
+    expect(store.validationStatus()).toBe('ready');
+    expect(store.validation()?.valid).toBe(true);
+  });
+
+  it('offers a retry when validation fails without hiding the editor', async () => {
+    const { decksApi } = await setup({ id: 'deck-1' }, buildDeckWithSingleCard());
+    const fixture = TestBed.createComponent(DeckEditorComponent);
+    const store = fixture.componentInstance.store;
+    await store.load();
+    decksApi.validateCommander.mockReturnValueOnce(throwError(() => new Error('Offline')));
+
+    await store.validate('deck-1');
+    fixture.detectChanges();
+    expect(store.validationStatus()).toBe('unavailable');
+    expect(store.error()).toBeNull();
+    expect(fixture.nativeElement.querySelector('app-deck-validation-report button')).not.toBeNull();
+
+    await store.validate('deck-1');
+    expect(store.validationStatus()).toBe('ready');
+  });
+
+  it('debounces validation after edits and retains the previous report', async () => {
+    const { decksApi } = await setup({ id: 'deck-1' }, buildDeckWithSingleCard());
+    const fixture = TestBed.createComponent(DeckEditorComponent);
+    const store = fixture.componentInstance.store;
+    await store.load();
+    decksApi.validateCommander.mockClear();
+    vi.useFakeTimers();
+    try {
+      store.decklist = '1 Sol Ring';
+      await store.importDeck('deck-1');
+      store.decklist = '1 Sol Ring';
+      await store.importDeck('deck-1');
+      expect(store.validationStatus()).toBe('ready');
+      await vi.advanceTimersByTimeAsync(199);
+      expect(decksApi.validateCommander).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(1);
+      expect(decksApi.validateCommander).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('marks affected cards in both views and hides a valid report', async () => {
+    await setup({ id: 'deck-1' }, buildDeckWithSingleCard());
+    const fixture = TestBed.createComponent(DeckEditorComponent);
+    const store = fixture.componentInstance.store;
+    await store.load();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('app-deck-validation-report .validation-report')).toBeNull();
+    const entryId = store.deck()!.cards![0].id;
+    store.validation.set({
+      ...validCommanderValidation(),
+      valid: false,
+      errors: [{
+        code: 'card.color_identity_violation', title: '', detail: '',
+        cards: ['Original name'], deckCardIds: [entryId],
+      }],
+    });
+    store.setViewMode('text');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.deck-card-row--invalid')).not.toBeNull();
+    store.setViewMode('spoiler');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.spoiler-card--invalid')).not.toBeNull();
+    expect(TestBed.inject(PageHeaderStore).state()?.titleWarning?.tooltip).toBeUndefined();
   });
 
   it('asks to reload the page when analysis has no data', async () => {
@@ -384,6 +453,39 @@ Deck
 
 Deck
 1 Arcane Signet`);
+  });
+
+  it('clears the import draft on close and shows results after the blocking import', async () => {
+    const deck = buildDeckWithSingleCard();
+    const response = new Subject<{ deck: Deck; missing: string[] }>();
+    const { decksApi } = await setup({ id: 'deck-1' }, deck, {}, {
+      importDecklist: vi.fn().mockReturnValue(response),
+    });
+    const fixture = TestBed.createComponent(DeckEditorComponent);
+    const store = fixture.componentInstance.store;
+    const loading = TestBed.inject(LoadingStore);
+    await store.load();
+    store.openImportModal();
+    store.decklist = '1 Sol Ring';
+    store.closeImportModal();
+    store.openImportModal();
+    expect(store.decklist).toBe('');
+    expect(store.existingCardCount()).toBe(1);
+
+    store.decklist = '1 Unknown';
+    const importing = store.importDeck('deck-1');
+    expect(store.importModalOpen()).toBe(false);
+    expect(store.decklist).toBe('');
+    expect(loading.blocking()).toBe(true);
+    expect(store.importResult()).toBeNull();
+    response.next({ deck, missing: ['Unknown'] });
+    response.complete();
+    await importing;
+    expect(decksApi.importDecklist).toHaveBeenCalledWith('deck-1', '1 Unknown');
+    expect(loading.blocking()).toBe(false);
+    expect(store.importResult()).toMatchObject({ kind: 'success', missing: ['Unknown'] });
+    store.closeImportResult();
+    expect(store.importResult()).toBeNull();
   });
 
   it('refreshes deck tokens only after playable card changes', async () => {
@@ -790,52 +892,6 @@ Deck
     expect(flattenedColumnGroupIds).toEqual(groups.map((group) => group.id));
   });
 
-  it('shows deck title warning only for backend validation errors', async () => {
-    const deck: Deck = {
-      id: 'deck-1',
-      name: 'Test deck',
-      format: 'commander',
-      folderId: null,
-      cards: [deckCard('main-card', 'main', card('Black Lotus', 'Artifact'))],
-    };
-    await setup({ id: 'deck-1' }, deck);
-    const fixture = TestBed.createComponent(DeckEditorComponent);
-
-    fixture.componentInstance.store.validation.set({
-      valid: false,
-      format: 'commander',
-      counts: { total: 100, commander: 1, main: 99, sideboard: 0, maybeboard: 0 },
-      commander: { mode: 'single', names: ['Atraxa'], colorIdentity: ['W', 'U', 'B', 'G'] },
-      errors: [{
-        code: 'card.commander_banned',
-        title: 'Banned card',
-        detail: 'Black Lotus is banned in Commander.',
-        cards: ['Black Lotus'],
-      }],
-      warnings: [{
-        code: 'deck.warning',
-        title: 'Review',
-        detail: 'Only warning.',
-        cards: ['Black Lotus'],
-      }],
-    });
-
-    expect(fixture.componentInstance.store.hasDeckIssues()).toBe(true);
-    expect(fixture.componentInstance.store.deckIssueTooltip()).toContain('Banned card');
-
-    fixture.componentInstance.store.validation.set({
-      ...validCommanderValidation(),
-      warnings: [{
-        code: 'deck.warning',
-        title: 'Review',
-        detail: 'Only warning.',
-        cards: ['Black Lotus'],
-      }],
-    });
-
-    expect(fixture.componentInstance.store.hasDeckIssues()).toBe(false);
-  });
-
   it('closes transient deck editor overlays together', async () => {
     const testCard = card('Black Lotus', 'Artifact');
     await setup({ id: 'deck-1' }, {
@@ -872,6 +928,27 @@ Deck
     expect(fixture.componentInstance.store.cardMenu()).toBeNull();
     expect(fixture.componentInstance.store.cardPreview()).toBeNull();
     expect(fixture.componentInstance.store.hoverList()).toBeNull();
+  });
+
+  it('keeps a pinned analysis tooltip open through document clicks and viewport changes', async () => {
+    await setup({ id: 'deck-1' }, {
+      id: 'deck-1',
+      name: 'Tooltip deck',
+      format: 'commander',
+      folderId: null,
+      cards: [deckCard('main-card', 'main', card('Black Lotus', 'Artifact'))],
+    });
+    const fixture = TestBed.createComponent(DeckEditorComponent);
+    const store = fixture.componentInstance.store;
+    store.showHoverList({ clientX: 30, clientY: 30 }, 'Artifacts', ['Black Lotus']);
+    store.pinHoverList(Symbol('tooltip'));
+
+    document.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    window.dispatchEvent(new Event('resize'));
+
+    expect(store.hoverList()?.items).toEqual(['Black Lotus']);
+    store.hideHoverList();
+    fixture.destroy();
   });
 
   it('closes transient overlays when a zoom shortcut is used', async () => {
@@ -939,7 +1016,7 @@ Deck
     expect(fixture.componentInstance.store.cardPreview()).toBeNull();
   });
 
-  it('publishes the deck title and warning to the page header', async () => {
+  it('publishes the deck title and shows validation in the editor', async () => {
     const deck: Deck = {
       id: 'deck-1',
       name: 'Header deck',
@@ -973,8 +1050,9 @@ Deck
     expect(header?.title).toBe('Header deck');
     expect(header?.actions?.[0]?.id).toBe('back-to-decks');
     expect(header?.deckMetrics).toEqual({ likes: 5, copies: 2 });
-    expect(header?.titleWarning?.tone).toBe('danger');
-    expect(header?.titleWarning?.tooltip).toContain('Banned card');
+    expect(header?.titleWarning?.icon).toBe('triangle-alert');
+    expect(header?.titleWarning?.tooltip).toBeUndefined();
+    expect(fixture.nativeElement.querySelector('app-deck-validation-report')?.textContent).toContain('Black Lotus');
   });
 
   it('shows only preferred-language print versions when they exist', async () => {

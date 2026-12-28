@@ -33,8 +33,7 @@
             }
           </div>
           <app-basic-chart [definition]="chart()" (rendered)="chartRendered.set(true)" />
-          @if (!chartRendered()) {
-            <div class="curve-fallback" aria-hidden="true">
+            <div class="curve-fallback" [class.is-chart-rendered]="chartRendered()" aria-hidden="true">
               @for (bucket of plot().buckets; track bucket.manaValue) {
                 <div>
                   @if (bucket.total > 0) {
@@ -43,21 +42,18 @@
                 </div>
               }
             </div>
-          }
           <div class="curve-hit-areas">
             @for (bucket of plot().buckets; track bucket.manaValue) {
-              <div
+              <button
+                type="button"
                 class="curve-hit-area"
-                role="img"
                 [attr.aria-label]="('deckBuilder.deckManaCurvePanel.manaValue' | runtimeTranslate: { value: bucket.manaValue }) + ': ' + bucket.total"
-                (mouseenter)="store.showCurveHoverList($event, bucket.manaValue)"
-                (mousemove)="store.moveHoverList($event)"
-                (mouseleave)="store.scheduleHideHoverList()"
+                [analysisTooltip]="{ kind: 'curve', value: bucket.manaValue }"
               >
                 <strong class="curve-value-label" [class.is-empty]="bucket.total === 0" [style.bottom.%]="bucket.percent">
                   {{ bucket.total }}
                 </strong>
-              </div>
+              </button>
             }
           </div>
         </div>

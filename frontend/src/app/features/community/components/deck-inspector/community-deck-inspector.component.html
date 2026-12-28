@@ -1,48 +1,20 @@
 <section class="community-inspector">
   <app-deck-section-navigation
-    [analysisLink]="activeTab() === 'analysis' ? advancedAnalysisLink() : null"
+    [analysisLink]="advancedAnalysisLink()"
     analysisAriaLabel="deckBuilder.advancedAnalysis.openCommunityAria"
+    [inlineAction]="true"
   >
     <app-tab-list
       class="community-inspector-tabs"
-      [items]="tabItems()"
-      [activeId]="activeTab()"
+      [items]="tabItems"
+      activeId="analysis"
       ariaLabel="deckBuilder.deckEditor.deckEditorSections"
-      (tabSelected)="selectTab($event)"
     />
   </app-deck-section-navigation>
 
-  @if (activeTab() === 'analysis') {
-    <app-deck-analysis-panel />
-  } @else if (activeTab() === 'considering') {
-    <section class="analysis-panel">
-      <div class="analysis-panel-header">
-        <div>
-          <h3>{{ 'deckBuilder.deckEditor.consideringCards' | runtimeTranslate }}</h3>
-          <p>{{ 'deckBuilder.deckEditor.cardsParkedOutsideThePlayableDeck' | runtimeTranslate }}</p>
-        </div>
-        <strong class="analysis-list-count">{{ consideringCards().length }}</strong>
-      </div>
+  <app-deck-analysis-panel />
 
-      <div class="deck-card-list">
-        @for (entry of consideringCards(); track entry.id) {
-          <div class="deck-card-row">
-            <span class="deck-card-primary">
-              <strong class="deck-card-name">{{ entry.quantity }} - {{ entry.card.name }}</strong>
-            </span>
-            <small class="deck-card-secondary">{{ entry.card.typeLine || ('deckBuilder.deckCardTextView.unknownType' | runtimeTranslate) }}</small>
-            <span class="deck-card-cost">
-              @if (entry.card.manaCost) {
-                <app-mana-symbols [value]="entry.card.manaCost" fallback="-" />
-              }
-            </span>
-          </div>
-        } @empty {
-          <p class="notice compact-notice">{{ 'deckBuilder.deckEditor.noConsideringCards' | runtimeTranslate }}</p>
-        }
-      </div>
-    </section>
-  } @else {
+  @if (!deck().valid || clientIssues().length > 0) {
     <section class="community-inspector-stack">
       <div class="notice" [class.ok-notice]="deck().valid" [class.warning]="!deck().valid">
         <strong>{{ (deck().valid ? 'community.detail.readonly.validation.backendValid' : 'community.detail.readonly.validation.backendInvalid') | runtimeTranslate }}</strong>
@@ -51,7 +23,7 @@
 
       <div class="dense-list">
         @for (issue of clientIssues(); track issue.titleKey + issue.detailKey + issue.cards.join()) {
-          <div class="list-row issue-row" [class.error-issue]="issue.severity === 'error'">
+          <div class="issue-row" [class.error-issue]="issue.severity === 'error'">
             <span>
               <strong>{{ issue.titleKey | runtimeTranslate }}</strong>
               <small>{{ issue.detailKey | runtimeTranslate: issue.detailParams }}</small>
@@ -69,6 +41,7 @@
     <app-deck-analysis-tooltip
       [hover]="hover"
       (entered)="store.cancelHideHoverList()"
+      (left)="store.scheduleHideHoverList()"
       (dismissed)="store.hideHoverList()"
     />
   }

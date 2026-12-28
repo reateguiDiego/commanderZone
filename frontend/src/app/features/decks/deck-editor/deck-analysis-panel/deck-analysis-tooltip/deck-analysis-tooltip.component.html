@@ -1,9 +1,23 @@
-<strong class="tooltip-title">
-  @if (hover().manaSymbol; as symbol) {
-    <app-mana-symbols class="tooltip-mana-symbol" [symbols]="[symbol]" aria-hidden="true" />
+<div class="tooltip-header">
+  <strong class="tooltip-title">
+    @if (hover().manaSymbol; as symbol) {
+      <app-mana-symbols class="tooltip-mana-symbol" [symbols]="[symbol]" aria-hidden="true" />
+    }
+    {{ hover().title | runtimeTranslate }}
+  </strong>
+  @if (hover().pinnedBy) {
+    <button
+      czCloseButton
+      czButton="icon"
+      czButtonSize="sm"
+      czButtonTone="danger"
+      class="tooltip-close"
+      type="button"
+      [attr.aria-label]="'shared.text.close' | runtimeTranslate"
+      (click)="dismissed.emit()"
+    ></button>
   }
-  {{ hover().title | runtimeTranslate }}
-</strong>
+</div>
 
 <div class="tooltip-columns" [style.column-count]="layout().columns">
   <ng-container [ngTemplateOutlet]="body" />

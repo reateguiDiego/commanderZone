@@ -43,7 +43,7 @@ export interface PageHeaderStat {
 export interface PageHeaderTitleWarning {
   icon: string;
   label: string;
-  tooltip: string;
+  tooltip?: string;
   tone: 'danger';
 }
 
@@ -124,7 +124,7 @@ export class PageHeaderStore {
         ? {
             ...header.titleWarning,
             label: this.translateText(header.titleWarning.label),
-            tooltip: this.translateText(header.titleWarning.tooltip),
+            tooltip: header.titleWarning.tooltip ? this.translateText(header.titleWarning.tooltip) : undefined,
           }
         : undefined,
       titleActions: header.titleActions?.map((action) => ({

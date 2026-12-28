@@ -20,7 +20,6 @@ import { ImagePreloadQueueService } from '../../../shared/services/image-preload
 import { DeckCardImageCache } from './deck-card-image-cache.service';
 import { DeckHistoryEntry, DeckHistoryStore } from './deck-history.store';
 import { MissingCardsStore } from './missing-cards.store';
-import { ClientCommanderValidationService } from '../services/client-commander-validation.service';
 import { DeckAnalysisService } from '../services/deck-analysis.service';
 import { DeckImportExportService, DecklistEntry } from '../services/deck-import-export.service';
 import { DeckViewModePreferenceService } from '../services/deck-view-mode-preference.service';
@@ -43,8 +42,9 @@ import {
   DeckCardGroup,
   DeckEditorTab,
   DeckEditorViewMode,
+  DeckValidationStatus,
   HoverListState,
-  ImportStats,
+  DeckImportResult,
   MissingCardItem,
   MissingSearchResult,
   OpeningHandCard,
@@ -102,7 +102,8 @@ export class DeckEditorStore implements DeckAnalysisStore {
   private readonly i18n = inject(AppShellI18nService);
   private readonly importExport = inject(DeckImportExportService);
   private readonly analysisService = inject(DeckAnalysisService);
-  private readonly clientValidation = inject(ClientCommanderValidationService);
+  private validationRequest = 0;
+  private validationTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly historyStore = inject(DeckHistoryStore);
   private readonly imageCache = inject(DeckCardImageCache);
   readonly cachedImageUrls = this.imageCache.imageUrls;
@@ -123,8 +124,22 @@ export class DeckEditorStore implements DeckAnalysisStore {
   readonly missingAddTarget = signal<string | null>(null);
   readonly tokens = signal<DeckToken[]>([]);
   readonly unresolvedTokens = signal<UnresolvedDeckToken[]>([]);
-  readonly lastImportStats = signal<ImportStats | null>(null);
+  readonly importResult = signal<DeckImportResult | null>(null);
+  readonly importFileLoading = signal(false);
+  readonly importFileError = signal<string | null>(null);
+  readonly importSubmitting = signal(false);
+  readonly existingCardCount = computed(() =>
+    (this.deck()?.cards ?? []).reduce((total, entry) => total + entry.quantity, 0),
+  );
   readonly validation = signal<CommanderValidation | null>(null);
+  readonly validationStatus = signal<DeckValidationStatus>('idle');
+  readonly invalidValidationCardIds = computed<ReadonlySet<string>>(() => {
+    const result = this.validation();
+    return new Set(result?.errors.flatMap((issue) => issue.deckCardIds ?? []) ?? []);
+  });
+  readonly hasInvalidValidation = computed(() => (
+    this.validationStatus() === 'ready' && this.validation()?.valid === false
+  ));
   readonly bracket = signal<DeckBracketEstimate | null>(null);
   readonly visibleBracket = computed(() => this.deck()?.valid === false ? null : this.bracket());
   readonly activeTab = signal<DeckEditorTab>('analysis');
@@ -163,41 +178,16 @@ export class DeckEditorStore implements DeckAnalysisStore {
   /** @deprecated Use playableCardCount for the deck editor summary. */
   readonly totalCards = this.playableCardCount;
   readonly analysis = computed(() => this.analysisService.analyze(this.deck()));
-  readonly clientIssues = computed(() => this.clientValidation.validate(this.deck()));
-  readonly backendErrorMessages = computed(() => {
-    const validation = this.validation();
-    if (!validation) {
-      return [];
-    }
-
-    return validation.errors.map((entry) => this.formatValidationEntry(entry));
-  });
-  readonly backendWarningMessages = computed(() => {
-    const validation = this.validation();
-    if (!validation) {
-      return [];
-    }
-
-    return validation.warnings.map((entry) => this.formatValidationEntry(entry));
-  });
-  readonly deckIssueTooltip = computed(() => this.backendErrorMessages().join('\n'));
-  readonly hasDeckIssues = computed(() => this.backendErrorMessages().length > 0);
-  readonly canShowAnalysisTab = computed(() => this.validation()?.valid ?? this.deck()?.valid !== false);
   readonly hasMissingContent = computed(() => (
     this.missingItems().length > 0
     || this.missingSearch() !== null
     || this.missingStore.watchlist().length > 0
   ));
   readonly visibleActiveTab = computed<DeckEditorTab>(() => {
-    const fallbackTab: DeckEditorTab = this.canShowAnalysisTab() ? 'analysis' : 'validation';
     const activeTab = this.activeTab();
 
-    if (activeTab === 'analysis' && !this.canShowAnalysisTab()) {
-      return 'validation';
-    }
-
     if (activeTab === 'missing' && !this.hasMissingContent()) {
-      return fallbackTab;
+      return 'analysis';
     }
 
     return activeTab;
@@ -256,6 +246,7 @@ export class DeckEditorStore implements DeckAnalysisStore {
   private lastPreviewPointer: PointerPosition | null = null;
   private lastPreviewAnchor: HTMLElement | null = null;
   private bracketRequestId = 0;
+  private importFileReader: FileReader | null = null;
 
   constructor() {
     void this.load();
@@ -264,9 +255,13 @@ export class DeckEditorStore implements DeckAnalysisStore {
   setViewMode(mode: DeckEditorViewMode): void {
     this.viewModePreference.remember(mode);
     this.closeTransientOverlays();
+    this.hideHoverList();
   }
 
   destroy(): void {
+    this.cancelImportFileRead();
+    this.cancelScheduledValidation();
+    this.validationRequest++;
     this.hideHoverList();
     if (this.previewEnterTimeout) {
       clearTimeout(this.previewEnterTimeout);
@@ -281,7 +276,9 @@ export class DeckEditorStore implements DeckAnalysisStore {
   closeTransientOverlays(): void {
     this.closeCardMenu();
     this.hideCardPreview();
-    this.hideHoverList();
+    if (!this.hoverList()?.pinnedBy) {
+      this.hideHoverList();
+    }
   }
 
   closePrintVersionModal(): void {
@@ -315,6 +312,8 @@ export class DeckEditorStore implements DeckAnalysisStore {
 
     try {
       const response = await firstValueFrom(this.loadDeckForRouteIdentifier(identifier));
+      this.validation.set(null);
+      this.validationStatus.set('idle');
       this.deck.set(response.deck);
       this.deckName = response.deck.name;
       this.tokens.set([]);
@@ -469,36 +468,54 @@ export class DeckEditorStore implements DeckAnalysisStore {
   }
 
   async importDeck(id: string): Promise<void> {
+    if (!this.decklist.trim() || this.importFileLoading() || this.importSubmitting()) {
+      return;
+    }
+
+    const decklist = this.decklist;
+    this.importSubmitting.set(true);
+    this.closeImportModal();
+    this.loadingStore.startBlocking();
+    let blocking = true;
+    const releaseBlocking = () => {
+      if (blocking) {
+        blocking = false;
+        this.loadingStore.stopBlocking();
+      }
+    };
+    const unregisterDestroy = this.destroyRef.onDestroy(releaseBlocking);
     try {
       const previousDeck = this.deck();
-      const response = await firstValueFrom(this.decksApi.importDecklist(id, this.decklist));
+      const response = await firstValueFrom(this.decksApi.importDecklist(id, decklist));
       this.deck.set(response.deck);
       this.missing.set(response.missing);
       this.missingSourceEntries.set(response.missingCards ?? []);
       this.drawOpeningHand(response.deck);
-      this.lastImportStats.set({
-        parsedCards: response.summary?.parsedCards ?? 0,
-        importedCards: response.summary?.importedCards ?? (response.deck.cards ?? []).reduce((total, entry) => total + entry.quantity, 0),
-        missingCards: response.missing.length,
+      this.importResult.set({
+        kind: 'success',
+        stats: {
+          parsedCards: response.summary?.parsedCards ?? 0,
+          importedCards: response.summary?.importedCards ?? (response.deck.cards ?? []).reduce((total, entry) => total + entry.quantity, 0),
+          missingCards: response.missing.length,
+        },
+        missing: response.missing,
       });
-      this.validation.set(null);
       this.missingSearch.set(null);
       this.recordHistory(response.deck, 'Import decklist');
       this.refreshTokensIfPlayableCardsChanged(previousDeck, response.deck);
-      void this.refreshBackendValidation(response.deck.id);
+      this.scheduleBackendValidation(response.deck.id);
       void this.refreshBracket(response.deck.id);
-      if (response.missing.length > 0) {
-        this.activeTab.set('missing');
-      } else {
-        this.importModalOpen.set(false);
-      }
     } catch (error) {
-      this.error.set(this.apiErrorMessage(error, 'Could not import deck.'));
+      this.importResult.set({ kind: 'error', message: this.apiErrorMessage(error, 'deckBuilder.deckEditor.importFailed') });
+    } finally {
+      unregisterDestroy();
+      releaseBlocking();
+      this.importSubmitting.set(false);
     }
   }
 
   async validate(id: string): Promise<void> {
-    await this.refreshBackendValidation(id, true);
+    await this.refreshBackendValidation(id);
   }
 
   loadDeckFile(event: Event): void {
@@ -508,22 +525,55 @@ export class DeckEditorStore implements DeckAnalysisStore {
       return;
     }
 
+    this.cancelImportFileRead();
+    this.importFileError.set(null);
+    this.importFileLoading.set(true);
     const reader = new FileReader();
+    this.importFileReader = reader;
+    input.value = '';
     reader.onload = () => {
       this.zone.run(() => {
+        if (this.importFileReader !== reader) return;
         this.decklist = String(reader.result ?? '');
-        input.value = '';
+        this.importFileReader = null;
+        this.importFileLoading.set(false);
       });
     };
+    reader.onerror = () => this.zone.run(() => {
+      if (this.importFileReader !== reader) return;
+      this.importFileReader = null;
+      this.importFileLoading.set(false);
+      this.importFileError.set('deckBuilder.deckEditor.importFileReadError');
+    });
     reader.readAsText(file);
   }
 
   openImportModal(): void {
+    this.resetImportDraft();
+    this.importResult.set(null);
     this.importModalOpen.set(true);
   }
 
   closeImportModal(): void {
     this.importModalOpen.set(false);
+    this.resetImportDraft();
+  }
+
+  closeImportResult(): void {
+    this.importResult.set(null);
+  }
+
+  private resetImportDraft(): void {
+    this.cancelImportFileRead();
+    this.decklist = '';
+    this.importFileError.set(null);
+    this.importFileLoading.set(false);
+  }
+
+  private cancelImportFileRead(): void {
+    const reader = this.importFileReader;
+    this.importFileReader = null;
+    if (reader && reader.readyState === FileReader.LOADING) reader.abort();
   }
 
   exportDeck(deck: Deck): void {
@@ -563,7 +613,7 @@ export class DeckEditorStore implements DeckAnalysisStore {
     return Array.from(new Set(entries)).sort((left, right) => left.localeCompare(right));
   }
 
-  showCurveHoverList(event: MouseEvent, manaValue: number): void {
+  showCurveHoverList(event: Pick<MouseEvent, 'clientX' | 'clientY'>, manaValue: number): void {
     this.cancelHideHoverList();
     this.hoverList.set({
       title: this.translateText('deckBuilder.deckManaCurvePanel.manaValue', { value: this.curveManaValueLabel(manaValue) }),
@@ -658,10 +708,9 @@ export class DeckEditorStore implements DeckAnalysisStore {
       this.deck.set(response.deck);
       this.missing.set(this.missing().filter((name) => name !== targetName));
       this.missingSourceEntries.set(this.missingSourceEntries().filter((entry) => entry.name.toLowerCase() !== targetName.toLowerCase()));
-      this.validation.set(null);
       this.recordHistory(response.deck, `Manual add ${card.name}`);
       this.refreshTokensIfPlayableCardsChanged(currentDeck, response.deck);
-      void this.refreshBackendValidation(response.deck.id);
+      this.scheduleBackendValidation(response.deck.id);
       void this.refreshBracket(response.deck.id);
     } catch (error) {
       this.error.set(this.apiErrorMessage(error, 'Could not add selected card.'));
@@ -708,10 +757,9 @@ export class DeckEditorStore implements DeckAnalysisStore {
       this.missing.set(response.missing);
       this.missingSourceEntries.set(response.missingCards ?? []);
       this.missingSearch.set(null);
-      this.validation.set(null);
       this.refreshHistory(deckId);
       this.refreshTokensIfPlayableCardsChanged(current, response.deck);
-      void this.refreshBackendValidation(deckId);
+      this.scheduleBackendValidation(deckId);
       void this.refreshBracket(deckId);
       this.restoreModalOpen.set(false);
       this.restoreTarget.set(null);
@@ -745,8 +793,8 @@ export class DeckEditorStore implements DeckAnalysisStore {
     return ['banned', 'not_legal'].includes(legality) || legality === '';
   }
 
-  invalidCardMessage(card: Card): string {
-    return `Esta carta no es valida en ${this.deckFormatLabel()}.`;
+  invalidCardMessage(_card: Card): string {
+    return this.translateText('deckBuilder.deckEditor.validationReport.illegalCard');
   }
 
   toggleCardMenu(event: MouseEvent, entry: DeckCard): void {
@@ -895,9 +943,11 @@ export class DeckEditorStore implements DeckAnalysisStore {
     try {
       const response = await firstValueFrom(this.decksApi.selectPrinting(currentDeck.id, entry.id, card.scryfallId));
       this.applyDeckUpdate(response.deck, `Change print version ${entry.card.name}`, {
-        clearValidation: false,
         refreshValidation: false,
       });
+      if (response.deck.cards && !response.deck.cards.some((candidate) => candidate.id === entry.id)) {
+        this.scheduleBackendValidation(currentDeck.id);
+      }
       if (this.printVersionEntry()?.id === entry.id) {
         // The API can merge this entry into an existing printing in the same section.
         const updatedEntry = response.deck.cards?.find((candidate) =>
@@ -958,7 +1008,7 @@ export class DeckEditorStore implements DeckAnalysisStore {
 
   moveHoverList(event: MouseEvent): void {
     const current = this.hoverList();
-    if (!current) {
+    if (!current || current.pinnedBy) {
       return;
     }
 
@@ -975,7 +1025,14 @@ export class DeckEditorStore implements DeckAnalysisStore {
   }
 
   scheduleHideHoverList(): void {
+    if (this.hoverList()?.pinnedBy) return;
     this.hoverDismiss.schedule(() => this.hideHoverList());
+  }
+
+  pinHoverList(owner: symbol): void {
+    this.cancelHideHoverList();
+    const current = this.hoverList();
+    if (current) this.hoverList.set({ ...current, pinnedBy: owner });
   }
 
   cancelHideHoverList(): void {
@@ -1295,7 +1352,7 @@ export class DeckEditorStore implements DeckAnalysisStore {
   private applyDeckUpdate(
     deck: Deck,
     historySource: string,
-    options: { clearValidation?: boolean; refreshValidation?: boolean } = {},
+    options: { refreshValidation?: boolean } = {},
   ): void {
     const previousDeck = this.deck();
     const responseIncludesCards = Array.isArray(deck.cards);
@@ -1305,13 +1362,10 @@ export class DeckEditorStore implements DeckAnalysisStore {
     };
     this.deck.set(normalizedDeck);
     this.drawOpeningHand(normalizedDeck);
-    if (options.clearValidation ?? true) {
-      this.validation.set(null);
-    }
     this.cardMenu.set(null);
     this.refreshTokensIfPlayableCardsChanged(previousDeck, normalizedDeck);
     if (options.refreshValidation ?? true) {
-      void this.refreshBackendValidation(deck.id);
+      this.scheduleBackendValidation(deck.id);
       void this.refreshBracket(deck.id);
     }
     if (responseIncludesCards) {
@@ -1470,15 +1524,42 @@ export class DeckEditorStore implements DeckAnalysisStore {
     }
   }
 
-  private async refreshBackendValidation(deckId: string, reportError = false): Promise<void> {
+  private scheduleBackendValidation(deckId: string): void {
+    this.cancelScheduledValidation();
+    this.validationRequest++;
+    this.validationTimer = setTimeout(() => {
+      this.validationTimer = null;
+      void this.refreshBackendValidation(deckId);
+    }, 200);
+  }
+
+  private cancelScheduledValidation(): void {
+    if (this.validationTimer !== null) {
+      clearTimeout(this.validationTimer);
+      this.validationTimer = null;
+    }
+  }
+
+  private async refreshBackendValidation(deckId: string): Promise<void> {
+    this.cancelScheduledValidation();
+    const request = ++this.validationRequest;
     try {
       const response = await firstValueFrom(this.decksApi.validateCommander(deckId));
-      this.validation.set(response);
-    } catch (error) {
-      this.validation.set(null);
-      if (reportError) {
-        this.error.set(this.apiErrorMessage(error, 'Could not validate deck.'));
+      if (request !== this.validationRequest || this.deck()?.id !== deckId) {
+        return;
       }
+      const deck = this.deck();
+      if (deck && deck.valid !== response.valid) {
+        this.deck.set({ ...deck, valid: response.valid });
+      }
+      this.validation.set(response);
+      this.validationStatus.set('ready');
+    } catch {
+      if (request !== this.validationRequest || this.deck()?.id !== deckId) {
+        return;
+      }
+      this.validation.set(null);
+      this.validationStatus.set('unavailable');
     }
   }
 
@@ -1829,15 +1910,6 @@ export class DeckEditorStore implements DeckAnalysisStore {
     return raw.replace(/[\s-]+/g, '_');
   }
 
-  private deckFormatLabel(): string {
-    const raw = (this.deck()?.format ?? 'commander').trim().replace(/[_-]+/g, ' ');
-    if (!raw) {
-      return 'Commander';
-    }
-
-    return raw.charAt(0).toUpperCase() + raw.slice(1);
-  }
-
   private apiErrorMessage(error: unknown, fallback: string): string {
     if (error instanceof HttpErrorResponse && typeof error.error?.error === 'string' && error.error.error.trim()) {
       return error.error.error;
@@ -1848,11 +1920,6 @@ export class DeckEditorStore implements DeckAnalysisStore {
     }
 
     return fallback;
-  }
-
-  private formatValidationEntry(entry: { title: string; detail: string; cards: string[] }): string {
-    const cards = entry.cards.length > 0 ? `: ${entry.cards.join(', ')}` : '';
-    return `${entry.title}${cards}. ${entry.detail}`;
   }
 
 }

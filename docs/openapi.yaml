@@ -8317,6 +8317,11 @@ components:
           type: array
           items:
             type: string
+        deckCardIds:
+          type: array
+          description: Identifiers of the affected deck card entries, when available.
+          items:
+            type: string
     CommanderValidationCounts:
       type: object
       required: [total, commander, main, sideboard, maybeboard]

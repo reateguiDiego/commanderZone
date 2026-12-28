@@ -112,6 +112,7 @@ h3 {
 }
 
 .source-color:hover,
+.source-color[aria-expanded='true'],
 .source-color:focus-visible {
   background: rgb(var(--cz-primary-rgb) / 12%);
   outline: 1px solid rgb(var(--cz-primary-rgb) / 40%);

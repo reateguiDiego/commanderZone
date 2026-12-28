@@ -1,0 +1,10 @@
+<div class="deck-card-status">
+  <app-tooltip [text]="tooltip()">
+    <span class="deck-list-warning" [attr.aria-label]="'shared.text.deckWarnings' | runtimeTranslate">
+      <lucide-icon name="triangle-alert" size="16" aria-hidden="true" />
+    </span>
+  </app-tooltip>
+  @if (invalid()) {
+    <span class="deck-card-status-label">{{ 'shared.text.invalidDeck' | runtimeTranslate }}</span>
+  }
+</div>
