@@ -52,11 +52,12 @@
         @if (!friendsOpen()) {
           <span
             class="online-count-badge"
+            [class.online-count-badge--wide]="onlineFriendsCount() > 9"
             [attr.aria-label]="
               'navigation.dashboard.dashboardHeaderControls.onlineFriends' | runtimeTranslate
             "
           >
-            {{ onlineFriendsCount() }}
+            <span>{{ onlineFriendsCount() }}</span>
           </span>
         }
         @if (!friendsOpen() && pendingNotificationsCount() > 0) {

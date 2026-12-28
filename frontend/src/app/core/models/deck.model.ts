@@ -16,6 +16,8 @@ export interface DeckCard {
 
 export interface Deck {
   id: string;
+  activeVersionId?: string | null;
+  activeVersionRevision?: number | null;
   name: string;
   format: 'commander' | string;
   valid?: boolean;
@@ -133,6 +135,7 @@ export interface CommanderValidationEntry {
   title: string;
   detail: string;
   cards: string[];
+  deckCardIds?: string[];
 }
 
 export interface CommanderValidationCounts {

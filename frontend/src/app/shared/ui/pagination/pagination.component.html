@@ -1,14 +1,16 @@
 <nav class="pagination" [attr.aria-label]="ariaLabelKey() | runtimeTranslate">
-  <button type="button" class="pagination-button" [disabled]="previousDisabled()" (click)="previousRequested.emit()">
-    <lucide-icon name="chevron-left" size="16" aria-hidden="true" />
-    <span>{{ 'common.actions.previous' | runtimeTranslate }}</span>
-  </button>
-  <span class="pagination-status">
-    <strong>{{ currentPage() }}</strong>
-    <span>/ {{ totalPages() }}</span>
-  </span>
-  <button type="button" class="pagination-button" [disabled]="nextDisabled()" (click)="nextRequested.emit()">
-    <span>{{ 'shared.text.next' | runtimeTranslate }}</span>
-    <lucide-icon name="chevron-right" size="16" aria-hidden="true" />
-  </button>
+  <div class="pagination-status">
+    <button type="button" class="pagination-button" [disabled]="previousDisabled()"
+      [attr.aria-label]="'common.actions.previous' | runtimeTranslate" (click)="previousRequested.emit()">
+      <lucide-icon name="chevron-left" size="18" aria-hidden="true" />
+    </button>
+    <span class="page-indicator" aria-live="polite">
+      <strong>{{ currentPage() }}</strong>
+      <span>/ {{ totalPages() }}</span>
+    </span>
+    <button type="button" class="pagination-button" [disabled]="nextDisabled()"
+      [attr.aria-label]="'shared.text.next' | runtimeTranslate" (click)="nextRequested.emit()">
+      <lucide-icon name="chevron-right" size="18" aria-hidden="true" />
+    </button>
+  </div>
 </nav>

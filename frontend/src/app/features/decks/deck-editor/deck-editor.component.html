@@ -9,6 +9,12 @@
     @if (actionError()) {
       <p class="notice error">{{ actionError()! | runtimeTranslate }}</p>
     }
+    @if (store.versionConflict()) {
+      <div class="notice" role="alert">
+        {{ 'deckVersions.conflict' | runtimeTranslate }}
+        <button czButton="text" type="button" (click)="store.versionConflict.set(false)">{{ 'shared.text.close' | runtimeTranslate }}</button>
+      </div>
+    }
 
     <section class="panel deck-catalog-panel">
       <div class="deck-summary">
@@ -51,14 +57,23 @@
         </div>
       </div>
 
+    <app-deck-validation-report
+      [status]="store.validationStatus()"
+      [result]="store.validation()"
+      [cards]="deck.cards ?? []"
+      (retryRequested)="store.validate(deck.id)"
+    />
+
       @if (store.viewMode() === 'text') {
         <app-deck-card-text-view
           [cosmetics]="deckCosmeticsSection()"
+          [invalidEntryIds]="store.invalidValidationCardIds()"
           (cosmeticsSelectionRequested)="openDeckCosmeticEditor($event)"
         />
       } @else {
         <app-deck-card-spoiler-view
           [cosmetics]="deckCosmeticsSection()"
+          [invalidEntryIds]="store.invalidValidationCardIds()"
           (cosmeticsSelectionRequested)="openDeckCosmeticEditor($event)"
         />
       }
@@ -89,120 +104,6 @@
 
       @if (store.visibleActiveTab() === 'analysis') {
         <app-deck-analysis-panel />
-      } @else if (store.visibleActiveTab() === 'validation') {
-        <div class="button-row wrap-row">
-          <button
-            czButton="primary"
-            class="primary-button"
-            type="button"
-            (click)="store.validate(deck.id)"
-          >
-            <lucide-icon name="check-circle-2" size="17" />
-            {{ 'deckBuilder.deckEditor.validateWithBackend' | runtimeTranslate }}
-          </button>
-        </div>
-
-        @if (store.validation(); as result) {
-          <div class="notice" [class.ok-notice]="result.valid" [class.error]="!result.valid">
-            <strong>{{
-              (result.valid
-                ? 'deckBuilder.deckEditor.validationPassed'
-                : 'deckBuilder.deckEditor.validationFailed'
-              ) | runtimeTranslate
-            }}</strong>
-            <span>{{
-              'deckBuilder.deckEditor.usableInGame'
-                | runtimeTranslate
-                  : {
-                      value:
-                        ((result.valid ? 'shared.text.yes' : 'shared.text.no') | runtimeTranslate),
-                    }
-            }}</span>
-            <span>{{
-              'deckBuilder.deckEditor.validationCounts'
-                | runtimeTranslate
-                  : {
-                      total: result.counts.total,
-                      commander: result.counts.commander,
-                      main: result.counts.main,
-                      sideboard: result.counts.sideboard,
-                      maybeboard: result.counts.maybeboard,
-                    }
-            }}</span>
-            <span>
-              {{
-                'deckBuilder.deckEditor.commanderMode'
-                  | runtimeTranslate: { mode: result.commander.mode }
-              }}
-              @if (result.commander.names.length > 0) {
-                - {{ result.commander.names.join(' / ') }}
-              }
-            </span>
-            @if (result.commander.colorIdentity.length > 0) {
-              <span>{{
-                'deckBuilder.deckEditor.colorIdentity'
-                  | runtimeTranslate: { colors: result.commander.colorIdentity.join(', ') }
-              }}</span>
-            }
-          </div>
-
-          @if (result.errors.length > 0) {
-            <div class="notice error">
-              <strong>{{ 'shared.text.errors' | runtimeTranslate }}</strong>
-              <ul>
-                @for (issue of result.errors; track issue.code + issue.title + issue.detail) {
-                  <li>
-                    <strong>{{ issue.title }}</strong>
-                    ({{ issue.code }})
-                    @if (issue.cards.length > 0) {
-                      - {{ issue.cards.join(', ') }}
-                    }
-                    - {{ issue.detail }}
-                  </li>
-                }
-              </ul>
-            </div>
-          }
-
-          @if (result.warnings.length > 0) {
-            <div class="notice warning">
-              <strong>{{ 'deckBuilder.deckEditor.warnings' | runtimeTranslate }}</strong>
-              <ul>
-                @for (issue of result.warnings; track issue.code + issue.title + issue.detail) {
-                  <li>
-                    <strong>{{ issue.title }}</strong>
-                    ({{ issue.code }})
-                    @if (issue.cards.length > 0) {
-                      - {{ issue.cards.join(', ') }}
-                    }
-                    - {{ issue.detail }}
-                  </li>
-                }
-              </ul>
-            </div>
-          }
-        }
-
-        <div class="dense-list">
-          @for (
-            issue of store.clientIssues();
-            track issue.titleKey + issue.detailKey + issue.cards.join()
-          ) {
-            <div class="list-row issue-row" [class.error-issue]="issue.severity === 'error'">
-              <span>
-                <strong>{{ issue.titleKey | runtimeTranslate }}</strong>
-                <small>{{ issue.detailKey | runtimeTranslate: issue.detailParams }}</small>
-              </span>
-              <span class="metric">{{ issue.severity }}</span>
-            </div>
-          } @empty {
-            <p class="notice ok-notice">
-              {{
-                'deckBuilder.deckEditor.noFrontendDiagnosticsForTheCurrentDeck' | runtimeTranslate
-              }}
-            </p>
-          }
-        </div>
       } @else if (store.visibleActiveTab() === 'missing') {
         @if (store.missingItems().length > 0) {
           <div class="dense-list">
@@ -365,70 +266,7 @@
           </div>
         }
       } @else {
-        <div class="button-row wrap-row">
-          <button
-            czButton="secondary"
-            class="secondary-button"
-            type="button"
-            (click)="store.recordHistory(deck, 'Manual snapshot')"
-          >
-            <lucide-icon name="camera" size="17" />
-            {{ 'shared.text.snapshot' | runtimeTranslate }}
-          </button>
-          <app-tooltip [text]="'deckBuilder.deckEditor.clearLocalHistory' | runtimeTranslate">
-            <button
-              czButton="icon"
-              czButtonTone="danger"
-              class="icon-button danger"
-              type="button"
-              (click)="store.clearHistoryModalOpen.set(true)"
-            >
-              <lucide-icon name="trash" size="16" />
-            </button>
-          </app-tooltip>
-        </div>
-
-        <div class="dense-list">
-          @for (entry of store.history(); track entry.id) {
-            <div class="history-row">
-              <span>
-                <strong>{{ entry.source }}</strong>
-                <small
-                  >{{ store.formatDate(entry.createdAt) }} -
-                  {{
-                    'deckBuilder.deckEditor.historyCardsSummary'
-                      | runtimeTranslate
-                        : {
-                            count: entry.totalCards,
-                            commanders:
-                              entry.commanders.join(', ') ||
-                              ('deckBuilder.deckEditor.noCommander' | runtimeTranslate),
-                          }
-                  }}</small
-                >
-                <small
-                  >+{{ entry.diff.added.length }} / -{{ entry.diff.removed.length }} / +/-{{
-                    entry.diff.changed.length
-                  }}</small
-                >
-              </span>
-              <button
-                czButton="secondary"
-                czButtonSize="sm"
-                class="secondary-button compact"
-                type="button"
-                (click)="store.restoreHistory(entry)"
-              >
-                <lucide-icon name="rotate-ccw" size="15" />
-                {{ 'deckBuilder.deckEditor.restore' | runtimeTranslate }}
-              </button>
-            </div>
-          } @empty {
-            <p class="notice">
-              {{ 'deckBuilder.deckEditor.noLocalHistoryForThisDeckYet' | runtimeTranslate }}
-            </p>
-          }
-        </div>
+        <app-deck-versions [deck]="deck" (deckChanged)="store.refreshActiveVersion(deck.id)" />
       }
     </section>
 
@@ -453,89 +291,24 @@
       <app-deck-analysis-tooltip
         [hover]="hover"
         (entered)="store.cancelHideHoverList()"
+        (left)="store.scheduleHideHoverList()"
         (dismissed)="store.hideHoverList()"
       />
     }
 
-    <app-modal
+    <app-deck-import-modal
       [open]="store.importModalOpen()"
-      [title]="'shared.text.importDecklist' | runtimeTranslate"
-      primaryLabel="deckBuilder.deckEditor.header.import"
-      secondaryLabel="shared.text.cancel"
-      (primary)="store.importDeck(deck.id)"
-      (secondary)="store.closeImportModal()"
-    >
-      <div class="form-stack">
-        <label>
-          {{ 'shared.text.deckName' | runtimeTranslate }}
-          <input name="deckName" [(ngModel)]="store.deckName" />
-        </label>
-        <button
-          czButton="secondary"
-          czButtonSize="sm"
-          class="secondary-button compact"
-          type="button"
-          (click)="store.rename(deck.id)"
-        >
-          <lucide-icon name="save" size="16" />
-          {{ 'deckBuilder.deckEditor.saveName' | runtimeTranslate }}
-        </button>
-        <label>
-          {{ 'deckBuilder.deckEditor.plainTextDecklist' | runtimeTranslate }}
-          <textarea
-            name="decklist"
-            rows="14"
-            [placeholder]="'deckBuilder.deckEditor.decklistTextareaExample' | runtimeTranslate"
-            [(ngModel)]="store.decklist"
-          ></textarea>
-        </label>
-        <button
-          czButton="secondary"
-          czButtonSize="sm"
-          class="secondary-button compact"
-          type="button"
-          (click)="fileInput.click()"
-        >
-          <lucide-icon name="file-up" size="16" />
-          {{ 'deckBuilder.deckEditor.loadFile' | runtimeTranslate }}
-        </button>
-        <input
-          #fileInput
-          class="hidden-input"
-          type="file"
-          accept=".txt,.csv,.dek,.dec"
-          (change)="store.loadDeckFile($event)"
-        />
-
-        @if (store.lastImportStats(); as stats) {
-          <div
-            class="notice"
-            [class.warning]="stats.missingCards > 0"
-            [class.ok-notice]="stats.missingCards === 0"
-          >
-            <strong>{{ 'deckBuilder.deckEditor.lastImport' | runtimeTranslate }}</strong>
-            <span>{{
-              'deckBuilder.deckEditor.importSummary'
-                | runtimeTranslate
-                  : {
-                      parsed: stats.parsedCards,
-                      imported: stats.importedCards,
-                      missing: stats.missingCards,
-                    }
-            }}</span>
-          </div>
-        }
-
-        @if (store.missingItems().length > 0) {
-          <div class="notice warning">
-            <strong>{{
-              'deckBuilder.deckEditor.missingCardsFromLatestImport' | runtimeTranslate
-            }}</strong>
-            <span>{{ store.missingPreview() }}</span>
-          </div>
-        }
-      </div>
-    </app-modal>
+      [decklist]="store.decklist"
+      [existingCardCount]="store.existingCardCount()"
+      [fileLoading]="store.importFileLoading()"
+      [fileError]="store.importFileError()"
+      [result]="store.importResult()"
+      (decklistChange)="store.decklist = $event"
+      (fileSelected)="store.loadDeckFile($event)"
+      (importRequested)="store.importDeck(deck.id)"
+      (closeRequested)="store.closeImportModal()"
+      (resultClosed)="store.closeImportResult()"
+    />
 
     <app-card-details-modal
       [open]="store.detailsCard() !== null"
@@ -659,25 +432,6 @@
       }
     </app-modal>
 
-    <app-modal
-      [open]="store.restoreModalOpen()"
-      [title]="'deckBuilder.deckEditor.restoreHistory' | runtimeTranslate"
-      [message]="store.restoreTarget() ? 'deckBuilder.deckEditor.restoreSnapshotQuestion' : ''"
-      primaryLabel="deckBuilder.deckEditor.restore"
-      secondaryLabel="shared.text.cancel"
-      (primary)="store.confirmRestoreHistory(deck.id)"
-      (secondary)="store.restoreModalOpen.set(false)"
-    />
 
-    <app-modal
-      [open]="store.clearHistoryModalOpen()"
-      [title]="'deckBuilder.deckEditor.clearLocalHistory' | runtimeTranslate"
-      message="deckBuilder.deckEditor.clearLocalHistoryQuestion"
-      primaryLabel="shared.text.clear"
-      secondaryLabel="shared.text.cancel"
-      [danger]="true"
-      (primary)="store.confirmClearHistory(deck.id)"
-      (secondary)="store.clearHistoryModalOpen.set(false)"
-    />
   }
 </section>

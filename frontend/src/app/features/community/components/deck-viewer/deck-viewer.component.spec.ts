@@ -125,7 +125,7 @@ describe('DeckViewerComponent', () => {
     fixture.componentRef.setInput('deck', deckFixture);
     fixture.detectChanges();
 
-    const status = fixture.nativeElement.querySelector('.deck-summary-status') as HTMLElement | null;
+    const status = fixture.nativeElement.querySelector('.deck-summary') as HTMLElement | null;
     expect(status?.querySelector('.deck-summary-counts strong')?.textContent?.trim()).toBeTruthy();
     expect(status?.querySelector('.deck-summary-counts span')?.textContent?.trim()).toBeTruthy();
   });

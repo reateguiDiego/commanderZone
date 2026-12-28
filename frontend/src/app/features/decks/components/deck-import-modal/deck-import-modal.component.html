@@ -1,0 +1,85 @@
+<app-modal
+  [open]="open()"
+  title="shared.text.importDecklist"
+  titleIcon="file-up"
+  [showCloseButton]="true"
+  closeLabel="shared.text.close"
+  primaryLabel="deckBuilder.deckEditor.header.import"
+  secondaryLabel="shared.text.cancel"
+  [primaryDisabled]="!decklist().trim() || fileLoading()"
+  (primary)="importRequested.emit()"
+  (secondary)="closeRequested.emit()"
+  (close)="closeRequested.emit()"
+>
+  <div class="import-content">
+    <p class="import-intro">{{ 'deckBuilder.deckEditor.importDecklistDescription' | runtimeTranslate }}</p>
+
+    @if (existingCardCount() > 0) {
+      <div class="import-warning" role="note">
+        <lucide-icon name="triangle-alert" size="21" aria-hidden="true" />
+        <p>{{ 'deckBuilder.deckEditor.importReplacesCards' | runtimeTranslate: { count: existingCardCount() } }}</p>
+      </div>
+    }
+
+    <div class="import-input-heading">
+      <label for="deck-import-list">{{ 'deckBuilder.deckEditor.plainTextDecklist' | runtimeTranslate }}</label>
+      <button czButton="secondary" czButtonSize="sm" type="button" [disabled]="fileLoading()" (click)="fileInput.click()">
+        <lucide-icon name="file-up" size="16" aria-hidden="true" />
+        {{ 'deckBuilder.deckEditor.loadFile' | runtimeTranslate }}
+      </button>
+      <input #fileInput type="file" class="file-input" accept=".txt,.csv,.dek,.dec" (change)="fileSelected.emit($event)" />
+    </div>
+    <textarea
+      id="deck-import-list"
+      rows="10"
+      [disabled]="fileLoading()"
+      [placeholder]="'deckBuilder.deckEditor.decklistTextareaExample' | runtimeTranslate"
+      [ngModel]="decklist()"
+      (ngModelChange)="decklistChange.emit($event)"
+    ></textarea>
+    @if (fileLoading()) {
+      <div class="import-status" role="status">
+        <span class="import-spinner" aria-hidden="true"></span>
+        {{ 'deckBuilder.deckEditor.loadingDecklistFile' | runtimeTranslate }}
+      </div>
+    }
+    @if (fileError(); as error) {
+      <p class="import-error" role="alert">{{ error | runtimeTranslate }}</p>
+    }
+  </div>
+</app-modal>
+
+<app-modal
+  [open]="result() !== null"
+  title="deckBuilder.deckEditor.importResult"
+  titleIcon="scroll-text"
+  size="compact"
+  [showCloseButton]="true"
+  [showPrimary]="false"
+  secondaryLabel="shared.text.close"
+  closeLabel="shared.text.close"
+  (secondary)="resultClosed.emit()"
+  (close)="resultClosed.emit()"
+>
+  @if (result(); as outcome) {
+    @if (outcome.kind === 'success') {
+      <div class="import-results" [class.has-missing]="outcome.stats.missingCards > 0">
+        <p>{{ 'deckBuilder.deckEditor.importSummary' | runtimeTranslate: {
+          parsed: outcome.stats.parsedCards,
+          imported: outcome.stats.importedCards,
+          missing: outcome.stats.missingCards
+        } }}</p>
+        @if (outcome.missing.length > 0) {
+          <strong>{{ 'deckBuilder.deckEditor.missingCardsFromLatestImport' | runtimeTranslate }}</strong>
+          <ul>
+            @for (name of outcome.missing; track $index) {
+              <li>{{ name }}</li>
+            }
+          </ul>
+        }
+      </div>
+    } @else {
+      <p class="import-error" role="alert">{{ outcome.message | runtimeTranslate }}</p>
+    }
+  }
+</app-modal>

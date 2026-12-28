@@ -299,7 +299,11 @@ func (s service) importDeck(ctx context.Context, w http.ResponseWriter, r *http.
 	tx, err := s.db.Begin(ctx)
 	fail := func(err error) {
 		if e, ok := err.(*deckCardError); ok {
-			writeJSON(w, e.status, map[string]string{"error": e.message})
+			body := map[string]string{"error": e.message}
+			if e.code != "" {
+				body["code"] = e.code
+			}
+			writeJSON(w, e.status, body)
 			return
 		}
 		writeJSON(w, 500, map[string]string{"error": "Internal server error."})
@@ -314,6 +318,16 @@ func (s service) importDeck(ctx context.Context, w http.ResponseWriter, r *http.
 		fail(cardFailure(404, "Deck not found."))
 		return
 	}
+	if err != nil {
+		fail(err)
+		return
+	}
+	versionID, err := activeVersionForWrite(ctx, tx, id, r)
+	if err != nil {
+		fail(err)
+		return
+	}
+	before, err := readVersionCards(ctx, tx, id)
 	if err != nil {
 		fail(err)
 		return
@@ -398,6 +412,15 @@ func (s service) importDeck(ctx context.Context, w http.ResponseWriter, r *http.
 				return
 			}
 		}
+	}
+	after, err := readVersionCards(ctx, tx, id)
+	if err != nil {
+		fail(err)
+		return
+	}
+	if err = recordActiveVersionChange(ctx, tx, id, versionID, "import", before, after); err != nil {
+		fail(err)
+		return
 	}
 	valid, err := importDeckValid(ctx, tx, id)
 	if err != nil {

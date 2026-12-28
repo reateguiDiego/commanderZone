@@ -165,10 +165,12 @@ describe('CommunityDeckDetailPageComponent', () => {
 
     const header = TestBed.inject(PageHeaderStore).state();
     const text = fixture.nativeElement.textContent as string;
-    expect(text).toContain('Analysis');
     expect(text).toContain('Advanced Analysis');
-    expect(text).toContain('Maybeboard');
-    expect(text).toContain('Validation');
+    expect(text).toContain('Analysis');
+    const sectionTabs = fixture.nativeElement.querySelector('app-community-deck-inspector app-tab-list')?.textContent ?? '';
+    expect(sectionTabs).toContain('Analysis');
+    expect(sectionTabs).not.toContain('Validation');
+    expect(sectionTabs).not.toContain('Maybeboard');
     expect(text).not.toContain('History');
     expect(text).not.toContain('Missing');
     expect(header?.title).toBe('Readonly Deck');

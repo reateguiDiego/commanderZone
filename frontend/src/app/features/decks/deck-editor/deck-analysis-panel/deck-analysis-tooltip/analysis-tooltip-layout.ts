@@ -15,7 +15,11 @@ const COLUMN_GAP = 16;
 const PREFERRED_COLUMN_WIDTH = 240;
 const HEADER_SPACE = 60;
 
-export function analysisTooltipLayout(viewport: TooltipViewport, bodyHeight: number): TooltipLayout {
+export function analysisTooltipLayout(viewport: TooltipViewport, bodyHeight: number, pinned = false): TooltipLayout {
+  if (pinned && viewport.width <= 720) {
+    const width = Math.max(1, Math.min(420, viewport.width - EDGE * 2));
+    return { columns: 1, columnWidth: Math.max(1, width - PADDING_AND_BORDER), width };
+  }
   const columnWidth = Math.max(1, Math.min(PREFERRED_COLUMN_WIDTH, viewport.width - EDGE * 2 - PADDING_AND_BORDER));
   const maxColumns = Math.max(1, Math.floor(
     (viewport.width - EDGE * 2 - PADDING_AND_BORDER + COLUMN_GAP) / (columnWidth + COLUMN_GAP),

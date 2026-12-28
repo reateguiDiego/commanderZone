@@ -25,12 +25,16 @@ import { ManaSymbolsComponent } from '../../../shared/mana/mana-symbols/mana-sym
 import { AppModalComponent } from '../../../shared/ui/app-modal/app-modal.component';
 import { DeckCardImageCache } from '../data-access/deck-card-image-cache.service';
 import { DeckEditorStore } from '../data-access/deck-editor.store';
+import { DeckVersionsCache } from '../data-access/deck-versions-cache.service';
 import { type DeckCosmeticsSectionState, type DeckCosmeticsUpdate, type DeckEditorTab } from '../models/deck-editor.models';
+import { DeckValidationReportComponent } from './deck-validation-report/deck-validation-report.component';
 import { DeckAnalysisPanelComponent } from './deck-analysis-panel/deck-analysis-panel.component';
 import { DeckAnalysisTooltipComponent } from './deck-analysis-panel/deck-analysis-tooltip/deck-analysis-tooltip.component';
 import { DeckSectionNavigationComponent } from './deck-section-navigation/deck-section-navigation.component';
 import { DeckCardSpoilerViewComponent } from './deck-card-spoiler-view/deck-card-spoiler-view.component';
 import { DeckCardTextViewComponent } from './deck-card-text-view/deck-card-text-view.component';
+import { DeckImportModalComponent } from '../components/deck-import-modal/deck-import-modal.component';
+import { DeckVersionsComponent } from '../components/deck-versions/deck-versions.component';
 import { DeckCosmeticSelectionModalComponent } from '../components/deck-cosmetic-selection-modal/deck-cosmetic-selection-modal.component';
 import { type DeckCosmeticSelectionKind } from '../components/deck-cosmetic-selection/deck-cosmetic-selection.component';
 import { CzButtonDirective } from '../../../shared/ui/button/button.directive';
@@ -55,11 +59,14 @@ import { bestCardArtImage } from '../../../shared/utils/card-image';
     CardDetailsModalComponent,
     ManaSymbolsComponent,
     DeckAnalysisPanelComponent,
+    DeckValidationReportComponent,
     DeckAnalysisTooltipComponent,
     DeckSectionNavigationComponent,
     DeckCardSpoilerViewComponent,
     DeckCardTextViewComponent,
     DeckCosmeticSelectionModalComponent,
+    DeckImportModalComponent,
+    DeckVersionsComponent,
     CzButtonDirective,
     TabListComponent,
     TooltipComponent,
@@ -71,6 +78,7 @@ import { bestCardArtImage } from '../../../shared/utils/card-image';
   providers: [
     DeckCardImageCache,
     DeckEditorStore,
+    DeckVersionsCache,
     { provide: DECK_VIEW_STORE, useExisting: DeckEditorStore },
     { provide: DECK_ANALYSIS_STORE, useExisting: DeckEditorStore },
   ],
@@ -106,23 +114,14 @@ export class DeckEditorComponent implements OnDestroy {
   ];
   readonly tabItems = computed<readonly TabListItem[]>(() => {
     const items: TabListItem[] = [
-      ...(this.store.canShowAnalysisTab()
-        ? [
-            {
-              id: 'analysis',
-              label: 'deckBuilder.deckEditor.analysis',
-              icon: 'bar-chart-3',
-            } satisfies TabListItem,
-          ]
-        : []),
-      { id: 'validation', label: 'deckBuilder.deckEditor.validation', icon: 'shield-check' },
+      { id: 'analysis', label: 'deckBuilder.deckEditor.analysis', icon: 'bar-chart-3' },
     ];
 
     if (this.store.hasMissingContent()) {
       items.push({ id: 'missing', label: 'shared.text.missing', icon: 'search-x' });
     }
 
-    items.push({ id: 'history', label: 'deckBuilder.deckEditor.history', icon: 'history' });
+    items.push({ id: 'history', label: 'deckVersions.title', icon: 'git-compare-arrows' });
 
     return items;
   });
@@ -202,13 +201,8 @@ export class DeckEditorComponent implements OnDestroy {
             .filter((name) => name.length > 0),
           bracket: this.store.visibleBracket(),
           heroRule: true,
-          titleWarning: this.store.hasDeckIssues()
-            ? {
-                icon: 'triangle-alert',
-                label: 'shared.text.deckWarnings',
-                tooltip: this.store.deckIssueTooltip(),
-                tone: 'danger',
-              }
+          titleWarning: deck.valid === false || this.store.hasInvalidValidation()
+            ? { icon: 'triangle-alert', label: 'shared.text.invalidDeck', tone: 'danger' }
             : undefined,
           deckMetrics: {
             likes: deck.likes ?? 0,
@@ -458,7 +452,6 @@ function commanderArtBackground(card: Card | undefined): string | null {
 function isDeckEditorTab(tab: string): tab is DeckEditorTab {
   return (
     tab === 'analysis' ||
-    tab === 'validation' ||
     tab === 'missing' ||
     tab === 'history'
   );

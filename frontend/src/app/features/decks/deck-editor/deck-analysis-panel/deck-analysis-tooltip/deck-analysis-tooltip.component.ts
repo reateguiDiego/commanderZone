@@ -4,10 +4,13 @@ import {
 } from '@angular/core';
 import { RuntimeTranslatePipe } from '../../../../../core/localization/runtime-translate.pipe';
 import { ManaSymbolsComponent } from '../../../../../shared/mana/mana-symbols/mana-symbols.component';
+import { CzButtonDirective } from '../../../../../shared/ui/button/button.directive';
+import { CloseButtonComponent } from '../../../../../shared/ui/close-button/close-button.component';
+import { PrettyScrollDirective } from '../../../../../shared/ui/pretty-scroll/pretty-scroll.directive';
 import { HoverListState } from '../../../models/deck-editor.models';
 import { analysisTooltipLayout, analysisTooltipPosition, TooltipViewport } from './analysis-tooltip-layout';
 
-type TooltipContent = Pick<HoverListState, 'title' | 'items' | 'sections' | 'manaSymbol'>;
+type TooltipContent = Pick<HoverListState, 'title' | 'items' | 'sections' | 'manaSymbol' | 'pinnedBy'>;
 
 interface TooltipMeasurement {
   readonly content: TooltipContent;
@@ -19,7 +22,8 @@ interface TooltipMeasurement {
 
 @Component({
   selector: 'app-deck-analysis-tooltip',
-  imports: [NgTemplateOutlet, RuntimeTranslatePipe, ManaSymbolsComponent],
+  imports: [NgTemplateOutlet, RuntimeTranslatePipe, ManaSymbolsComponent, CzButtonDirective, CloseButtonComponent],
+  hostDirectives: [PrettyScrollDirective],
   templateUrl: './deck-analysis-tooltip.component.html',
   styleUrl: './deck-analysis-tooltip.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -29,10 +33,10 @@ interface TooltipMeasurement {
     '[style.top.px]': 'position().top',
     '[style.width.px]': 'layout().width',
     '[class.is-positioned]': 'isPositioned()',
-    '(mouseenter)': 'entered.emit()',
-    '(mouseleave)': 'dismissed.emit()',
+    '(pointerenter)': 'onPointerEnter($event)',
+    '(pointerleave)': 'onPointerLeave($event)',
     '(focusin)': 'entered.emit()',
-    '(focusout)': 'dismissed.emit()',
+    '(focusout)': 'left.emit()',
     '(keydown.escape)': 'dismissed.emit()',
     '(window:resize)': 'updateViewport()',
   },
@@ -40,6 +44,7 @@ interface TooltipMeasurement {
 export class DeckAnalysisTooltipComponent {
   readonly hover = input.required<HoverListState>();
   readonly entered = output<void>();
+  readonly left = output<void>();
   readonly dismissed = output<void>();
   private readonly view = inject(DOCUMENT).defaultView;
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -47,13 +52,16 @@ export class DeckAnalysisTooltipComponent {
   private readonly viewport = signal<TooltipViewport>(this.readViewport());
   // Pointer movement keeps the same content references and does not invalidate measurement.
   private readonly content = computed<TooltipContent>(() => {
-    const { title, items, sections, manaSymbol } = this.hover();
-    return { title, items, sections, manaSymbol };
+    const { title, items, sections, manaSymbol, pinnedBy } = this.hover();
+    return { title, items, sections, manaSymbol, pinnedBy };
   }, {
-    equal: (a, b) => a.title === b.title && a.items === b.items && a.sections === b.sections && a.manaSymbol === b.manaSymbol,
+    equal: (a, b) => a.title === b.title && a.items === b.items && a.sections === b.sections
+      && a.manaSymbol === b.manaSymbol && a.pinnedBy === b.pinnedBy,
   });
   private readonly measured = signal<TooltipMeasurement | null>(null);
-  readonly layout = computed(() => analysisTooltipLayout(this.viewport(), this.measured()?.bodyHeight ?? 0));
+  readonly layout = computed(() => analysisTooltipLayout(
+    this.viewport(), this.measured()?.bodyHeight ?? 0, !!this.hover().pinnedBy,
+  ));
   readonly isPositioned = computed(() => {
     const measurement = this.measured();
     return !!measurement
@@ -64,10 +72,13 @@ export class DeckAnalysisTooltipComponent {
   readonly position = computed(() => {
     const hover = this.hover();
     const layout = this.layout();
-    return analysisTooltipPosition(this.viewport(), { x: hover.pointerX, y: hover.pointerY }, {
+    const position = analysisTooltipPosition(this.viewport(), { x: hover.pointerX, y: hover.pointerY }, {
       width: layout.width,
       height: this.measured()?.height ?? 0,
     });
+    return hover.pinnedBy && this.viewport().width <= 720
+      ? { ...position, left: (this.viewport().width - layout.width) / 2 }
+      : position;
   });
 
   constructor() {
@@ -98,6 +109,14 @@ export class DeckAnalysisTooltipComponent {
 
   updateViewport(): void {
     this.viewport.set(this.readViewport());
+  }
+
+  onPointerEnter(event: PointerEvent): void {
+    if (event.pointerType === 'mouse') this.entered.emit();
+  }
+
+  onPointerLeave(event: PointerEvent): void {
+    if (event.pointerType === 'mouse') this.left.emit();
   }
 
   private readViewport(): TooltipViewport {

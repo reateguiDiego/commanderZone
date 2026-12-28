@@ -149,11 +149,23 @@
   );
 }
 
+.curve-fallback.is-chart-rendered {
+  display: none;
+}
+
 .curve-hit-area {
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
   cursor: help;
 }
 
-.curve-hit-area:hover .curve-value-label {
+.curve-hit-area:hover .curve-value-label,
+.curve-hit-area[aria-expanded='true'] .curve-value-label,
+.curve-hit-area:focus-visible .curve-value-label {
   color: var(--gold);
 }
 
@@ -210,9 +222,23 @@
 
 @media (max-width: 520px) {
   .curve-chart {
-    grid-template-columns: 1.35rem minmax(0, 1fr);
-    grid-template-rows: 9rem auto;
+    grid-template-columns: 1.5rem minmax(0, 1fr);
+    grid-template-rows: 10.5rem auto;
     column-gap: 0.25rem;
+  }
+
+  .curve-plot app-basic-chart {
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .curve-fallback.is-chart-rendered {
+    display: grid;
+  }
+
+  .curve-fallback i {
+    inset-inline: 16%;
+    border-radius: 4px 4px 1px 1px;
   }
 
   .curve-value-label,

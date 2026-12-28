@@ -1,14 +1,49 @@
 package main
 
 import (
+	"context"
 	"crypto/sha512"
 	"encoding/base64"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
 
 	"golang.org/x/crypto/bcrypt"
 )
+
+func TestLoginOverloadKeepsSessionRoutesAvailable(t *testing.T) {
+	t.Setenv("APP_SECRET", "test-secret")
+	config := loadLoginConfig()
+	s := service{loginConfig: config}
+	for i := 0; i < cap(config.loginSlots); i++ {
+		config.loginSlots <- struct{}{}
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if config.admitLogin(ctx) || len(config.loginWaiting) != 0 {
+		t.Fatal("canceled login retained capacity")
+	}
+	for i := 0; i < cap(config.loginWaiting); i++ {
+		config.loginWaiting <- struct{}{}
+	}
+	w := httptest.NewRecorder()
+	request := httptest.NewRequest("POST", "/auth/login", strings.NewReader(`{"email":"user@example.test","password":"Password123!"}`))
+	request.Header.Set("Origin", "https://example.test")
+	corsHandler(s, `^https://example\.test$`).ServeHTTP(w, request)
+	if !strings.Contains(w.Header().Get("Access-Control-Expose-Headers"), "Retry-After") {
+		t.Fatal("browser cannot read the login retry delay")
+	}
+	if w.Code != http.StatusServiceUnavailable || w.Header().Get("Retry-After") != "2" || w.Header().Get("Set-Cookie") != "" {
+		t.Fatal(w.Code, w.Header())
+	}
+	w = httptest.NewRecorder()
+	s.ServeHTTP(w, httptest.NewRequest("POST", "/auth/refresh", nil))
+	if w.Code != http.StatusUnauthorized {
+		t.Fatal(w.Code)
+	}
+}
 
 func TestLoginJWTCompatibility(t *testing.T) {
 	now := time.Unix(1800000000, 0)

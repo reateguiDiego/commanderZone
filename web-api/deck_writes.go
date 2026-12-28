@@ -416,6 +416,17 @@ func (s service) mutateDeck(ctx context.Context, w http.ResponseWriter, r *http.
 			return
 		}
 	}
+	if create {
+		if _, err = ensureDeckVersion(ctx, tx, id); err != nil {
+			internal(err)
+			return
+		}
+		row, err = readObject(ctx, tx, `SELECT to_jsonb(d) FROM deck d WHERE id=$1`, id)
+		if err != nil {
+			internal(err)
+			return
+		}
+	}
 	var lang string
 	if err = tx.QueryRow(ctx, `SELECT card_language FROM app_user WHERE id=$1`, owner).Scan(&lang); err != nil {
 		internal(err)

@@ -1,0 +1,13 @@
+{
+  "version": "20261228150000",
+  "description": "Store deck versions and bounded reversible card changes.",
+  "transactional": true,
+  "statements": [
+    "CREATE TABLE deck_versions (id VARCHAR(36) PRIMARY KEY, deck_id VARCHAR(36) NOT NULL REFERENCES deck(id) ON DELETE CASCADE, name VARCHAR(120) NOT NULL, cards JSONB, changes JSONB NOT NULL DEFAULT '[]'::jsonb, revision BIGINT NOT NULL DEFAULT 0, created_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL DEFAULT (now() AT TIME ZONE 'UTC'), updated_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL DEFAULT (now() AT TIME ZONE 'UTC'), UNIQUE (deck_id, id), CHECK (cards IS NULL OR jsonb_typeof(cards) = 'array'), CHECK (jsonb_typeof(changes) = 'array' AND jsonb_array_length(changes) <= 20))",
+    "ALTER TABLE deck ADD COLUMN active_version_id VARCHAR(36)",
+    "INSERT INTO deck_versions (id, deck_id, name, created_at, updated_at) SELECT id, id, 'Version 1', created_at, updated_at FROM deck",
+    "CREATE UNIQUE INDEX idx_deck_versions_name ON deck_versions (deck_id, lower(name))",
+    "UPDATE deck SET active_version_id = id",
+    "ALTER TABLE deck ADD CONSTRAINT fk_deck_active_version FOREIGN KEY (id, active_version_id) REFERENCES deck_versions(deck_id, id) DEFERRABLE INITIALLY DEFERRED"
+  ]
+}

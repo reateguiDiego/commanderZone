@@ -9,6 +9,7 @@ import {
   FormatSelectOption,
 } from '../../../../shared/components/format-select/format-select.component';
 import { CzButtonDirective } from '../../../../shared/ui/button/button.directive';
+import { PaginationComponent } from '../../../../shared/ui/pagination/pagination.component';
 import { TooltipComponent } from '../../../../shared/ui/tooltip/tooltip.component';
 import { ModerationUserDrawerComponent } from '../../../reports/components/moderation-user-drawer/moderation-user-drawer.component';
 import { ReportEvidenceComponent } from '../../../reports/components/report-evidence/report-evidence.component';
@@ -37,6 +38,7 @@ const RESOLUTION_OUTCOME_OPTIONS: readonly FormatSelectOption[] = [
     RuntimeTranslatePipe,
     FormatSelectComponent,
     CzButtonDirective,
+    PaginationComponent,
     TooltipComponent,
     ReportEvidenceComponent,
     ModerationUserDrawerComponent,

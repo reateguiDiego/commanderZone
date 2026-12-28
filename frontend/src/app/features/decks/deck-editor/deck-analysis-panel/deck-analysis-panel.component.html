@@ -18,15 +18,14 @@
             <div class="analysis-panel-body-inner">
               <div class="analysis-list-grid">
                 @for (metric of typeMetrics(); track metric.label) {
-                  <div
+                  <button
+                    type="button"
                     class="analysis-list-row hoverable-analysis-row"
-                    (mouseenter)="store.showHoverList($event, metric.label, metric.cards)"
-                    (mousemove)="store.moveHoverList($event)"
-                    (mouseleave)="store.scheduleHideHoverList()"
+                    [analysisTooltip]="{ kind: 'metric', title: metric.label, items: metric.cards }"
                   >
                     <span class="analysis-list-label">{{ metric.label | runtimeTranslate }}</span>
                     <strong class="analysis-list-count">{{ metric.count }}</strong>
-                  </div>
+                  </button>
                 }
               </div>
             </div>
@@ -47,15 +46,14 @@
             <div class="analysis-panel-body-inner">
               <div class="analysis-list-grid">
                 @for (metric of utilityMetrics(); track metric.label) {
-                  <div
+                  <button
+                    type="button"
                     class="analysis-list-row hoverable-analysis-row"
-                    (mouseenter)="store.showHoverList($event, metric.label, metric.cards)"
-                    (mousemove)="store.moveHoverList($event)"
-                    (mouseleave)="store.scheduleHideHoverList()"
+                    [analysisTooltip]="{ kind: 'metric', title: metric.label, items: metric.cards }"
                   >
                     <span class="analysis-list-label">{{ metric.label | runtimeTranslate }}</span>
                     <strong class="analysis-list-count">{{ metric.count }}</strong>
-                  </div>
+                  </button>
                 }
               </div>
             </div>

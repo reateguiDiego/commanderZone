@@ -1,16 +1,18 @@
 <div class="section-tabs">
   <ng-content />
 </div>
-@if (analysisLink(); as link) {
-  <div
-    class="analysis-action"
-    animate.enter="analysis-action-enter"
-    animate.leave="analysis-action-leave"
-  >
-    <div class="analysis-action-inner">
+<div
+  class="analysis-action"
+  [class.analysis-action--visible]="analysisLink() !== null"
+  [attr.inert]="analysisLink() ? null : ''"
+  [attr.aria-hidden]="analysisLink() ? null : 'true'"
+>
+  <div class="analysis-action-inner">
+    @if (analysisLink(); as link) {
       <a
         czButton="primary"
         class="analysis-advanced-button"
+        animate.leave="analysis-button-leave"
         [routerLink]="link"
         [state]="analysisState() ?? undefined"
         [attr.aria-label]="analysisAriaLabel() | runtimeTranslate"
@@ -19,6 +21,6 @@
         <span class="analysis-action-label">{{ 'shared.text.advancedAnalysis' | runtimeTranslate }}</span>
         <span class="analysis-action-arrow" aria-hidden="true">↗</span>
       </a>
-    </div>
+    }
   </div>
-}
+</div>

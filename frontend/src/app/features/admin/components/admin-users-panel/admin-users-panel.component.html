@@ -688,10 +688,7 @@
         </table>
       </div>
 
-      <div
-        class="admin-users-pagination"
-        [attr.aria-label]="'admin.users.paginationAriaLabel' | runtimeTranslate"
-      >
+      <div class="admin-users-pagination">
         <p>
           {{
             'admin.users.pagination.showing'
@@ -703,30 +700,15 @@
                   }
           }}
         </p>
-        <div class="admin-users-pagination-actions">
-          <button
-            type="button"
-            czButton="secondary"
-            czButtonSize="sm"
-            [disabled]="currentPage() <= 1"
-            (click)="previousPage()"
-          >
-            {{ 'common.actions.previous' | runtimeTranslate }}
-          </button>
-          <span>{{
-            'admin.users.pagination.page'
-              | runtimeTranslate: { current: currentPage(), total: totalPages() }
-          }}</span>
-          <button
-            type="button"
-            czButton="secondary"
-            czButtonSize="sm"
-            [disabled]="currentPage() >= totalPages()"
-            (click)="nextPage()"
-          >
-            {{ 'shared.text.next' | runtimeTranslate }}
-          </button>
-        </div>
+        <app-pagination
+          [currentPage]="currentPage()"
+          [totalPages]="totalPages()"
+          [previousDisabled]="currentPage() <= 1 || isLoading()"
+          [nextDisabled]="currentPage() >= totalPages() || isLoading()"
+          ariaLabelKey="admin.users.paginationAriaLabel"
+          (previousRequested)="previousPage()"
+          (nextRequested)="nextPage()"
+        />
       </div>
     </div>
   }

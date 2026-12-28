@@ -4,6 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import {
   ChevronDown,
+  ChevronLeft,
   ChevronRight,
   Eye,
   Hammer,
@@ -172,6 +173,7 @@ describe('AdminUsersPanelComponent', () => {
         importProvidersFrom(
           LucideAngularModule.pick({
             ChevronDown,
+            ChevronLeft,
             ChevronRight,
             Eye,
             Hammer,
@@ -598,13 +600,14 @@ describe('AdminUsersPanelComponent', () => {
 
     expect(tableRowCount(fixture)).toBe(30);
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('Showing 1-30 of 35');
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Page 1 of 2');
+    expect((fixture.nativeElement as HTMLElement).querySelector('.page-indicator')?.textContent?.trim()).toContain('1');
 
-    clickButton(fixture, 'Next');
+    (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('.pagination-button[aria-label="Next"]')?.click();
+    fixture.detectChanges();
 
     expect(tableRowCount(fixture)).toBe(5);
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('Showing 31-35 of 35');
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Page 2 of 2');
+    expect((fixture.nativeElement as HTMLElement).querySelector('.page-indicator')?.textContent?.trim()).toContain('2');
   });
 
   it('runs user row actions only after confirmation', () => {

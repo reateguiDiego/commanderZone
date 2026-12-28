@@ -1,7 +1,8 @@
 import { Card } from '../../../core/models/card.model';
 import { DeckCard, DeckSection, DeckToken, DeckTokenSource, UnresolvedDeckToken } from '../../../core/models/deck.model';
 
-export type DeckEditorTab = 'analysis' | 'validation' | 'missing' | 'history';
+export type DeckEditorTab = 'analysis' | 'missing' | 'history';
+export type DeckValidationStatus = 'idle' | 'ready' | 'unavailable';
 export type DeckEditorViewMode = 'text' | 'spoiler';
 
 export interface MissingCardItem {
@@ -21,6 +22,10 @@ export interface ImportStats {
   importedCards: number;
   missingCards: number;
 }
+
+export type DeckImportResult =
+  | { readonly kind: 'success'; readonly stats: ImportStats; readonly missing: readonly string[] }
+  | { readonly kind: 'error'; readonly message: string };
 
 export interface DeckCosmeticsUpdate {
   readonly backgroundName?: string;
@@ -74,6 +79,7 @@ export interface HoverListState {
   items: string[];
   sections?: HoverListSection[];
   manaSymbol?: string;
+  pinnedBy?: symbol;
   pointerX: number;
   pointerY: number;
 }

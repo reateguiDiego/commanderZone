@@ -47,6 +47,16 @@
     transform 180ms ease;
 }
 
+.commander-card--invalid .commander-card-image {
+  border-color: var(--cz-danger);
+  outline: 2px solid var(--cz-danger);
+  outline-offset: 1px;
+}
+
+.commander-card--invalid .commander-card-name {
+  color: var(--cz-danger);
+}
+
 .commander-card-image:has(.card-face-image--landscape) {
   aspect-ratio: 680 / 488;
 }

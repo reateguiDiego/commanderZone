@@ -13,6 +13,12 @@ describe('analysis tooltip layout', () => {
     expect(layout.width).toBeLessThanOrEqual(526);
   });
 
+  it('uses a readable single column for pinned tooltips on small screens', () => {
+    const layout = analysisTooltipLayout({ width: 390, height: 800 }, 1800, true);
+    expect(layout.columns).toBe(1);
+    expect(layout.width).toBe(366);
+  });
+
   it('keeps the tooltip inside the viewport near the edges', () => {
     expect(analysisTooltipPosition(
       { width: 800, height: 600 },

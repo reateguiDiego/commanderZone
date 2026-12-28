@@ -1,0 +1,8 @@
+{
+  "version": "20261228160000",
+  "description": "Distinguish the working deck from explicitly saved versions.",
+  "transactional": true,
+  "statements": [
+    "ALTER TABLE deck_versions ADD COLUMN is_draft BOOLEAN NOT NULL DEFAULT false"
+  ]
+}

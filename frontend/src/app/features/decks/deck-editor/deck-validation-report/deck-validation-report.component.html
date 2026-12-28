@@ -1,0 +1,47 @@
+@if (status() === 'unavailable' || (status() === 'ready' && result()?.valid === false)) {
+  <section class="validation-report" [attr.aria-label]="'deckBuilder.deckEditor.validationReport.details' | runtimeTranslate">
+    @if (status() === 'unavailable') {
+      <div class="validation-status" role="status">
+        <lucide-icon name="triangle-alert" size="18" aria-hidden="true" />
+        <strong>{{ 'deckBuilder.deckEditor.validationReport.unavailable' | runtimeTranslate }}</strong>
+      </div>
+      <button class="retry-button" type="button" (click)="retryRequested.emit()">
+        {{ 'deckBuilder.deckEditor.validationReport.retry' | runtimeTranslate }}
+      </button>
+    } @else if (result(); as report) {
+      <div class="validation-status" role="status">
+        <lucide-icon name="triangle-alert" size="18" aria-hidden="true" />
+        <strong>{{ 'deckBuilder.deckEditor.validationReport.invalid' | runtimeTranslate }}</strong>
+      </div>
+      @if (report.errors.length) {
+        <ul class="issue-list">
+          @for (issue of report.errors; track issue.code + issue.detail) {
+            <li>
+              <span>{{ messageKey(issue) | runtimeTranslate: { count: report.counts.total } }}</span>
+              @let names = cardNames(issue);
+              @if (names.length) {
+                <strong class="issue-cards">{{ names.join(', ') }}</strong>
+              }
+            </li>
+          }
+        </ul>
+      } @else {
+        <p>{{ 'deckBuilder.deckEditor.validationReport.unknownIssue' | runtimeTranslate }}</p>
+      }
+      @if (report.warnings.length) {
+        <h3>{{ 'deckBuilder.deckEditor.warnings' | runtimeTranslate }}</h3>
+        <ul class="issue-list">
+          @for (issue of report.warnings; track issue.code + issue.detail) {
+            <li>
+              <span>{{ messageKey(issue) | runtimeTranslate: { count: report.counts.total } }}</span>
+              @let names = cardNames(issue);
+              @if (names.length) {
+                <strong class="issue-cards">{{ names.join(', ') }}</strong>
+              }
+            </li>
+          }
+        </ul>
+      }
+    }
+  </section>
+}

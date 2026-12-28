@@ -15,7 +15,7 @@ import { type Deck } from '../../../../../core/models/deck.model';
 import { DeckBracketLabel } from '../../../../../core/models/deck-analysis.model';
 import { RuntimeTranslatePipe } from '../../../../../core/localization/runtime-translate.pipe';
 import { ManaSymbolsComponent } from '../../../../../shared/mana/mana-symbols/mana-symbols.component';
-import { TooltipComponent } from '../../../../../shared/ui/tooltip/tooltip.component';
+import { DeckStatusComponent } from '../../../../../shared/components/deck-status/deck-status.component';
 import { BracketLabelPillComponent } from '../../../../../shared/ui/bracket-label-pill/bracket-label-pill.component';
 import { DeckVisibilityPillComponent } from '../../../../../shared/components/deck-visibility-pill/deck-visibility-pill.component';
 import { DeviceProfileService } from '../../../../../shared/services/device-profile.service';
@@ -29,7 +29,7 @@ export type DeckListCardMetricsMode = 'none' | 'owner' | 'community';
     LucideAngularModule,
     RuntimeTranslatePipe,
     ManaSymbolsComponent,
-    TooltipComponent,
+    DeckStatusComponent,
     BracketLabelPillComponent,
     DeckVisibilityPillComponent,
   ],

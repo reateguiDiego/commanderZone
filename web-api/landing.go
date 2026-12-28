@@ -109,16 +109,9 @@ func (s service) communityHome(ctx context.Context, w http.ResponseWriter, r *ht
 			return
 		}
 	}
-	tx, err := s.db.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadWrite})
-	if err != nil {
-		writeJSON(w, 500, map[string]string{"error": "Internal server error."})
-		return
-	}
-	defer tx.Rollback(context.Background())
-	result, err := s.communityHomePayload(ctx, tx, lang)
-	if err == nil {
-		err = tx.Commit(ctx)
-	}
+	result, err := s.communityPage(ctx, func(tx pgx.Tx) (map[string]any, error) {
+		return s.communityHomePayload(ctx, tx, lang)
+	})
 	if err != nil {
 		writeJSON(w, 500, map[string]string{"error": "Internal server error."})
 		return

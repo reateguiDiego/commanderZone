@@ -233,6 +233,15 @@ describe('AuthPageComponent', () => {
     expect(router.navigate).toHaveBeenCalledWith(['/dashboard']);
   });
 
+  it('shows a retry message when the login service remains busy', async () => {
+    const fixture = await create('auth/login');
+    const auth = fixture.componentInstance.auth as unknown as AuthStoreMock;
+    auth.error.set('Login temporarily busy. Please retry shortly.');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.auth-feedback__message')?.textContent)
+      .toContain('Please try again in a few seconds.');
+  });
+
   it('warns before login lockout on the third and fourth failed attempts', async () => {
     const fixture = await create('auth/login');
     const auth = fixture.componentInstance.auth as unknown as AuthStoreMock;

@@ -24,9 +24,7 @@
             transform="rotate(-90 50 50)"
             [attr.stroke-dasharray]="slice.size + ' ' + (100 - slice.size)"
             [attr.stroke-dashoffset]="-slice.start"
-            (mouseenter)="showSource($event, slice.color, slice.title)"
-            (mousemove)="store.moveHoverList($event)"
-            (mouseleave)="store.scheduleHideHoverList()"
+            [analysisTooltip]="{ kind: 'source', color: slice.color, title: slice.title }"
           />
         }
       </svg>
@@ -37,12 +35,7 @@
         <button
           type="button" class="source-color"
           [attr.aria-label]="slice.title | runtimeTranslate"
-          (mouseenter)="showSource($event, slice.color, slice.title)"
-          (mousemove)="store.moveHoverList($event)"
-          (mouseleave)="store.scheduleHideHoverList()"
-          (focus)="focusSource($event, slice.color, slice.title)"
-          (blur)="store.scheduleHideHoverList()"
-          (click)="showSource($event, slice.color, slice.title)"
+          [analysisTooltip]="{ kind: 'source', color: slice.color, title: slice.title }"
         >
           <app-mana-symbols [symbols]="[slice.color]" />
           <strong>{{ slice.sourceCount }}</strong>

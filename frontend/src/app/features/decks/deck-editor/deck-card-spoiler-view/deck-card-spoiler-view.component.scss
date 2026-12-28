@@ -104,6 +104,8 @@
 .spoiler-section-type-icon {
   flex: 0 0 auto;
   color: rgb(var(--cz-primary-rgb));
+  font-size: 1.05rem;
+  line-height: 1;
 }
 
 @include deck-group-collapse.body-transition('.spoiler-section-body', '.spoiler-section-body-inner');
@@ -225,6 +227,16 @@
     background 180ms ease,
     box-shadow 180ms ease,
     transform 180ms ease;
+}
+
+.spoiler-card--invalid .spoiler-image-frame {
+  border-color: var(--cz-danger);
+  outline: 2px solid var(--cz-danger);
+  outline-offset: 1px;
+}
+
+.spoiler-card--invalid .spoiler-card-name {
+  color: var(--cz-danger);
 }
 
 .spoiler-image-frame::after {
@@ -720,105 +732,81 @@
 
 @media (max-width: 720px) {
   .spoiler-sections {
-    gap: 1.25rem 1.25rem;
-    justify-content: center;
-  }
-
-  .spoiler-section--full,
-  .spoiler-section--triple {
-    container: spoiler-section / inline-size;
-  }
-
-  .spoiler-card-grid {
-    grid-template-columns: repeat(auto-fill, minmax(min(11.75rem, 100%), min(12.25rem, 100%)));
+    --spoiler-mobile-gap: 0.5rem;
+    width: 100%;
+    max-width: 30rem;
+    margin-inline: auto;
+    gap: 1rem var(--spoiler-mobile-gap);
+    justify-content: flex-start;
   }
 
   .spoiler-section {
-    --spoiler-card-width: 12.25rem;
+    --spoiler-card-gap: var(--spoiler-mobile-gap);
+    width: 100%;
   }
 
-  .spoiler-section--battle {
-    --spoiler-card-width: 17rem;
+  .spoiler-section--single:not(.spoiler-section--full) {
+    flex: 0 0 calc((100% - var(--spoiler-mobile-gap)) / 2);
   }
 
-  .spoiler-section--single:not(.spoiler-section--full, .spoiler-section--battle) {
-    flex-basis: min(12.25rem, calc((100% - 1.25rem) / 2));
+  .spoiler-section--commander:not(.spoiler-section--full) {
+    flex-basis: 100%;
   }
 
-  .spoiler-section--double:not(.spoiler-section--full) .spoiler-card-grid {
+  .spoiler-section--considering:not(.spoiler-section--full) {
+    flex-basis: 100%;
+  }
+
+  .spoiler-section-label {
+    white-space: nowrap;
+  }
+
+  .spoiler-section--double:not(.spoiler-section--full),
+  .spoiler-section--triple:not(.spoiler-section--full) {
+    flex: 0 0 100%;
+  }
+
+  .spoiler-section .spoiler-card-grid,
+  .spoiler-section:not(.spoiler-section--full) .spoiler-card-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--spoiler-mobile-gap);
+    padding-top: 0.3rem;
+  }
+
+  .spoiler-section--single:not(.spoiler-section--full) .spoiler-card-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .spoiler-section--commander:not(.spoiler-section--full) .spoiler-card-grid,
+  .spoiler-section--considering:not(.spoiler-section--full) .spoiler-card-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .spoiler-card-grid.spoiler-card-grid--tokens,
-  .spoiler-sections--full .spoiler-card-grid--tokens {
-    grid-template-columns: repeat(auto-fill, minmax(min(9rem, 100%), min(12.25rem, 100%)));
-    gap: 0.85rem;
+  .spoiler-section .spoiler-card {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .spoiler-section:not(.spoiler-section--single) .spoiler-card-grid > .spoiler-card:last-child:nth-child(odd),
+  .spoiler-section--commander .spoiler-card-grid > .spoiler-card:last-child:nth-child(odd),
+  .spoiler-section--considering .spoiler-card-grid > .spoiler-card:last-child:nth-child(odd),
+  .spoiler-section--full .spoiler-card-grid > .spoiler-card:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+    justify-self: center;
+    width: calc((100% - var(--spoiler-mobile-gap)) / 2);
   }
 
   .spoiler-card--token {
-    width: 100%;
-    max-width: 12.25rem;
     gap: 0.4rem;
   }
 
   .spoiler-card--token .spoiler-card-name {
     color: var(--cz-text);
-    font-size: 0.9rem;
-  }
-
-  .spoiler-card {
-    width: min(100%, 12.25rem);
-  }
-
-  .spoiler-card--battle {
-    width: min(100%, 17.5rem);
+    font-size: 0.78rem;
   }
 
   .spoiler-image-frame {
-    border-radius: 10px;
-  }
-
-  // Center each wrapped row when the available width fits at most three cards.
-  @container spoiler-section (width < 51.7rem) {
-    .spoiler-sections:not(.spoiler-sections--full) {
-      .spoiler-section--full .spoiler-card-grid:not(.spoiler-card-grid--tokens) {
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: center;
-      }
-    }
-  }
-
-  @container spoiler-section (width < 42.7rem) {
-    .spoiler-sections--full .spoiler-card-grid:not(.spoiler-card-grid--tokens) {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-    }
-  }
-
-  @container spoiler-section (width < 51.55rem) {
-    .spoiler-section--full .spoiler-card-grid--tokens {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-    }
-
-    .spoiler-section--full .spoiler-card--token {
-      width: min(100%, 12.25rem);
-    }
-  }
-
-  @container spoiler-section (width < 38.55rem) {
-    .spoiler-section--triple:not(.spoiler-section--full) .spoiler-card-grid {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-
-      > .spoiler-card {
-        width: min(100%, var(--spoiler-card-width));
-      }
-    }
+    border-radius: 8px;
   }
 }
 

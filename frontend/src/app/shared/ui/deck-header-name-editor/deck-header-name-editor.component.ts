@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, ViewChild, computed, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, ViewChild, computed, inject, input, output, signal } from '@angular/core';
 import { LucideAngularModule } from 'lucide-angular';
 import { RuntimeTranslatePipe } from '../../../core/localization/runtime-translate.pipe';
 import { TooltipComponent } from '../tooltip/tooltip.component';
@@ -25,13 +25,8 @@ export class DeckHeaderNameEditorComponent {
   readonly draft = signal('');
   readonly currentNameLength = computed(() => this.draft().trim().length);
 
-  @ViewChild('nameInput')
-  set nameInput(inputElement: ElementRef<HTMLInputElement> | undefined) {
-    if (inputElement) {
-      inputElement.nativeElement.focus();
-      inputElement.nativeElement.select();
-    }
-  }
+  private readonly changeDetector = inject(ChangeDetectorRef);
+  @ViewChild('nameInput') private nameInput?: ElementRef<HTMLInputElement>;
 
   beginEditing(): void {
     if (this.saving()) {
@@ -40,6 +35,11 @@ export class DeckHeaderNameEditorComponent {
 
     this.draft.set(this.name());
     this.editing.set(true);
+
+    // Mobile browsers require focus within the original user gesture to open the keyboard.
+    this.changeDetector.detectChanges();
+    this.nameInput?.nativeElement.focus();
+    this.nameInput?.nativeElement.select();
   }
 
   finishEditing(): void {

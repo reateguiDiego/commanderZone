@@ -64,11 +64,41 @@ func commanderCopyLimit(c map[string]any) int {
 }
 
 type commanderIssue struct {
-	Code   string   `json:"code"`
-	Title  string   `json:"title"`
-	Detail string   `json:"detail"`
-	Cards  []string `json:"cards"`
+	Code        string   `json:"code"`
+	Title       string   `json:"title"`
+	Detail      string   `json:"detail"`
+	Cards       []string `json:"cards"`
+	DeckCardIDs []string `json:"deckCardIds,omitempty"`
 }
+
+type validationCardReference struct {
+	ID      string
+	Name    string
+	Section string
+}
+
+func attachValidationCardIDs(issues []commanderIssue, cards []validationCardReference) {
+	for i := range issues {
+		issue := &issues[i]
+		seen := map[string]bool{}
+		for _, name := range issue.Cards {
+			for _, card := range cards {
+				if card.Name != name || seen[card.ID] {
+					continue
+				}
+				if strings.HasPrefix(issue.Code, "commander.") && card.Section != "commander" {
+					continue
+				}
+				if (issue.Code == "card.singleton_violation" || issue.Code == "card.color_identity_violation") && card.Section != "main" {
+					continue
+				}
+				seen[card.ID] = true
+				issue.DeckCardIDs = append(issue.DeckCardIDs, card.ID)
+			}
+		}
+	}
+}
+
 type commanderValidation struct {
 	Valid     bool             `json:"valid"`
 	Format    string           `json:"format"`
@@ -88,7 +118,7 @@ func validateCommanderDeck(ctx context.Context, q queryer, id, format string) (c
 		key := code + "|" + title + "|" + detail + "|" + strings.Join(cards, ",")
 		if !seen[key] {
 			seen[key] = true
-			result.Errors = append(result.Errors, commanderIssue{code, title, detail, cards})
+			result.Errors = append(result.Errors, commanderIssue{Code: code, Title: title, Detail: detail, Cards: cards})
 		}
 	}
 	if strings.ToLower(strings.TrimSpace(format)) != "commander" {
@@ -96,7 +126,7 @@ func validateCommanderDeck(ctx context.Context, q queryer, id, format string) (c
 		return result, nil
 	}
 	result.Format = "commander"
-	rows, err := readObjects(ctx, q, `SELECT jsonb_build_object('quantity',dc.quantity,'section',dc.section,'card',to_jsonb(c)) FROM deck_card dc JOIN card c ON c.id=dc.card_id WHERE dc.deck_id=$1`, id)
+	rows, err := readObjects(ctx, q, `SELECT jsonb_build_object('entryId',dc.id,'quantity',dc.quantity,'section',dc.section,'card',to_jsonb(c)) FROM deck_card dc JOIN card c ON c.id=dc.card_id WHERE dc.deck_id=$1 ORDER BY dc.id`, id)
 	if err != nil {
 		return result, err
 	}
@@ -106,6 +136,7 @@ func validateCommanderDeck(ctx context.Context, q queryer, id, format string) (c
 	colors := map[string]bool{}
 	allowed := []string{}
 	names := []string{}
+	references := []validationCardReference{}
 	for _, r := range rows {
 		quantity := max(1, int(r["quantity"].(float64)))
 		section := deckString(r["section"])
@@ -118,6 +149,7 @@ func validateCommanderDeck(ctx context.Context, q queryer, id, format string) (c
 		result.Counts["total"] += quantity
 		c := r["card"].(map[string]any)
 		name := deckString(c["name"])
+		references = append(references, validationCardReference{ID: deckString(r["entryId"]), Name: name, Section: section})
 		view := cardView(c)
 		legal, _ := view["legalities"].(map[string]any)
 		legality := strings.TrimSpace(deckString(legal["commander"]))
@@ -208,6 +240,8 @@ func validateCommanderDeck(ctx context.Context, q queryer, id, format string) (c
 		}
 	}
 	result.Commander = map[string]any{"mode": mode, "names": names, "colorIdentity": allowed}
+	attachValidationCardIDs(result.Errors, references)
+	attachValidationCardIDs(result.Warnings, references)
 	result.Valid = len(result.Errors) == 0
 	return result, nil
 }

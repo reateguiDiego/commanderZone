@@ -301,6 +301,7 @@ func (s service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	deckCardWrite := deckCardRoute(r.Method, r.URL.Path)
+	deckVersion := deckVersionRoute(r.Method, r.URL.Path)
 	deckWrite := deckMutation(r.Method, r.URL.Path)
 	offlineWrite := r.Method == http.MethodPost && r.URL.Path == "/me/offline"
 	friendAction := friendMutation(r.Method, r.URL.Path)
@@ -310,7 +311,7 @@ func (s service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	inviteResponse := inviteResponsePath(r.Method, r.URL.Path) && s.events.endpoint != "" && len(s.events.secret) > 0
 	inviteWrite := inviteSendPath(r.Method, r.URL.Path) && s.events.endpoint != "" && len(s.events.secret) > 0
 	messageWrite := isMessageRead(r.Method, r.URL.Path) && s.events.endpoint != "" && len(s.events.secret) > 0
-	if !rematch && !roomStart && !roomDelete && !roomDeparture && !roomRoll && !roomJoin && !roomDetail && !roomUpdate && !roomCreate && !roomList && !roomPresence && !deckAnalysis && !inviteResponse && !deckValidation && !deckExport && !deckImport && !deckCardWrite && !deckWrite && !offlineWrite && !inviteWrite && friendAction == "" && !messageWrite && (r.Method != http.MethodGet || !isMigratedRead(r.URL.Path)) {
+	if !rematch && !roomStart && !roomDelete && !roomDeparture && !roomRoll && !roomJoin && !roomDetail && !roomUpdate && !roomCreate && !roomList && !roomPresence && !deckAnalysis && !inviteResponse && !deckValidation && !deckExport && !deckImport && !deckCardWrite && !deckVersion && !deckWrite && !offlineWrite && !inviteWrite && friendAction == "" && !messageWrite && (r.Method != http.MethodGet || !isMigratedRead(r.URL.Path)) {
 		writeJSON(w, http.StatusNotFound, map[string]string{"error": "Route not found."})
 		return
 	}
@@ -333,7 +334,7 @@ func (s service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	timeout := 3 * time.Second
-	if cardReadPath(r.URL.Path) || deckAnalysis || inviteResponse || roomCreate || roomUpdate || roomDetail || roomJoin || roomRoll || roomDeparture || roomDelete || roomStart || rematch {
+	if cardReadPath(r.URL.Path) || deckAnalysis || deckVersion || deckImport || inviteResponse || roomCreate || roomUpdate || roomDetail || roomJoin || roomRoll || roomDeparture || roomDelete || roomStart || rematch {
 		timeout = 30 * time.Second
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), timeout)
@@ -419,6 +420,10 @@ func (s service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if deckValidation {
 		s.validateDeck(ctx, w, r, c.ID)
+		return
+	}
+	if deckVersion {
+		s.deckVersions(ctx, w, r, c.ID)
 		return
 	}
 	if deckExport {

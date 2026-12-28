@@ -714,6 +714,7 @@ describe('PlayerHandPanelComponent', () => {
   });
 
   it('emits when a pending hand pointer drag becomes an actual drag', async () => {
+    vi.useFakeTimers();
     const { fixture } = await renderHandPanel();
     const started = vi.fn();
     fixture.componentInstance.handCardPointerDragStarted.subscribe(started);
@@ -1369,6 +1370,7 @@ describe('PlayerHandPanelComponent', () => {
   });
 
   it('hides the hovered card preview and keeps a floating drag preview while reordering', async () => {
+    vi.useFakeTimers();
     const { fixture } = await renderHandPanel();
     const draggedCard = fixture.componentInstance.player().state.zones.hand[0]!;
     const previewHidden = vi.fn();
@@ -1398,6 +1400,7 @@ describe('PlayerHandPanelComponent', () => {
   });
 
   it('keeps the hand fan while dragging every selected hand card from a multi-card hand', async () => {
+    vi.useFakeTimers();
     const { fixture } = await renderHandPanel({
       isSelected: (instanceId) => ['card-1', 'card-2'].includes(instanceId),
     });
@@ -1468,6 +1471,7 @@ describe('PlayerHandPanelComponent', () => {
   });
 
   it('shows the empty hand drop target while dragging the last visible hand card', async () => {
+    vi.useFakeTimers();
     const { fixture } = await renderHandPanel({
       hand: [{ instanceId: 'card-1', name: 'Arcane Signet', tapped: false }],
     });
@@ -1525,6 +1529,7 @@ describe('PlayerHandPanelComponent', () => {
   });
 
   it('activates the empty hand drop target when the last dragged hand card returns over the hand', async () => {
+    vi.useFakeTimers();
     const { fixture } = await renderHandPanel({
       hand: [{ instanceId: 'card-1', name: 'Arcane Signet', tapped: false }],
     });
@@ -1588,6 +1593,7 @@ describe('PlayerHandPanelComponent', () => {
   });
 
   it('clears the active empty hand drop target when the last-card drag is cancelled', async () => {
+    vi.useFakeTimers();
     const { fixture } = await renderHandPanel({
       hand: [{ instanceId: 'card-1', name: 'Arcane Signet', tapped: false }],
     });
@@ -1783,6 +1789,7 @@ describe('PlayerHandPanelComponent', () => {
   });
 
   it('keeps hand targeting when the dragged hand card extends below the revealed hand but enough stays visible', async () => {
+    vi.useFakeTimers();
     const { fixture } = await renderHandPanel();
     const draggedCard = fixture.componentInstance.player().state.zones.hand[0]!;
     const sourceElement = fixture.nativeElement.querySelector(

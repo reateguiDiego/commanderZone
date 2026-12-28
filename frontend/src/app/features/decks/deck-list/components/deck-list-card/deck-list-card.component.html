@@ -129,15 +129,6 @@
   }
 
   @if (hasIssues()) {
-    <div class="deck-card-status">
-      <app-tooltip [text]="issueTooltip()">
-        <span class="deck-list-warning" [attr.aria-label]="'shared.text.deckWarnings' | runtimeTranslate">
-          <lucide-icon name="triangle-alert" size="16" aria-hidden="true" />
-        </span>
-      </app-tooltip>
-      @if (deck().valid === false) {
-        <span class="deck-card-status-label">{{ 'shared.text.invalidDeck' | runtimeTranslate }}</span>
-      }
-    </div>
+    <app-deck-status class="deck-list-status" [invalid]="deck().valid === false" [tooltip]="issueTooltip()" />
   }
 </ng-template>

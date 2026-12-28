@@ -81,6 +81,17 @@
   transition-delay: 0s;
 }
 
+.deck-card-row--invalid {
+  border-inline-start: 3px solid var(--cz-danger);
+  border-radius: 0.4rem;
+  background: rgb(var(--cz-danger-rgb) / 10%);
+}
+
+.deck-card-row--invalid .deck-card-name-text,
+.validation-mark {
+  color: var(--cz-danger);
+}
+
 .deck-card-row--change-aware {
   grid-template-rows: 0 auto;
   row-gap: 0;

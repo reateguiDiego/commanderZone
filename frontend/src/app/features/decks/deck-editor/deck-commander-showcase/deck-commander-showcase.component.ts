@@ -18,6 +18,7 @@ import { GameChangerIconComponent } from '../../../../shared/ui/game-changer-ico
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DeckCommanderShowcaseComponent {
+  readonly invalidEntryIds = input<ReadonlySet<string>>(new Set());
   readonly entries = input<readonly DeckCard[]>([]);
   readonly interactive = input(true);
   readonly store = inject(DECK_VIEW_STORE);

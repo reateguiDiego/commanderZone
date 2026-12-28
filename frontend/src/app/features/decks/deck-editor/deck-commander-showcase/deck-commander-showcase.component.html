@@ -2,6 +2,7 @@
   @for (entry of entries(); track entry.id) {
     <article
       class="commander-card"
+      [class.commander-card--invalid]="invalidEntryIds().has(entry.id)"
       [class.commander-card--menu-open]="store.cardMenu()?.entryId === entry.id"
       (click)="interactive() ? store.toggleCardMenu($event, entry) : null"
     >
@@ -36,7 +37,12 @@
             <lucide-icon name="rotate-cw" size="15" />
           </button>
         }
-        @if (store.isCardInvalidForDeck(entry.card)) {
+        @if (invalidEntryIds().has(entry.id)) {
+          <span class="invalid-badge">
+            <lucide-icon name="triangle-alert" size="15"
+              [attr.aria-label]="'deckBuilder.deckEditor.validationReport.invalid' | runtimeTranslate" />
+          </span>
+        } @else if (store.isCardInvalidForDeck(entry.card)) {
           <span class="invalid-badge" [attr.title]="store.invalidCardMessage(entry.card)">
             <lucide-icon name="triangle-alert" size="15" />
           </span>

@@ -18,9 +18,7 @@ import { DeckBracketEstimate } from '../../../core/models/deck-analysis.model';
 import { NotFoundNavigationService } from '../../../core/routing/not-found-navigation.service';
 import { ImagePreloadQueueService } from '../../../shared/services/image-preload-queue.service';
 import { DeckCardImageCache } from './deck-card-image-cache.service';
-import { DeckHistoryEntry, DeckHistoryStore } from './deck-history.store';
 import { MissingCardsStore } from './missing-cards.store';
-import { ClientCommanderValidationService } from '../services/client-commander-validation.service';
 import { DeckAnalysisService } from '../services/deck-analysis.service';
 import { DeckImportExportService, DecklistEntry } from '../services/deck-import-export.service';
 import { DeckViewModePreferenceService } from '../services/deck-view-mode-preference.service';
@@ -43,8 +41,9 @@ import {
   DeckCardGroup,
   DeckEditorTab,
   DeckEditorViewMode,
+  DeckValidationStatus,
   HoverListState,
-  ImportStats,
+  DeckImportResult,
   MissingCardItem,
   MissingSearchResult,
   OpeningHandCard,
@@ -102,8 +101,8 @@ export class DeckEditorStore implements DeckAnalysisStore {
   private readonly i18n = inject(AppShellI18nService);
   private readonly importExport = inject(DeckImportExportService);
   private readonly analysisService = inject(DeckAnalysisService);
-  private readonly clientValidation = inject(ClientCommanderValidationService);
-  private readonly historyStore = inject(DeckHistoryStore);
+  private validationRequest = 0;
+  private validationTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly imageCache = inject(DeckCardImageCache);
   readonly cachedImageUrls = this.imageCache.imageUrls;
   private readonly imagePreloadQueue = inject(ImagePreloadQueueService);
@@ -113,6 +112,7 @@ export class DeckEditorStore implements DeckAnalysisStore {
   readonly deck = signal<Deck | null>(null);
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
+  readonly versionConflict = signal(false);
   readonly metadataActionError = signal<string | null>(null);
   readonly deckMetadataUpdating = signal(false);
   readonly deckCosmeticsUpdating = signal(false);
@@ -123,15 +123,27 @@ export class DeckEditorStore implements DeckAnalysisStore {
   readonly missingAddTarget = signal<string | null>(null);
   readonly tokens = signal<DeckToken[]>([]);
   readonly unresolvedTokens = signal<UnresolvedDeckToken[]>([]);
-  readonly lastImportStats = signal<ImportStats | null>(null);
+  readonly importResult = signal<DeckImportResult | null>(null);
+  readonly importFileLoading = signal(false);
+  readonly importFileError = signal<string | null>(null);
+  readonly importSubmitting = signal(false);
+  readonly existingCardCount = computed(() =>
+    (this.deck()?.cards ?? []).reduce((total, entry) => total + entry.quantity, 0),
+  );
   readonly validation = signal<CommanderValidation | null>(null);
+  readonly validationStatus = signal<DeckValidationStatus>('idle');
+  readonly invalidValidationCardIds = computed<ReadonlySet<string>>(() => {
+    const result = this.validation();
+    return new Set(result?.errors.flatMap((issue) => issue.deckCardIds ?? []) ?? []);
+  });
+  readonly hasInvalidValidation = computed(() => (
+    this.validationStatus() === 'ready' && this.validation()?.valid === false
+  ));
   readonly bracket = signal<DeckBracketEstimate | null>(null);
   readonly visibleBracket = computed(() => this.deck()?.valid === false ? null : this.bracket());
   readonly activeTab = signal<DeckEditorTab>('analysis');
   readonly viewMode = computed<DeckEditorViewMode>(() => this.viewModePreference.mode() ?? 'text');
   readonly importModalOpen = signal(false);
-  readonly restoreModalOpen = signal(false);
-  readonly clearHistoryModalOpen = signal(false);
   readonly detailsCard = signal<Card | null>(null);
   readonly printVersionModalOpen = signal(false);
   readonly printVersionEntry = signal<DeckCard | null>(null);
@@ -145,8 +157,6 @@ export class DeckEditorStore implements DeckAnalysisStore {
     const selected = this.selectedPrintVersion();
     return !!selected && !this.savingPrintVersionId() && !this.isCurrentPrintVersion(selected);
   });
-  readonly restoreTarget = signal<DeckHistoryEntry | null>(null);
-  readonly history = signal<DeckHistoryEntry[]>([]);
   readonly cardPreview = signal<CardPreviewState | null>(null);
   readonly hoverList = signal<HoverListState | null>(null);
   private readonly hoverDismiss = new AnalysisHoverDismiss();
@@ -163,41 +173,16 @@ export class DeckEditorStore implements DeckAnalysisStore {
   /** @deprecated Use playableCardCount for the deck editor summary. */
   readonly totalCards = this.playableCardCount;
   readonly analysis = computed(() => this.analysisService.analyze(this.deck()));
-  readonly clientIssues = computed(() => this.clientValidation.validate(this.deck()));
-  readonly backendErrorMessages = computed(() => {
-    const validation = this.validation();
-    if (!validation) {
-      return [];
-    }
-
-    return validation.errors.map((entry) => this.formatValidationEntry(entry));
-  });
-  readonly backendWarningMessages = computed(() => {
-    const validation = this.validation();
-    if (!validation) {
-      return [];
-    }
-
-    return validation.warnings.map((entry) => this.formatValidationEntry(entry));
-  });
-  readonly deckIssueTooltip = computed(() => this.backendErrorMessages().join('\n'));
-  readonly hasDeckIssues = computed(() => this.backendErrorMessages().length > 0);
-  readonly canShowAnalysisTab = computed(() => this.validation()?.valid ?? this.deck()?.valid !== false);
   readonly hasMissingContent = computed(() => (
     this.missingItems().length > 0
     || this.missingSearch() !== null
     || this.missingStore.watchlist().length > 0
   ));
   readonly visibleActiveTab = computed<DeckEditorTab>(() => {
-    const fallbackTab: DeckEditorTab = this.canShowAnalysisTab() ? 'analysis' : 'validation';
     const activeTab = this.activeTab();
 
-    if (activeTab === 'analysis' && !this.canShowAnalysisTab()) {
-      return 'validation';
-    }
-
     if (activeTab === 'missing' && !this.hasMissingContent()) {
-      return fallbackTab;
+      return 'analysis';
     }
 
     return activeTab;
@@ -256,6 +241,7 @@ export class DeckEditorStore implements DeckAnalysisStore {
   private lastPreviewPointer: PointerPosition | null = null;
   private lastPreviewAnchor: HTMLElement | null = null;
   private bracketRequestId = 0;
+  private importFileReader: FileReader | null = null;
 
   constructor() {
     void this.load();
@@ -264,9 +250,13 @@ export class DeckEditorStore implements DeckAnalysisStore {
   setViewMode(mode: DeckEditorViewMode): void {
     this.viewModePreference.remember(mode);
     this.closeTransientOverlays();
+    this.hideHoverList();
   }
 
   destroy(): void {
+    this.cancelImportFileRead();
+    this.cancelScheduledValidation();
+    this.validationRequest++;
     this.hideHoverList();
     if (this.previewEnterTimeout) {
       clearTimeout(this.previewEnterTimeout);
@@ -281,7 +271,9 @@ export class DeckEditorStore implements DeckAnalysisStore {
   closeTransientOverlays(): void {
     this.closeCardMenu();
     this.hideCardPreview();
-    this.hideHoverList();
+    if (!this.hoverList()?.pinnedBy) {
+      this.hideHoverList();
+    }
   }
 
   closePrintVersionModal(): void {
@@ -302,6 +294,7 @@ export class DeckEditorStore implements DeckAnalysisStore {
       return;
     }
 
+    this.error.set(null);
     this.loading.set(true);
     this.loadingStore.startBlocking();
     let blocking = true;
@@ -315,6 +308,8 @@ export class DeckEditorStore implements DeckAnalysisStore {
 
     try {
       const response = await firstValueFrom(this.loadDeckForRouteIdentifier(identifier));
+      this.validation.set(null);
+      this.validationStatus.set('idle');
       this.deck.set(response.deck);
       this.deckName = response.deck.name;
       this.tokens.set([]);
@@ -322,7 +317,6 @@ export class DeckEditorStore implements DeckAnalysisStore {
       this.missing.set([]);
       this.missingSourceEntries.set([]);
       this.drawOpeningHand(response.deck);
-      this.refreshHistory(response.deck.id);
       await Promise.all([
         this.refreshTokens(response.deck.id),
         this.refreshBackendValidation(response.deck.id),
@@ -378,7 +372,6 @@ export class DeckEditorStore implements DeckAnalysisStore {
       const response = await firstValueFrom(this.decksApi.rename(id, this.deckName.trim()));
       this.deck.set(response.deck);
       this.deckName = response.deck.name;
-      this.recordHistory(response.deck, 'Rename');
     } catch (error) {
       this.error.set(this.apiErrorMessage(error, 'Could not rename deck.'));
     }
@@ -396,7 +389,7 @@ export class DeckEditorStore implements DeckAnalysisStore {
       return false;
     }
 
-    return this.updateDeckMetadata(id, { name }, 'Rename');
+    return this.updateDeckMetadata(id, { name });
   }
 
   async toggleDeckVisibility(id: string): Promise<boolean> {
@@ -411,7 +404,7 @@ export class DeckEditorStore implements DeckAnalysisStore {
     }
 
     const visibility: DeckVisibility = (deck.visibility ?? 'private') === 'public' ? 'private' : 'public';
-    return this.updateDeckMetadata(id, { visibility }, `Set visibility to ${visibility}`);
+    return this.updateDeckMetadata(id, { visibility });
   }
 
   async updateDeckCosmetics(id: string, cosmetics: DeckCosmeticsUpdate): Promise<boolean> {
@@ -422,7 +415,7 @@ export class DeckEditorStore implements DeckAnalysisStore {
 
     this.deckCosmeticsUpdating.set(true);
     try {
-      return await this.updateDeckMetadata(id, cosmetics, 'Update deck cosmetics');
+      return await this.updateDeckMetadata(id, cosmetics);
     } finally {
       this.deckCosmeticsUpdating.set(false);
     }
@@ -436,7 +429,6 @@ export class DeckEditorStore implements DeckAnalysisStore {
       readonly backgroundName?: string;
       readonly sleevesName?: string;
     },
-    historySource: string,
   ): Promise<boolean> {
     const currentDeck = this.deck();
     if (!currentDeck || currentDeck.id !== id || this.deckMetadataUpdating()) {
@@ -458,7 +450,6 @@ export class DeckEditorStore implements DeckAnalysisStore {
       if (payload.name !== undefined) {
         this.deckName = updatedDeck.name;
       }
-      this.recordHistory(updatedDeck, historySource);
       return true;
     } catch (error) {
       this.metadataActionError.set(this.apiErrorMessage(error, 'Could not update deck.'));
@@ -469,36 +460,54 @@ export class DeckEditorStore implements DeckAnalysisStore {
   }
 
   async importDeck(id: string): Promise<void> {
+    if (!this.decklist.trim() || this.importFileLoading() || this.importSubmitting()) {
+      return;
+    }
+
+    const decklist = this.decklist;
+    this.importSubmitting.set(true);
+    this.closeImportModal();
+    this.loadingStore.startBlocking();
+    let blocking = true;
+    const releaseBlocking = () => {
+      if (blocking) {
+        blocking = false;
+        this.loadingStore.stopBlocking();
+      }
+    };
+    const unregisterDestroy = this.destroyRef.onDestroy(releaseBlocking);
     try {
       const previousDeck = this.deck();
-      const response = await firstValueFrom(this.decksApi.importDecklist(id, this.decklist));
+      const response = await firstValueFrom(this.decksApi.importDecklist(id, decklist, {}, previousDeck));
       this.deck.set(response.deck);
       this.missing.set(response.missing);
       this.missingSourceEntries.set(response.missingCards ?? []);
       this.drawOpeningHand(response.deck);
-      this.lastImportStats.set({
-        parsedCards: response.summary?.parsedCards ?? 0,
-        importedCards: response.summary?.importedCards ?? (response.deck.cards ?? []).reduce((total, entry) => total + entry.quantity, 0),
-        missingCards: response.missing.length,
+      this.importResult.set({
+        kind: 'success',
+        stats: {
+          parsedCards: response.summary?.parsedCards ?? 0,
+          importedCards: response.summary?.importedCards ?? (response.deck.cards ?? []).reduce((total, entry) => total + entry.quantity, 0),
+          missingCards: response.missing.length,
+        },
+        missing: response.missing,
       });
-      this.validation.set(null);
       this.missingSearch.set(null);
-      this.recordHistory(response.deck, 'Import decklist');
       this.refreshTokensIfPlayableCardsChanged(previousDeck, response.deck);
-      void this.refreshBackendValidation(response.deck.id);
+      this.scheduleBackendValidation(response.deck.id);
       void this.refreshBracket(response.deck.id);
-      if (response.missing.length > 0) {
-        this.activeTab.set('missing');
-      } else {
-        this.importModalOpen.set(false);
-      }
     } catch (error) {
-      this.error.set(this.apiErrorMessage(error, 'Could not import deck.'));
+      if (this.handleVersionConflict(error)) return;
+      this.importResult.set({ kind: 'error', message: this.apiErrorMessage(error, 'deckBuilder.deckEditor.importFailed') });
+    } finally {
+      unregisterDestroy();
+      releaseBlocking();
+      this.importSubmitting.set(false);
     }
   }
 
   async validate(id: string): Promise<void> {
-    await this.refreshBackendValidation(id, true);
+    await this.refreshBackendValidation(id);
   }
 
   loadDeckFile(event: Event): void {
@@ -508,22 +517,55 @@ export class DeckEditorStore implements DeckAnalysisStore {
       return;
     }
 
+    this.cancelImportFileRead();
+    this.importFileError.set(null);
+    this.importFileLoading.set(true);
     const reader = new FileReader();
+    this.importFileReader = reader;
+    input.value = '';
     reader.onload = () => {
       this.zone.run(() => {
+        if (this.importFileReader !== reader) return;
         this.decklist = String(reader.result ?? '');
-        input.value = '';
+        this.importFileReader = null;
+        this.importFileLoading.set(false);
       });
     };
+    reader.onerror = () => this.zone.run(() => {
+      if (this.importFileReader !== reader) return;
+      this.importFileReader = null;
+      this.importFileLoading.set(false);
+      this.importFileError.set('deckBuilder.deckEditor.importFileReadError');
+    });
     reader.readAsText(file);
   }
 
   openImportModal(): void {
+    this.resetImportDraft();
+    this.importResult.set(null);
     this.importModalOpen.set(true);
   }
 
   closeImportModal(): void {
     this.importModalOpen.set(false);
+    this.resetImportDraft();
+  }
+
+  closeImportResult(): void {
+    this.importResult.set(null);
+  }
+
+  private resetImportDraft(): void {
+    this.cancelImportFileRead();
+    this.decklist = '';
+    this.importFileError.set(null);
+    this.importFileLoading.set(false);
+  }
+
+  private cancelImportFileRead(): void {
+    const reader = this.importFileReader;
+    this.importFileReader = null;
+    if (reader && reader.readyState === FileReader.LOADING) reader.abort();
   }
 
   exportDeck(deck: Deck): void {
@@ -563,7 +605,7 @@ export class DeckEditorStore implements DeckAnalysisStore {
     return Array.from(new Set(entries)).sort((left, right) => left.localeCompare(right));
   }
 
-  showCurveHoverList(event: MouseEvent, manaValue: number): void {
+  showCurveHoverList(event: Pick<MouseEvent, 'clientX' | 'clientY'>, manaValue: number): void {
     this.cancelHideHoverList();
     this.hoverList.set({
       title: this.translateText('deckBuilder.deckManaCurvePanel.manaValue', { value: this.curveManaValueLabel(manaValue) }),
@@ -654,16 +696,15 @@ export class DeckEditorStore implements DeckAnalysisStore {
         scryfallId: card.scryfallId,
         quantity,
         section,
-      }));
+      }, currentDeck));
       this.deck.set(response.deck);
       this.missing.set(this.missing().filter((name) => name !== targetName));
       this.missingSourceEntries.set(this.missingSourceEntries().filter((entry) => entry.name.toLowerCase() !== targetName.toLowerCase()));
-      this.validation.set(null);
-      this.recordHistory(response.deck, `Manual add ${card.name}`);
       this.refreshTokensIfPlayableCardsChanged(currentDeck, response.deck);
-      void this.refreshBackendValidation(response.deck.id);
+      this.scheduleBackendValidation(response.deck.id);
       void this.refreshBracket(response.deck.id);
     } catch (error) {
+      if (this.handleVersionConflict(error)) return;
       this.error.set(this.apiErrorMessage(error, 'Could not add selected card.'));
     }
   }
@@ -681,49 +722,6 @@ export class DeckEditorStore implements DeckAnalysisStore {
   ignoreMissing(name: string): void {
     this.missingStore.ignoreForSession(name);
     this.missing.set([...this.missing()]);
-  }
-
-  recordHistory(deck: Deck, source: string): void {
-    this.historyStore.record(deck, source);
-    this.refreshHistory(deck.id);
-  }
-
-  restoreHistory(entry: DeckHistoryEntry): void {
-    this.restoreTarget.set(entry);
-    this.restoreModalOpen.set(true);
-  }
-
-  async confirmRestoreHistory(deckId: string): Promise<void> {
-    const entry = this.restoreTarget();
-    const current = this.deck();
-    if (!current || !entry) {
-      return;
-    }
-
-    try {
-      this.historyStore.record(current, 'Before restore');
-      const response = await firstValueFrom(this.decksApi.importDecklist(deckId, entry.decklist));
-      this.deck.set(response.deck);
-      this.deckName = response.deck.name;
-      this.missing.set(response.missing);
-      this.missingSourceEntries.set(response.missingCards ?? []);
-      this.missingSearch.set(null);
-      this.validation.set(null);
-      this.refreshHistory(deckId);
-      this.refreshTokensIfPlayableCardsChanged(current, response.deck);
-      void this.refreshBackendValidation(deckId);
-      void this.refreshBracket(deckId);
-      this.restoreModalOpen.set(false);
-      this.restoreTarget.set(null);
-    } catch (error) {
-      this.error.set(this.apiErrorMessage(error, 'Could not restore history entry.'));
-    }
-  }
-
-  confirmClearHistory(deckId: string): void {
-    this.historyStore.clear(deckId);
-    this.refreshHistory(deckId);
-    this.clearHistoryModalOpen.set(false);
   }
 
   formatDate(value: string): string {
@@ -745,8 +743,8 @@ export class DeckEditorStore implements DeckAnalysisStore {
     return ['banned', 'not_legal'].includes(legality) || legality === '';
   }
 
-  invalidCardMessage(card: Card): string {
-    return `Esta carta no es valida en ${this.deckFormatLabel()}.`;
+  invalidCardMessage(_card: Card): string {
+    return this.translateText('deckBuilder.deckEditor.validationReport.illegalCard');
   }
 
   toggleCardMenu(event: MouseEvent, entry: DeckCard): void {
@@ -781,7 +779,7 @@ export class DeckEditorStore implements DeckAnalysisStore {
 
     this.cardMenu.set({
       ...current,
-      amount: this.normalizeQuantity(value),
+      amount: Math.min(99, this.normalizeQuantity(value)),
     });
   }
 
@@ -797,9 +795,10 @@ export class DeckEditorStore implements DeckAnalysisStore {
         ? await this.addCopiesToMain(currentDeck, entry.card, this.cardMenuAmount())
         : await firstValueFrom(this.decksApi.updateCard(currentDeck.id, entry.id, {
           quantity: entry.quantity + this.cardMenuAmount(),
-        }));
-      this.applyDeckUpdate(response.deck, `Add copy ${entry.card.name}`);
+        }, currentDeck));
+      this.applyDeckUpdate(response.deck);
     } catch (error) {
+      if (this.handleVersionConflict(error)) return;
       this.error.set(this.apiErrorMessage(error, 'Could not add card copy.'));
     }
   }
@@ -813,12 +812,13 @@ export class DeckEditorStore implements DeckAnalysisStore {
 
     try {
       const response = this.cardMenuAmount() >= entry.quantity
-        ? await firstValueFrom(this.decksApi.removeCard(currentDeck.id, entry.id))
+        ? await firstValueFrom(this.decksApi.removeCard(currentDeck.id, entry.id, currentDeck))
         : await firstValueFrom(this.decksApi.updateCard(currentDeck.id, entry.id, {
           quantity: entry.quantity - this.cardMenuAmount(),
-        }));
-      this.applyDeckUpdate(response.deck, `Remove copy ${entry.card.name}`);
+        }, currentDeck));
+      this.applyDeckUpdate(response.deck);
     } catch (error) {
+      if (this.handleVersionConflict(error)) return;
       this.error.set(this.apiErrorMessage(error, 'Could not remove card copy.'));
     }
   }
@@ -833,17 +833,17 @@ export class DeckEditorStore implements DeckAnalysisStore {
 
     try {
       let deck: Deck;
-      if (target === 'commander') {
-        deck = await this.moveCardIntoCommander(currentDeck, entry);
-      } else if (entry.section === 'commander') {
-        deck = await this.moveCommanderOut(currentDeck, entry, target);
+      if (target === 'commander' || entry.section === 'commander') {
+        const response = await firstValueFrom(this.decksApi.moveCard(currentDeck.id, entry.id, target, 1, currentDeck));
+        deck = response.deck;
       } else {
-        const response = await firstValueFrom(this.decksApi.updateCard(currentDeck.id, entry.id, { section: target }));
+        const response = await firstValueFrom(this.decksApi.updateCard(currentDeck.id, entry.id, { section: target }, currentDeck));
         deck = response.deck;
       }
 
-      this.applyDeckUpdate(deck, `Move ${entry.card.name} to ${this.sectionLabel(target)}`);
+      this.applyDeckUpdate(deck);
     } catch (error) {
+      if (this.handleVersionConflict(error)) return;
       this.error.set(this.apiErrorMessage(error, `Could not move card to ${this.sectionLabel(target)}.`));
     }
   }
@@ -893,11 +893,13 @@ export class DeckEditorStore implements DeckAnalysisStore {
     this.savingPrintVersionId.set(card.scryfallId);
     this.printVersionSelectionError.set(null);
     try {
-      const response = await firstValueFrom(this.decksApi.selectPrinting(currentDeck.id, entry.id, card.scryfallId));
-      this.applyDeckUpdate(response.deck, `Change print version ${entry.card.name}`, {
-        clearValidation: false,
+      const response = await firstValueFrom(this.decksApi.selectPrinting(currentDeck.id, entry.id, card.scryfallId, currentDeck));
+      this.applyDeckUpdate(response.deck, {
         refreshValidation: false,
       });
+      if (response.deck.cards && !response.deck.cards.some((candidate) => candidate.id === entry.id)) {
+        this.scheduleBackendValidation(currentDeck.id);
+      }
       if (this.printVersionEntry()?.id === entry.id) {
         // The API can merge this entry into an existing printing in the same section.
         const updatedEntry = response.deck.cards?.find((candidate) =>
@@ -907,6 +909,10 @@ export class DeckEditorStore implements DeckAnalysisStore {
         this.selectedPrintVersion.set(null);
       }
     } catch (error) {
+      if (this.handleVersionConflict(error)) {
+        this.printVersionModalOpen.set(false);
+        return;
+      }
       if (this.printVersionEntry()?.id === entry.id) {
         this.printVersionSelectionError.set(this.apiErrorMessage(error, 'Could not select print version.'));
       }
@@ -958,7 +964,7 @@ export class DeckEditorStore implements DeckAnalysisStore {
 
   moveHoverList(event: MouseEvent): void {
     const current = this.hoverList();
-    if (!current) {
+    if (!current || current.pinnedBy) {
       return;
     }
 
@@ -975,7 +981,14 @@ export class DeckEditorStore implements DeckAnalysisStore {
   }
 
   scheduleHideHoverList(): void {
+    if (this.hoverList()?.pinnedBy) return;
     this.hoverDismiss.schedule(() => this.hideHoverList());
+  }
+
+  pinHoverList(owner: symbol): void {
+    this.cancelHideHoverList();
+    const current = this.hoverList();
+    if (current) this.hoverList.set({ ...current, pinnedBy: owner });
   }
 
   cancelHideHoverList(): void {
@@ -1129,14 +1142,11 @@ export class DeckEditorStore implements DeckAnalysisStore {
 
     try {
       const response = await this.addCopiesToMain(currentDeck, card, amount);
-      this.applyDeckUpdate(response.deck, `Manual add ${card.name}`);
+      this.applyDeckUpdate(response.deck);
     } catch (error) {
+      if (this.handleVersionConflict(error)) return;
       this.error.set(this.apiErrorMessage(error, 'Could not add selected card.'));
     }
-  }
-
-  private refreshHistory(deckId: string): void {
-    this.history.set(this.historyStore.list(deckId));
   }
 
   private buildMissingItems(): MissingCardItem[] {
@@ -1292,10 +1302,21 @@ export class DeckEditorStore implements DeckAnalysisStore {
     }, 0);
   }
 
+  async refreshActiveVersion(deckId: string): Promise<void> {
+    this.decksApi.invalidateAnalysis();
+    try {
+      const response = await firstValueFrom(this.decksApi.get(deckId));
+      if (this.deck()?.id === deckId) {
+        this.applyDeckUpdate(response.deck);
+      }
+    } catch (error) {
+      this.error.set(this.apiErrorMessage(error, 'Could not reload the active deck version.'));
+    }
+  }
+
   private applyDeckUpdate(
     deck: Deck,
-    historySource: string,
-    options: { clearValidation?: boolean; refreshValidation?: boolean } = {},
+    options: { refreshValidation?: boolean } = {},
   ): void {
     const previousDeck = this.deck();
     const responseIncludesCards = Array.isArray(deck.cards);
@@ -1305,85 +1326,15 @@ export class DeckEditorStore implements DeckAnalysisStore {
     };
     this.deck.set(normalizedDeck);
     this.drawOpeningHand(normalizedDeck);
-    if (options.clearValidation ?? true) {
-      this.validation.set(null);
-    }
     this.cardMenu.set(null);
     this.refreshTokensIfPlayableCardsChanged(previousDeck, normalizedDeck);
     if (options.refreshValidation ?? true) {
-      void this.refreshBackendValidation(deck.id);
+      this.scheduleBackendValidation(deck.id);
       void this.refreshBracket(deck.id);
     }
-    if (responseIncludesCards) {
-      this.recordHistory(normalizedDeck, historySource);
-    } else {
-      void this.reloadDeckCards(deck.id, historySource);
+    if (!responseIncludesCards) {
+      void this.reloadDeckCards(deck.id);
     }
-  }
-
-  private async moveCardIntoCommander(currentDeck: Deck, entry: DeckCard): Promise<Deck> {
-    if (entry.section === 'commander') {
-      return currentDeck;
-    }
-
-    const currentCommanders = (currentDeck.cards ?? []).filter((candidate) => candidate.section === 'commander');
-    if (currentCommanders.length >= 2) {
-      throw new Error('Commander slot already has two cards.');
-    }
-
-    let response = await firstValueFrom(this.decksApi.replaceCommanders(currentDeck.id, [
-      ...currentCommanders.map((candidate) => ({ scryfallId: candidate.card.scryfallId })),
-      { scryfallId: entry.card.scryfallId },
-    ]));
-    let nextDeck = await this.ensureDeckCardsLoaded(response.deck);
-
-    if (entry.section !== 'main') {
-      const sourceEntry = this.deckCardsOf(nextDeck).find((candidate) => (
-        candidate.section === entry.section
-        && candidate.card.scryfallId === entry.card.scryfallId
-      ));
-      if (sourceEntry) {
-        response = sourceEntry.quantity > 1
-          ? await firstValueFrom(this.decksApi.updateCard(nextDeck.id, sourceEntry.id, { quantity: sourceEntry.quantity - 1 }))
-          : await firstValueFrom(this.decksApi.removeCard(nextDeck.id, sourceEntry.id));
-        nextDeck = await this.ensureDeckCardsLoaded(response.deck);
-      }
-    }
-
-    return nextDeck;
-  }
-
-  private async moveCommanderOut(currentDeck: Deck, entry: DeckCard, target: Exclude<DeckSection, 'commander'>): Promise<Deck> {
-    const remainingCommanders = (currentDeck.cards ?? [])
-      .filter((candidate) => candidate.section === 'commander' && candidate.id !== entry.id)
-      .map((candidate) => ({ scryfallId: candidate.card.scryfallId }));
-
-    let response = await firstValueFrom(this.decksApi.replaceCommanders(currentDeck.id, remainingCommanders));
-    let nextDeck = await this.ensureDeckCardsLoaded(response.deck);
-    if (target === 'main') {
-      return nextDeck;
-    }
-
-    const mainEntry = this.deckCardsOf(nextDeck).find((candidate) => (
-      candidate.section === 'main'
-      && candidate.card.scryfallId === entry.card.scryfallId
-    ));
-    if (!mainEntry) {
-      return nextDeck;
-    }
-
-    if (mainEntry.quantity > 1) {
-      response = await firstValueFrom(this.decksApi.updateCard(nextDeck.id, mainEntry.id, { quantity: mainEntry.quantity - 1 }));
-      response = await firstValueFrom(this.decksApi.addCard(nextDeck.id, {
-        scryfallId: entry.card.scryfallId,
-        quantity: 1,
-        section: target,
-      }));
-      return this.ensureDeckCardsLoaded(response.deck);
-    }
-
-    response = await firstValueFrom(this.decksApi.updateCard(nextDeck.id, mainEntry.id, { section: target }));
-    return this.ensureDeckCardsLoaded(response.deck);
   }
 
   private sectionLabel(section: DeckSection): string {
@@ -1470,15 +1421,42 @@ export class DeckEditorStore implements DeckAnalysisStore {
     }
   }
 
-  private async refreshBackendValidation(deckId: string, reportError = false): Promise<void> {
+  private scheduleBackendValidation(deckId: string): void {
+    this.cancelScheduledValidation();
+    this.validationRequest++;
+    this.validationTimer = setTimeout(() => {
+      this.validationTimer = null;
+      void this.refreshBackendValidation(deckId);
+    }, 200);
+  }
+
+  private cancelScheduledValidation(): void {
+    if (this.validationTimer !== null) {
+      clearTimeout(this.validationTimer);
+      this.validationTimer = null;
+    }
+  }
+
+  private async refreshBackendValidation(deckId: string): Promise<void> {
+    this.cancelScheduledValidation();
+    const request = ++this.validationRequest;
     try {
       const response = await firstValueFrom(this.decksApi.validateCommander(deckId));
-      this.validation.set(response);
-    } catch (error) {
-      this.validation.set(null);
-      if (reportError) {
-        this.error.set(this.apiErrorMessage(error, 'Could not validate deck.'));
+      if (request !== this.validationRequest || this.deck()?.id !== deckId) {
+        return;
       }
+      const deck = this.deck();
+      if (deck && deck.valid !== response.valid) {
+        this.deck.set({ ...deck, valid: response.valid });
+      }
+      this.validation.set(response);
+      this.validationStatus.set('ready');
+    } catch {
+      if (request !== this.validationRequest || this.deck()?.id !== deckId) {
+        return;
+      }
+      this.validation.set(null);
+      this.validationStatus.set('unavailable');
     }
   }
 
@@ -1496,15 +1474,12 @@ export class DeckEditorStore implements DeckAnalysisStore {
     }
   }
 
-  private async reloadDeckCards(deckId: string, historySource?: string): Promise<void> {
+  private async reloadDeckCards(deckId: string): Promise<void> {
     try {
       const response = await firstValueFrom(this.decksApi.get(deckId));
       this.deck.set(response.deck);
       this.drawOpeningHand(response.deck);
       void this.refreshBracket(response.deck.id);
-      if (historySource) {
-        this.recordHistory(response.deck, historySource);
-      }
     } catch {
       return;
     }
@@ -1522,14 +1497,14 @@ export class DeckEditorStore implements DeckAnalysisStore {
     if (existingEntry) {
       return firstValueFrom(this.decksApi.updateCard(currentDeck.id, existingEntry.id, {
         quantity: existingEntry.quantity + amount,
-      }));
+      }, currentDeck));
     }
 
     return firstValueFrom(this.decksApi.addCard(currentDeck.id, {
       scryfallId: card.scryfallId,
       quantity: amount,
       section: 'main',
-    }));
+    }, currentDeck));
   }
 
   manaSourceCards(color: ManaSourceColor): readonly string[] {
@@ -1590,15 +1565,6 @@ export class DeckEditorStore implements DeckAnalysisStore {
 
   private deckCardsOf(deck: Deck | null | undefined): DeckCard[] {
     return Array.isArray(deck?.cards) ? deck.cards : [];
-  }
-
-  private async ensureDeckCardsLoaded(deck: Deck): Promise<Deck> {
-    if (Array.isArray(deck.cards)) {
-      return deck;
-    }
-
-    const response = await firstValueFrom(this.decksApi.get(deck.id));
-    return response.deck;
   }
 
   private deckColorIdentity(): Array<'W' | 'U' | 'B' | 'R' | 'G'> {
@@ -1829,13 +1795,14 @@ export class DeckEditorStore implements DeckAnalysisStore {
     return raw.replace(/[\s-]+/g, '_');
   }
 
-  private deckFormatLabel(): string {
-    const raw = (this.deck()?.format ?? 'commander').trim().replace(/[_-]+/g, ' ');
-    if (!raw) {
-      return 'Commander';
+  private handleVersionConflict(error: unknown): boolean {
+    if (!(error instanceof HttpErrorResponse) || error.status !== 409 || error.error?.code !== 'deck.version_conflict') {
+      return false;
     }
-
-    return raw.charAt(0).toUpperCase() + raw.slice(1);
+    this.versionConflict.set(true);
+    const deckId = this.deck()?.id;
+    if (deckId) void this.refreshActiveVersion(deckId);
+    return true;
   }
 
   private apiErrorMessage(error: unknown, fallback: string): string {
@@ -1848,11 +1815,6 @@ export class DeckEditorStore implements DeckAnalysisStore {
     }
 
     return fallback;
-  }
-
-  private formatValidationEntry(entry: { title: string; detail: string; cards: string[] }): string {
-    const cards = entry.cards.length > 0 ? `: ${entry.cards.join(', ')}` : '';
-    return `${entry.title}${cards}. ${entry.detail}`;
   }
 
 }

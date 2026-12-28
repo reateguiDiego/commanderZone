@@ -41,8 +41,43 @@ describe('API services', () => {
   });
 
   afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
     http.verify();
   });
+
+  it('retries a busy password login once after the server delay and jitter', () => {
+    vi.useFakeTimers();
+    vi.spyOn(Math, 'random').mockReturnValue(0.5);
+    const url = `${API_BASE_URL}/auth/login`;
+    const payload = { identifier: 'player', password: 'password' };
+    const failure = vi.fn();
+    TestBed.inject(AuthApi).login(payload).subscribe({ error: failure });
+    const busy = { status: 503, statusText: 'Busy', headers: { 'Retry-After': '2' } };
+    http.expectOne(url).flush({}, busy);
+    vi.advanceTimersByTime(2249);
+    http.expectNone(url);
+    vi.advanceTimersByTime(1);
+    const retry = http.expectOne(url);
+    expect(retry.request.body).toEqual(payload);
+    expect(retry.request.withCredentials).toBe(true);
+    retry.flush({}, busy);
+    vi.advanceTimersByTime(5000);
+    http.expectNone(url);
+    expect(failure).toHaveBeenCalledOnce();
+    expect(failure.mock.calls[0][0].status).toBe(503);
+  });
+
+  it.each([[401, '2'], [429, '2'], [503, 'invalid'], [503, '']])(
+    'does not retry login for HTTP %i with Retry-After "%s"', (status, delay) => {
+      const failure = vi.fn();
+      TestBed.inject(AuthApi).login({ identifier: 'player', password: 'password' }).subscribe({ error: failure });
+      http.expectOne(`${API_BASE_URL}/auth/login`).flush({}, {
+        status, statusText: 'Error', headers: { 'Retry-After': delay },
+      });
+      expect(failure).toHaveBeenCalledOnce();
+    },
+  );
 
   it('builds card search requests with query params', () => {
     TestBed.inject(CardsApi).search('sol ring').subscribe();
@@ -502,6 +537,17 @@ describe('API services', () => {
     expect(request.request.body).toEqual({ setCode: 'tst', collectorNumber: '1', quantity: 2, section: 'main' });
       request.flush({ deck: { id: 'deck-1', name: 'Deck', format: 'commander', folderId: null, cards: [] } });
     });
+
+  it('sends the active version and revision with card changes', () => {
+    TestBed.inject(DecksApi).moveCard('deck-1', 'line-1', 'commander', 1, {
+      activeVersionId: 'version-1', activeVersionRevision: 4,
+    }).subscribe();
+    const request = http.expectOne(`${API_BASE_URL}/decks/deck-1/cards/line-1/move`);
+    expect(request.request.headers.get('X-Deck-Version')).toBe('version-1');
+    expect(request.request.headers.get('X-Deck-Revision')).toBe('4');
+    expect(request.request.body).toEqual({ section: 'commander', quantity: 1 });
+    request.flush({ deck: {} });
+  });
 
     it('supports selecting deck card print versions', () => {
       const decks = TestBed.inject(DecksApi);

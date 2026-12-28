@@ -171,10 +171,13 @@ func (c *communityReadCache) put(key string, body []byte, now time.Time, ttl tim
 }
 
 type communityResponse struct {
+	route  *routeMetrics
 	header http.Header
 	status int
 	body   bytes.Buffer
 }
+
+func (r *communityResponse) serializationMetrics() *routeMetrics { return r.route }
 
 func (r *communityResponse) Header() http.Header { return r.header }
 func (r *communityResponse) WriteHeader(status int) {
@@ -330,7 +333,7 @@ func (s service) cachedCommunityRead(ctx context.Context, w http.ResponseWriter,
 		work, cancel := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
 		defer cancel()
 		defer s.communityCache.responses.built(time.Now())
-		response := &communityResponse{header: make(http.Header)}
+		response := &communityResponse{header: make(http.Header), route: requestRoute(work)}
 		s.communityPublicRead(work, response, r.WithContext(work), viewer)
 		if response.status == 200 && json.Valid(response.body.Bytes()) {
 			body := append([]byte(nil), response.body.Bytes()...)

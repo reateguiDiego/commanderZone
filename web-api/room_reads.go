@@ -79,6 +79,10 @@ func (s service) listRooms(ctx context.Context, w http.ResponseWriter, r *http.R
 	if err != nil {
 		return false
 	}
+	if len(rows) == 0 {
+		writeJSON(w, 200, map[string]any{"data": []any{}, "nextCursor": nil})
+		return true
+	}
 	var next any
 	if len(rows) > limit {
 		rows = rows[:limit]

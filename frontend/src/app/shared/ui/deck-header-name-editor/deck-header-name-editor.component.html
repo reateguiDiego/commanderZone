@@ -26,6 +26,8 @@
             #nameInput
             class="deck-header-name-editor__input"
             type="text"
+            inputmode="text"
+            enterkeyhint="done"
             [value]="draft()"
             [maxLength]="maxLength()"
             [disabled]="saving()"

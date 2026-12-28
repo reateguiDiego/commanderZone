@@ -1,0 +1,123 @@
+:host {
+  display: contents;
+}
+
+.import-content,
+.import-results {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.import-intro,
+.import-warning p,
+.import-results p,
+.import-error {
+  margin: 0;
+}
+
+.import-intro {
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.import-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid color-mix(in srgb, var(--cz-warning, #d7ad50) 38%, transparent);
+  border-radius: 0.8rem;
+  background: color-mix(in srgb, var(--cz-warning, #d7ad50) 9%, transparent);
+  color: var(--cz-text, #f3eee1);
+  line-height: 1.45;
+
+  lucide-icon {
+    flex: none;
+    color: var(--cz-warning, #d7ad50);
+  }
+}
+
+.import-input-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+
+  label {
+    color: var(--cz-accent, #dfbc58);
+    font-weight: 700;
+  }
+}
+
+.file-input {
+  display: none;
+}
+
+textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: clamp(9rem, 27vh, 18rem);
+  resize: vertical;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.8rem;
+  background: var(--cz-bg);
+  color: var(--cz-text, #f3eee1);
+  font: inherit;
+  line-height: 1.5;
+
+  &:focus-visible {
+    outline: 2px solid var(--cz-accent, #dfbc58);
+    outline-offset: 2px;
+  }
+}
+
+.import-status {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--muted);
+}
+
+.import-spinner {
+  width: 1rem;
+  height: 1rem;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.75s linear infinite;
+}
+
+.import-results {
+  line-height: 1.5;
+
+  strong,
+  &.has-missing {
+    color: var(--cz-warning, #d7ad50);
+  }
+
+  ul {
+    margin: 0;
+    padding-left: 1.3rem;
+    color: var(--cz-text, #f3eee1);
+  }
+}
+
+.import-error {
+  color: var(--cz-danger, #ff516a);
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (max-width: 600px) {
+  .import-content { gap: 0.8rem; }
+  textarea { min-height: 9rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .import-spinner { animation-duration: 1.5s; }
+}

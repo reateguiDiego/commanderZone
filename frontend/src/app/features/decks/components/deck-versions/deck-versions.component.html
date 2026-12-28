@@ -1,0 +1,238 @@
+<section class="versions" [attr.aria-busy]="busy()">
+  <header class="versions-header">
+    <div class="heading">
+      <span class="heading-icon" aria-hidden="true"><lucide-icon name="git-compare-arrows" size="24" /></span>
+      <div>
+        <h3>{{ 'deckVersions.title' | runtimeTranslate }}</h3>
+        <p>{{ 'deckVersions.description' | runtimeTranslate }}</p>
+      </div>
+    </div>
+    <button czButton="primary" class="save-version" type="button" [disabled]="busy() || !versions() || (versions()?.versions?.length ?? 0) >= 3" (click)="startCreate()">
+      <lucide-icon name="plus" size="18" aria-hidden="true" />
+      {{ 'deckVersions.create' | runtimeTranslate }}
+    </button>
+  </header>
+
+  @if (!editing() && !pending() && error(); as message) {
+    <p class="notice error" role="alert">{{ message | runtimeTranslate }}</p>
+    <button czButton="secondary" type="button" [disabled]="busy()" (click)="reload()">{{ 'deckVersions.reload' | runtimeTranslate }}</button>
+  }
+
+  @if (versions(); as state) {
+    <div class="workspace">
+      <aside class="version-sidebar">
+        <div class="sidebar-heading">
+          <div>
+            <h4 class="sidebar-title"><lucide-icon name="git-compare-arrows" size="19" aria-hidden="true" />{{ 'deckVersions.savedVersions' | runtimeTranslate }}</h4>
+            <span class="version-count">{{ state.versions.length }} / 3</span>
+          </div>
+          <button class="reload-button" type="button" [disabled]="busy()" (click)="reload()"
+            [attr.title]="'deckVersions.reload' | runtimeTranslate" [attr.aria-label]="'deckVersions.reload' | runtimeTranslate">
+            <lucide-icon name="refresh-ccw" size="16" aria-hidden="true" />
+          </button>
+        </div>
+        <div class="version-list" role="group" [attr.aria-label]="'deckVersions.savedVersions' | runtimeTranslate">
+          @if (state.versions.length === 0) {
+            <p class="working-deck">{{ 'deckVersions.workingDeck' | runtimeTranslate }}</p>
+          }
+          @for (version of state.versions; track version.id) {
+            <button class="version-select" type="button" [class.selected]="selectedId() === version.id"
+              [attr.aria-pressed]="selectedId() === version.id" [disabled]="busy()" (click)="select(version.id)">
+              <span class="version-number" aria-hidden="true">0{{ $index + 1 }}</span>
+              <span class="version-copy">
+                <strong>{{ version.name }}</strong>
+                @if (version.id === state.activeVersionId) {
+                  <span class="active-label"><lucide-icon name="check" size="12" aria-hidden="true" />{{ 'deckVersions.active' | runtimeTranslate }}</span>
+                }
+                <small>{{ version.updatedAt | date:dateFormat }}, {{ version.updatedAt | date:timeFormat }}</small>
+              </span>
+              <lucide-icon class="selection-arrow" name="chevron-right" size="16" aria-hidden="true" />
+            </button>
+          }
+        </div>
+        @if (detail(); as data) {
+          @if (!data.version.isDraft) {
+          <div class="version-actions actions">
+            <button czButton="secondary" czButtonSize="sm" type="button" [disabled]="busy()" (click)="startRename(data.version)">
+                <lucide-icon name="pencil" size="15" aria-hidden="true" />{{ 'deckVersions.rename' | runtimeTranslate }}
+              </button>
+            @if (data.version.id !== state.activeVersionId) {
+                <button czButton="primary" czButtonSize="sm" type="button" [disabled]="busy()" (click)="editing.set(null); pending.set({ kind: 'activate', version: data.version })">
+                  <lucide-icon name="check" size="15" aria-hidden="true" />{{ 'deckVersions.activate' | runtimeTranslate }}
+                </button>
+                <button czButton="secondary" czButtonSize="sm" czButtonTone="danger" type="button" [disabled]="busy()"
+                  (click)="editing.set(null); pending.set({ kind: 'delete', version: data.version })">
+                  <lucide-icon name="trash-2" size="15" aria-hidden="true" />{{ 'shared.text.delete' | runtimeTranslate }}
+                </button>
+            }
+          </div>
+          }
+        }
+      </aside>
+
+      <div class="version-history">
+        @if (detail(); as data) {
+          <div class="history-heading">
+            <div class="history-title">
+              <lucide-icon name="history" size="19" aria-hidden="true" />
+              <h4>{{ 'deckVersions.changes' | runtimeTranslate }}</h4>
+            </div>
+            <span class="history-count">{{ data.changes.length }} / 20</span>
+          </div>
+          <div class="changes">
+            @for (change of visibleChanges(); track change.id) {
+              <article class="change">
+                <div class="change-header">
+                  <div class="change-title">
+                    <span class="change-icon" aria-hidden="true"><lucide-icon name="history" size="15" /></span>
+                    <div>
+                      <strong>{{ changeLabels[change.kind] | runtimeTranslate }}</strong>
+                      <small>{{ change.at | date:dateFormat }}, {{ change.at | date:timeFormat }}</small>
+                    </div>
+                  </div>
+                  <button czButton="secondary" czButtonSize="sm" type="button" [disabled]="busy() || !restorableChangeIds().has(change.id)"
+                    (click)="requestRestore(data.version, change.id)">
+                    <lucide-icon name="rotate-ccw" size="15" aria-hidden="true" />{{ 'deckBuilder.deckEditor.restore' | runtimeTranslate }}
+                  </button>
+                </div>
+                @if (!restorableChangeIds().has(change.id)) {
+                  <p class="restore-unavailable" role="note">
+                    <lucide-icon name="info" size="16" aria-hidden="true" />
+                    {{ 'deckVersions.noRestoreEffect' | runtimeTranslate }}
+                  </p>
+                }
+                <ng-container [ngTemplateOutlet]="changeList" [ngTemplateOutletContext]="{ $implicit: change.cards, names: data.cardNames }" />
+              </article>
+            } @empty {
+              <div class="empty-history">
+                <span class="empty-icon" aria-hidden="true"><lucide-icon name="history" size="27" /></span>
+                <strong>{{ 'deckVersions.noChanges' | runtimeTranslate }}</strong>
+                <p>{{ 'deckVersions.historyHint' | runtimeTranslate }}</p>
+              </div>
+            }
+          </div>
+          @if (totalChangePages() > 1) {
+            <app-pagination
+              [currentPage]="currentChangePage()"
+              [totalPages]="totalChangePages()"
+              [previousDisabled]="currentChangePage() === 1"
+              [nextDisabled]="currentChangePage() === totalChangePages()"
+              ariaLabelKey="deckVersions.changes"
+              (previousRequested)="previousChangesPage()"
+              (nextRequested)="nextChangesPage()"
+            />
+          }
+        } @else if (busy()) {
+          <p>{{ 'deckVersions.loading' | runtimeTranslate }}</p>
+        }
+      </div>
+    </div>
+  } @else if (busy()) {
+    <p>{{ 'deckVersions.loading' | runtimeTranslate }}</p>
+  }
+
+  <ng-template #changeList let-cards let-names="names">
+    @if (cards.length > 2) {
+      <details>
+        <summary>{{ 'deckVersions.showChanges' | runtimeTranslate }} ({{ cards.length }})</summary>
+        <ng-container [ngTemplateOutlet]="cardRows" [ngTemplateOutletContext]="{ $implicit: cards, names: names }" />
+      </details>
+    } @else if (cards.length > 0) {
+      <ng-container [ngTemplateOutlet]="cardRows" [ngTemplateOutletContext]="{ $implicit: cards, names: names }" />
+    }
+  </ng-template>
+  <ng-template #cardRows let-cards let-names="names">
+    <ul class="change-list">
+      @for (card of cards; track card.i + ':' + card.s) {
+        <li>{{ names[card.i] || card.i }} · {{ sectionLabels[card.s] | runtimeTranslate }} · {{ card.b }} → {{ card.a }}</li>
+      }
+    </ul>
+  </ng-template>
+  <ng-template #restoreComparison>
+    <table class="restore-comparison">
+      <thead>
+        <tr>
+          <th scope="col">{{ 'deckVersions.currentState' | runtimeTranslate }}</th>
+          <th scope="col">{{ 'deckVersions.restoredState' | runtimeTranslate }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (card of restorePreview(); track card.i + ':' + card.s) {
+          <tr>
+            <td>
+              <span class="comparison-quantity">{{ card.b }}×</span>
+              <span class="comparison-card">{{ detail()?.cardNames?.[card.i] || card.i }}
+                <small>{{ sectionLabels[card.s] | runtimeTranslate }}</small>
+              </span>
+            </td>
+            <td>
+              <span class="comparison-quantity">{{ card.a }}×</span>
+              <span class="comparison-card">{{ detail()?.cardNames?.[card.i] || card.i }}
+                <small>{{ sectionLabels[card.s] | runtimeTranslate }}</small>
+              </span>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </ng-template>
+</section>
+
+<app-modal
+  [open]="pending() !== null"
+  [title]="pendingTitle()"
+  [message]="pendingMessage()"
+  primaryLabel="shared.text.confirm"
+  secondaryLabel="shared.text.cancel"
+  [danger]="pending()?.kind === 'delete'"
+  [primaryDisabled]="busy()"
+  [secondaryDisabled]="busy()"
+  [closeOnBackdrop]="true"
+  (primary)="confirm()"
+  (secondary)="cancel()"
+  (close)="cancel()"
+>
+  @if (pending()?.kind === 'activate' && visibility() === 'public') {
+    <p>{{ 'deckVersions.publicWarning' | runtimeTranslate }}</p>
+  }
+  @if (pending()?.kind === 'restore' && restorePreview().length > 0) {
+    @if (restorePreview().length > 2) {
+      <details class="restore-details">
+        <summary>{{ 'deckVersions.showChanges' | runtimeTranslate }} ({{ restorePreview().length }})</summary>
+        <ng-container [ngTemplateOutlet]="restoreComparison" />
+      </details>
+    } @else {
+      <ng-container [ngTemplateOutlet]="restoreComparison" />
+    }
+  }
+  @if (error(); as message) {
+    <p class="notice error" role="alert">{{ message | runtimeTranslate }}</p>
+  }
+</app-modal>
+
+<app-modal
+  [open]="editing() !== null"
+  [title]="editing() === 'create' ? 'deckVersions.create' : 'deckVersions.renameTitle'"
+  primaryLabel="shared.text.save"
+  secondaryLabel="shared.text.cancel"
+  [primaryDisabled]="busy() || !canSaveName()"
+  [secondaryDisabled]="busy()"
+  [closeOnBackdrop]="true"
+  (primary)="saveName()"
+  (secondary)="cancel()"
+  (close)="cancel()"
+>
+  <form class="version-form" (ngSubmit)="saveName()">
+    <label for="version-name">{{ 'deckVersions.name' | runtimeTranslate }}</label>
+    <input id="version-name" name="versionName" [attr.maxlength]="versionNameMaxLength" required autofocus
+      [ngModel]="name()" (ngModelChange)="name.set($event)" [disabled]="busy()" />
+    <small class="character-count">{{ name().length }}/{{ versionNameMaxLength }}</small>
+    @if (editing() === 'create') {
+      <small>{{ (detail()?.version?.isDraft ? 'deckVersions.firstSaveHint' : 'deckVersions.copySelected') | runtimeTranslate }}</small>
+    }
+    @if (error(); as message) {
+      <p class="notice error" role="alert">{{ message | runtimeTranslate }}</p>
+    }
+    <button type="submit" hidden></button>
+  </form>
+</app-modal>

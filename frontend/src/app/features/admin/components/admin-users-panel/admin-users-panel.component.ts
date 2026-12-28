@@ -21,6 +21,7 @@ import { RuntimeTranslatePipe, runtimeTranslationFallback } from '../../../../co
 import { FormatSelectComponent, FormatSelectOption } from '../../../../shared/components/format-select/format-select.component';
 import { AppModalComponent } from '../../../../shared/ui/app-modal/app-modal.component';
 import { CzButtonDirective } from '../../../../shared/ui/button/button.directive';
+import { PaginationComponent } from '../../../../shared/ui/pagination/pagination.component';
 import { TooltipComponent } from '../../../../shared/ui/tooltip/tooltip.component';
 import { ModerationUserDrawerComponent } from '../../../reports/components/moderation-user-drawer/moderation-user-drawer.component';
 import { AdminUsersApi } from '../../data-access/admin-users.api';
@@ -140,6 +141,7 @@ export interface AdminMessageRecipientSelection {
     FormatSelectComponent,
     AppModalComponent,
     CzButtonDirective,
+    PaginationComponent,
     LucideAngularModule,
     TooltipComponent,
     ModerationUserDrawerComponent,

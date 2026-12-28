@@ -32,6 +32,21 @@ describe('DeckCardMenuComponent', () => {
     expect(input?.value).toBe('2');
   });
 
+  it('limits the quantity to two digits and restores an empty input on blur', () => {
+    const input = fixture.nativeElement.querySelector('input') as HTMLInputElement;
+    const setAmount = vi.mocked(TestBed.inject(DeckEditorStore).setCardMenuAmount);
+    expect(input.maxLength).toBe(2);
+    input.value = '999';
+    input.dispatchEvent(new Event('input'));
+    expect(input.value).toBe('99');
+    expect(setAmount).toHaveBeenCalledWith(99);
+    input.value = '';
+    input.dispatchEvent(new Event('input'));
+    input.dispatchEvent(new Event('blur'));
+    expect(input.value).toBe('1');
+    expect(setAmount).toHaveBeenCalledWith(1);
+  });
+
   it('renders the game changer icon next to a game changer card name', () => {
     fixture.componentRef.setInput('entry', entry({ isGameChanger: true }));
     fixture.detectChanges();

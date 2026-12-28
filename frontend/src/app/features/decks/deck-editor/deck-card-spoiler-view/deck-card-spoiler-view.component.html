@@ -6,6 +6,8 @@
       [class.spoiler-section--double]="group.spoilerSize === 'double'"
       [class.spoiler-section--triple]="group.spoilerSize === 'triple'"
       [class.spoiler-section--battle]="group.id === 'battle'"
+      [class.spoiler-section--commander]="group.id === 'commander'"
+      [class.spoiler-section--considering]="group.id === 'considering'"
       [class.spoiler-section--full]="full() || group.spoilerSize === 'full'"
     >
       <div class="spoiler-section-header">
@@ -20,7 +22,9 @@
             size="16"
           />
           <span class="spoiler-section-title">
-            @if (sectionIcon(group.id); as icon) {
+            @if (sectionTypeIcon(group.id); as typeIcon) {
+              <i class="spoiler-section-type-icon" [appMtgIcon]="typeIcon" aria-hidden="true"></i>
+            } @else if (sectionIcon(group.id); as icon) {
               <lucide-icon class="spoiler-section-type-icon" [name]="icon" size="16" aria-hidden="true" />
             }
             @if (group.titleManaSymbols?.length) {
@@ -31,11 +35,13 @@
                 size="small"
               />
             }
-            @if (group.id === 'cosmetics') {
-              {{ group.title | runtimeTranslate }}
-            } @else {
-              {{ group.title }}
-            }
+            <span class="spoiler-section-label">
+              @if (group.id === 'cosmetics') {
+                {{ group.title | runtimeTranslate }}
+              } @else {
+                {{ group.title }}
+              }
+            </span>
             @if (group.id !== 'cosmetics') {
               <span class="group-count">({{ group.quantity }})</span>
             }
@@ -150,6 +156,7 @@
                 <article
                   #spoilerCard
                   class="spoiler-card"
+                  [class.spoiler-card--invalid]="invalidEntryIds().has(entry.id)"
                   data-spoiler-motion
                   [class.spoiler-card--recently-updated]="recentlyUpdatedEntryIds().has(entry.id)"
                   [class.spoiler-card--battle]="hasBattleFlip(entry.card) || isBattleVisibleFace(entry.card)"
@@ -228,7 +235,12 @@
                           <lucide-icon name="rotate-cw" size="17" aria-hidden="true" />
                         </button>
                       }
-                      @if (store.isCardInvalidForDeck(entry.card)) {
+                      @if (invalidEntryIds().has(entry.id)) {
+                        <span class="invalid-badge">
+                          <lucide-icon name="triangle-alert" size="15"
+                            [attr.aria-label]="'deckBuilder.deckEditor.validationReport.invalid' | runtimeTranslate" />
+                        </span>
+                      } @else if (store.isCardInvalidForDeck(entry.card)) {
                         <span
                           class="invalid-badge"
                           [attr.title]="store.invalidCardMessage(entry.card)"
@@ -285,10 +297,6 @@
                     }
                   </div>
                 </article>
-
-                @if (interactive() && store.cardMenu()?.entryId === entry.id) {
-                  <app-deck-card-menu [entry]="entry" />
-                }
               }
             </div>
           }
@@ -297,3 +305,7 @@
     </section>
   }
 </div>
+
+@if (menuEntry(); as entry) {
+  <app-deck-card-menu [entry]="entry" />
+}
