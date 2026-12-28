@@ -52,6 +52,20 @@ describe('CardFaceImageComponent', () => {
     expect(fixture.nativeElement.querySelector('.card-face-image__toggle')).toBeNull();
   });
 
+  it('can preserve the portrait scan for a landscape-reading face', () => {
+    const fixture = createComponent(cardFixture({
+      layout: 'battle',
+      typeLine: 'Battle — Siege',
+      cardFaces: [cardFace('Invasion', '/front.jpg', 'Battle — Siege')],
+    }));
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).classList.contains('card-face-image--landscape')).toBe(true);
+
+    fixture.componentRef.setInput('landscapePresentation', 'scan');
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).classList.contains('card-face-image--landscape')).toBe(false);
+  });
+
   it('toggles to the alternate face image for double-faced cards', async () => {
     const fixture = createComponent(cardFixture({
       imageUris: {},

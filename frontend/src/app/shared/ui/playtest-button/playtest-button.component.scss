@@ -1,0 +1,9 @@
+:host {
+  position: relative;
+  display: inline-flex;
+  flex: 0 0 auto;
+}
+
+:host(.is-unavailable) {
+  display: none;
+}

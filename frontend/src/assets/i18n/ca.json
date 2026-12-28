@@ -1,4 +1,14 @@
 {
+  "playtestSession": {
+    "label": "Playtest",
+    "inUse": "Aquest Playtest ja és obert en una altra pestanya. Tanca-la per continuar.",
+    "lockUnavailable": "El navegador no pot protegir el Playtest de les edicions simultànies. Fes servir una connexió segura per continuar.",
+    "saveUnavailable": "No s'ha pogut desar aquesta partida. Pot ser que s'hagi reemplaçat en una altra pestanya o que l'emmagatzematge local sigui ple.",
+    "backToDecks": "Tornar a les baralles",
+    "missingDeck": "No s'ha trobat la baralla d'aquest Playtest. Obre'l des d'una baralla.",
+    "actionFailed": "No s'ha pogut completar l'acció local."
+  },
+  "gameplayPopout": {"activityTitle":"Activitat de la partida","openWindow":"Obrir en una finestra","returnToTable":"Tornar a la taula","windowBlocked":"El navegador ha bloquejat la finestra. Permet les finestres emergents per obrir-la."},
   "reports": {
     "actions": { "reportPlayer": "Denuncia el jugador", "reportMessage": "Denuncia el missatge" },
     "modal": {
@@ -347,7 +357,7 @@
       "sourceCount": "{{ count }} fonts",
       "availablePercentage": "{{ percent }} % disponible",
       "symbolsInCosts": "{{ count }} símbols en els costos",
-      "colorNeedsPercentage": "{{ percent }}% of color needs",
+      "colorNeedsPercentage": "{{ percent }}% de la demanda de manà de color",
       "deckCountSingular": "{{ count }} baralla",
       "deckCount": "{{ count }} baralles",
       "playerCount": "{{ count }} jugadors",
@@ -476,6 +486,13 @@
   },
   "navigation": {
     "dashboard": {
+      "savedPlaytest": {
+        "existingTitle": "Ja tens un Playtest a mitges",
+        "existingMessage": "Si en comences un de nou, s’eliminarà el Playtest anterior.",
+        "new": "Nou",
+        "title": "Tens un Playtest a mitges",
+        "resume": "Continua"
+      },
       "dashboardHome": {
         "commandersArrivalHeadline": "Els teus comandants tenen set de sang",
         "welcome": "Benvingut"
@@ -1285,6 +1302,23 @@
     }
   },
   "gameLog": {
+    "mulligan": {
+      "scryConfirmed": "{{ actor }} ha resolt el fet de mirar la carta del mulligan.",
+      "kept": "{{ actor }} ha conservat la mà.",
+      "taken": "{{ actor }} ha fet un mulligan."
+    },
+    "attachment": {
+      "removed": "{{ actor }} ha desannexat una carta.",
+      "created": "{{ actor }} ha annexat una carta."
+    },
+    "arrow": {
+      "removed": "{{ actor }} ha eliminat una fletxa.",
+      "created": "{{ actor }} ha creat una fletxa."
+    },
+    "stack": {
+      "itemRemoved": "{{ actor }} ha retirat un element de la pila.",
+      "cardAdded": "{{ actor }} ha afegit una carta a la pila."
+    },
     "history": {
       "loading": "Carregant missatges…"
     },
@@ -1325,6 +1359,10 @@
       "phaseChanged": "{{ actor }} advanced to the {{ phase }} phase."
     },
     "library": {
+      "putTop": "{{ actor }} ha posat una carta a sobre de la biblioteca.",
+      "putBottom": "{{ actor }} ha posat una carta al fons de la biblioteca.",
+      "reorderTop": "{{ actor }} ha reordenat les {{ count }} cartes superiors de la biblioteca.",
+      "moveTop": "{{ actor }} ha mogut {{ count }} cartes de la part superior de la biblioteca a {{ toZone }}.",
       "draw": "{{ actor }} drew a card.",
       "drawMany": "{{ actor }} drew {{ count }} cards.",
       "playTopFaceDown": "{{ actor }} played the top card of their library face down.",
@@ -1350,6 +1388,9 @@
       "voteExpiredWait": "La votació per desconnexió va expirar. La taula esperarà."
     },
     "zone": {
+      "movedAll": "{{ actor }} ha mogut {{ count }} cartes de {{ fromZone }} a {{ toZone }}.",
+      "randomSelected": "{{ actor }} ha triat una carta a l’atzar de la zona «{{ fromZone }}»: {{ cardName }}.",
+      "randomSelectedHidden": "{{ actor }} ha triat una carta a l’atzar de la zona «{{ fromZone }}».",
       "battlefield": "battlefield",
       "graveyard": "graveyard",
       "exile": "exile",
@@ -1359,6 +1400,10 @@
       "zone": "zone"
     },
     "card": {
+      "movedMany": "{{ actor }} ha mogut {{ count }} cartes de {{ fromZone }} a {{ toZone }}.",
+      "faceChanged": "{{ actor }} ha canviat {{ cardName }} a {{ faceName }}.",
+      "turnedFaceDown": "{{ actor }} ha posat una carta de cara avall.",
+      "turnedFaceUp": "{{ actor }} ha posat una carta de cara amunt.",
       "faceDownInspected": "{{ actor }} looked at a face-down card.",
       "controllerChanged": "{{ actor }} changed a card's controller to {{ target }}.",
       "revealed": "{{ actor }} revealed 1 card from their {{ zone }} to {{ recipients }}.",
@@ -1373,7 +1418,12 @@
     "audience": {
       "all": "tots els jugadors"
     },
-    "cardStats": {},
+    "cardStats": {
+      "defenseChanged": "{{ actor }} ha canviat la defensa de {{ cardName }} de {{ previousDefense }} a {{ defense }}.",
+      "sagaChanged": "{{ actor }} ha canviat el capítol de {{ cardName }} de {{ previousChapter }} a {{ chapter }}.",
+      "loyaltyChanged": "{{ actor }} ha canviat la lleialtat de {{ cardName }} de {{ previousValue }} a {{ value }}.",
+      "powerToughnessChanged": "{{ actor }} ha canviat {{ cardName }} de {{ previousPower }}/{{ previousToughness }} a {{ power }}/{{ toughness }}."
+    },
     "cardCounter": {
       "changed": "{{ actor }} set {{ counter }} counters to {{ value }}."
     },
@@ -1548,26 +1598,37 @@
       }
     },
     "deckAnalysisPanel": {
+      "tutors": "Tutors",
+      "recursion": "Recursió",
+      "protection": "Protecció",
+      "ramp": "Acceleració de manà",
+      "cardDraw": "Robatori de cartes",
+      "spotRemoval": "Eliminació puntual",
+      "boardWipes": "Neteja de taula",
       "typeBreakdown": "Desglossament de tipus",
-      "utilityCounts": "Compta d'utilitats",
+      "utilityCounts": "Recompte per funció",
       "reloadPageForData": "Recarrega la pàgina per obtenir dades d'anàlisi."
     },
     "deckManaBalancePanel": {
-      "manaBalance": "Equilibri de mana",
-      "coloredSourceShareVersusColorDemand": "Quota d'origen de color versus demanda de color.",
+      "manaSources": "Fonts de manà",
+      "manaBalance": "Equilibri de manà",
+      "coloredSourceShareVersusColorDemand": "Compara la proporció de fonts i de símbols de manà en els costos.",
       "sources": "fonts",
-      "sourceMix": "Barreja de fonts"
+      "sourceMix": "Barreja de fonts",
+      "demand": "Demanda",
+      "multicolorSourcesNote": "Una font multicolor compta una vegada per cada color que produeix."
     },
     "deckManaCurvePanel": {
-      "manaCurve": "Corba de mana",
+      "averageWithoutLands": "Mitjana sense terres",
+      "manaCurve": "Corba de manà",
       "mainDeckByManaValue": "Baralla principal per valor de manà.",
       "permanents": "Permanents",
-      "spells": "Encanteris",
+      "spells": "Conjurs",
       "sampleHand": "Mostra de mà",
       "sevenRandomCardsFromTheMainDeck": "Set cartes aleatòries de la baralla principal.",
       "drawAgain": "Roba de nou",
       "noCardsAvailable": "No hi ha cartes disponibles.",
-      "manaValue": "Mana value {{ value }}"
+      "manaValue": "Valor de manà {{ value }}"
     },
     "deckCardMenu": {
       "copyQuantityControls": "Controls de quantitat de còpia",
@@ -2769,12 +2830,12 @@
       "text": "Text",
       "spoiler": "Spoiler",
       "planeswalkers": "Planeswalkers",
-      "creatures": "Creatures",
-      "instants": "Instants",
-      "sorceries": "Sorceries",
-      "enchantments": "Enchantments",
-      "artifacts": "Artifacts",
-      "lands": "Lands",
+      "creatures": "Criatures",
+      "instants": "Instantanis",
+      "sorceries": "Conjurs",
+      "enchantments": "Encantaments",
+      "artifacts": "Artefactes",
+      "lands": "Terres",
       "sideboard": "Sideboard",
       "deckWarnings": "Avisos de la baralla",
       "drawArrow": "Dibuixa una fletxa",

@@ -1,0 +1,24 @@
+<div class="section-tabs">
+  <ng-content />
+</div>
+@if (analysisLink(); as link) {
+  <div
+    class="analysis-action"
+    animate.enter="analysis-action-enter"
+    animate.leave="analysis-action-leave"
+  >
+    <div class="analysis-action-inner">
+      <a
+        czButton="primary"
+        class="analysis-advanced-button"
+        [routerLink]="link"
+        [state]="analysisState() ?? undefined"
+        [attr.aria-label]="analysisAriaLabel() | runtimeTranslate"
+      >
+        <lucide-icon name="bar-chart-3" size="17" aria-hidden="true" />
+        <span class="analysis-action-label">{{ 'shared.text.advancedAnalysis' | runtimeTranslate }}</span>
+        <span class="analysis-action-arrow" aria-hidden="true">↗</span>
+      </a>
+    </div>
+  </div>
+}

@@ -33,9 +33,16 @@
       </label>
     </div>
 
-    <footer>
-      <button type="button" class="secondary-button" (click)="cancelled.emit()">{{ 'shared.text.cancel' | runtimeTranslate }}</button>
-      <button type="button" class="primary-button" [disabled]="invalid()" (click)="confirmed.emit()">{{ 'game.powerToughnessDialog.apply' | runtimeTranslate }}</button>
-    </footer>
+    @if (playtest()) {
+      <footer>
+        <button type="button" czButton="secondary" class="secondary-button" (click)="cancelled.emit()">{{ 'shared.text.cancel' | runtimeTranslate }}</button>
+        <button type="button" czButton="primary" class="primary-button" [disabled]="invalid()" (click)="confirmed.emit()">{{ 'game.powerToughnessDialog.apply' | runtimeTranslate }}</button>
+      </footer>
+    } @else {
+      <footer>
+        <button type="button" class="secondary-button" (click)="cancelled.emit()">{{ 'shared.text.cancel' | runtimeTranslate }}</button>
+        <button type="button" class="primary-button" [disabled]="invalid()" (click)="confirmed.emit()">{{ 'game.powerToughnessDialog.apply' | runtimeTranslate }}</button>
+      </footer>
+    }
   </section>
 </div>

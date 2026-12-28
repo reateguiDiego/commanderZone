@@ -50,6 +50,14 @@ export class GameTableHeaderMenuComponent {
   readonly selectedLanguageLabel = computed(() => this.selectedLanguageOption().label);
   readonly selectedLanguageFlagAsset = computed(() => this.selectedLanguageOption().flagAsset);
 
+  @HostListener('keydown.escape')
+  closeOnEscape(): void {
+    if (this.menuOpen()) {
+      this.closeMenu();
+      this.elementRef.nativeElement.querySelector('button')?.focus();
+    }
+  }
+
   @HostListener('document:click', ['$event.target'])
   closeOnOutsideClick(target: EventTarget | null): void {
     if (!(target instanceof Node)) {

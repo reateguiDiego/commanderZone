@@ -26,6 +26,9 @@ import { GameXQuantityStepperComponent } from '../game-x-quantity-stepper/game-x
 import { PreloadCardAlternateFaceDirective } from '../../../../../shared/directives/preload-card-alternate-face.directive';
 import { GameScheduledImageDirective } from '../../directives/game-scheduled-image.directive';
 import { isTheRingCard } from '../../utils/gameplay-card-kind';
+import { basicPlaytestCard, localCardId } from '../../../playtest/playtest-deck';
+import { type DetachedCardPreviewRequest, previewRectFromElement } from '../../models/card-preview.model';
+import { cardPreviewInstance } from '../../utils/card-preview-instance';
 
 export type GameplayCardSearchKind = 'token' | 'emblem' | 'dungeon';
 
@@ -70,6 +73,7 @@ export class TokenSearchModalComponent implements OnChanges, OnDestroy {
   readonly searching = signal(false);
   readonly error = signal<string | null>(null);
   readonly quantity = signal(MIN_TOKEN_QUANTITY);
+  private readonly localCards = signal<readonly Card[]>([]);
   readonly showingSearchResults = computed(() => this.query().trim().length >= 2);
   readonly isTheRingSearch = computed(
     () => this.kind === 'token' && normalizeSearchQuery(this.query()) === THE_RING_SEARCH_QUERY,
@@ -78,6 +82,7 @@ export class TokenSearchModalComponent implements OnChanges, OnDestroy {
     () => this.kind === 'token' && !this.showingSearchResults(),
   );
   readonly deckTokenCards = computed(() => {
+    if (this.localOnly) return [...this.localCards()];
     const seen = new Set<string>();
 
     return this.deckTokens()
@@ -104,18 +109,36 @@ export class TokenSearchModalComponent implements OnChanges, OnDestroy {
   );
 
   @Input() open = false;
+  @Input() showWindowAction = false;
+  @Input() windowActionMode: 'open' | 'return' = 'open';
+  @Output() windowRequested = new EventEmitter<void>();
   @Input() kind: GameplayCardSearchKind = 'token';
   @Input() deckId: string | null = null;
   @Input() pending = false;
+  @Input() localOnly = false;
+  @Input() localTokens: readonly Card[] = [];
+  @Input() previewEnabled = false;
 
   @Output() cardSelected = new EventEmitter<GameplayCardSearchSelection>();
   @Output() closed = new EventEmitter<void>();
+  @Output() previewRequested = new EventEmitter<DetachedCardPreviewRequest>();
+  @Output() previewHidden = new EventEmitter<void>();
+
+  showCardPreview(event: MouseEvent, card: Card): void {
+    if (!this.previewEnabled) return;
+    const target = event.currentTarget as Element | null;
+    this.previewRequested.emit({
+      preview: { card: cardPreviewInstance(card), playerId: '', zone: 'battlefield', sourceRect: previewRectFromElement(target) },
+      viewport: target?.ownerDocument.defaultView ?? null,
+    });
+  }
 
   private searchTimeout: ReturnType<typeof setTimeout> | null = null;
   private searchVersion = 0;
   private loadedDeckId: string | null = null;
 
   ngOnChanges(changes: SimpleChanges): void {
+    if (changes['localTokens'] || changes['localOnly']) this.localCards.set(this.localTokens);
     if (changes['open'] && !this.open) {
       this.resetSearch();
       return;
@@ -129,7 +152,7 @@ export class TokenSearchModalComponent implements OnChanges, OnDestroy {
       this.resetSearch();
     }
 
-    if (this.kind === 'token' && (changes['deckId'] || changes['open'] || changes['kind'])) {
+    if (this.kind === 'token' && !this.localOnly && (changes['deckId'] || changes['open'] || changes['kind'])) {
       void this.loadDeckTokens();
     }
   }
@@ -148,6 +171,13 @@ export class TokenSearchModalComponent implements OnChanges, OnDestroy {
 
     const trimmed = value.trim();
     const version = ++this.searchVersion;
+    if (this.localOnly) {
+      this.searching.set(false);
+      this.error.set(null);
+      this.searchResults.set(this.kind === 'token'
+        ? filterDistinctCardsByQuery([...this.localCards()], trimmed) : []);
+      return;
+    }
     if (this.isTheRingSearch()) {
       this.searchResults.set([]);
       this.searching.set(false);
@@ -192,6 +222,13 @@ export class TokenSearchModalComponent implements OnChanges, OnDestroy {
     }
 
     this.cardSelected.emit({ kind: this.kind, card });
+  }
+
+  createLocalCard(): void {
+    const name = this.query().trim();
+    if (!this.localOnly || this.pending || !name) return;
+    const card = basicPlaytestCard(name, 'local-' + localCardId());
+    this.selectCard({ ...card, typeLine: this.kind === 'token' ? 'Token' : this.kind === 'emblem' ? 'Emblem' : 'Dungeon' });
   }
 
   onQuantityInput(value: string | number): void {

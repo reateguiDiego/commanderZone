@@ -61,6 +61,7 @@ func (s service) communityDeckWrite(ctx context.Context, w http.ResponseWriter, 
 		fail(500, "Internal server error.")
 		return
 	}
+	s.communityCache.invalidateRevision()
 	writeJSON(w, status, result)
 }
 

@@ -1,45 +1,93 @@
-<section class="analysis-panel compact-analysis-panel mana-balance-panel">
-  <div class="analysis-panel-header compact-analysis-header">
-    <div>
-      <h3>{{ 'deckBuilder.deckManaBalancePanel.manaBalance' | runtimeTranslate }}</h3>
-      <p>{{ 'deckBuilder.deckManaBalancePanel.coloredSourceShareVersusColorDemand' | runtimeTranslate }}</p>
+<section class="mana-sources-panel">
+  <h3>{{ 'deckBuilder.deckManaBalancePanel.manaSources' | runtimeTranslate }}</h3>
+  <p class="source-demand">
+    {{ 'common.ui.symbolsInCosts' | runtimeTranslate: { count: symbolCount() } }}
+  </p>
+
+  <div class="source-distribution">
+    <div class="source-donut">
+      @if (store.manaSourceTotal() > 0) {
+        <app-basic-chart [definition]="chart()" (rendered)="chartRendered.set(true)" />
+      }
+      @if (!chartRendered() || store.manaSourceTotal() === 0) {
+        <div class="donut-fallback" [style.background]="fallback()" aria-hidden="true"></div>
+      }
+      <div class="donut-center">
+        <strong>{{ store.manaSourceCardCount() }}</strong>
+        <span>{{ 'deckBuilder.deckManaBalancePanel.sources' | runtimeTranslate }}</span>
+      </div>
+      <svg class="donut-hit-areas" viewBox="0 0 100 100" aria-hidden="true">
+        @for (slice of slices(); track slice.color) {
+          <circle
+            cx="50" cy="50" r="43" pathLength="100"
+            fill="none" stroke="transparent" stroke-width="28"
+            transform="rotate(-90 50 50)"
+            [attr.stroke-dasharray]="slice.size + ' ' + (100 - slice.size)"
+            [attr.stroke-dashoffset]="-slice.start"
+            (mouseenter)="showSource($event, slice.color, slice.title)"
+            (mousemove)="store.moveHoverList($event)"
+            (mouseleave)="store.scheduleHideHoverList()"
+          />
+        }
+      </svg>
     </div>
-    @if (store.manaSourceProfiles().length > 0) {
-      <div class="mana-donut-stack">
-        <div class="mana-donut" [style.background]="store.manaSourceDonutBackground()">
-          <span>
-            <strong>{{ store.manaSourceTotal() }}</strong>
-            <small>{{ 'deckBuilder.deckManaBalancePanel.sources' | runtimeTranslate }}</small>
-          </span>
-        </div>
-        <small>{{ 'deckBuilder.deckManaBalancePanel.sourceMix' | runtimeTranslate }}</small>
-      </div>
-    }
+
+    <div class="source-legend">
+      @for (slice of slices(); track slice.color) {
+        <button
+          type="button" class="source-color"
+          [attr.aria-label]="slice.title | runtimeTranslate"
+          (mouseenter)="showSource($event, slice.color, slice.title)"
+          (mousemove)="store.moveHoverList($event)"
+          (mouseleave)="store.scheduleHideHoverList()"
+          (focus)="focusSource($event, slice.color, slice.title)"
+          (blur)="store.scheduleHideHoverList()"
+          (click)="showSource($event, slice.color, slice.title)"
+        >
+          <app-mana-symbols [symbols]="[slice.color]" />
+          <strong>{{ slice.sourceCount }}</strong>
+        </button>
+      }
+    </div>
   </div>
-  <div class="mana-balance-grid">
-    @for (profile of store.manaSourceProfiles(); track profile.color) {
-      <div class="mana-balance-row">
-        <div class="mana-balance-label">
-          <app-mana-symbols [symbols]="[profile.color]" />
-          <strong>{{ profile.label }}</strong>
-        </div>
-        <div class="mana-balance-metrics">
-          <span>{{ 'common.ui.sourceCount' | runtimeTranslate: { count: profile.sourceCount } }}</span>
-          <strong>{{ 'common.ui.availablePercentage' | runtimeTranslate: { percent: profile.sourcePercent } }}</strong>
-        </div>
-        <div class="mana-balance-bars">
-          <div class="mana-balance-bar source-bar">
-            <span [style.width.%]="profile.sourcePercent"></span>
-          </div>
-          <div class="mana-balance-bar demand-bar">
-            <span [style.width.%]="profile.demandPercent"></span>
-          </div>
-        </div>
-        <div class="mana-balance-notes">
-          <small>{{ 'common.ui.symbolsInCosts' | runtimeTranslate: { count: profile.demandCount } }}</small>
-          <small>{{ 'common.ui.colorNeedsPercentage' | runtimeTranslate: { percent: profile.demandPercent } }}</small>
-        </div>
-      </div>
-    }
-  </div>
+  <p class="source-note">{{ 'deckBuilder.deckManaBalancePanel.multicolorSourcesNote' | runtimeTranslate }}</p>
+
+  @if (store.manaSourceProfiles().length > 0) {
+    <details class="balance-details">
+      <summary>{{ 'deckBuilder.deckManaBalancePanel.manaBalance' | runtimeTranslate }}</summary>
+      <ng-container [ngTemplateOutlet]="balanceContent" />
+    </details>
+  }
 </section>
+
+@if (store.manaSourceProfiles().length > 0) {
+  <section class="mana-balance-panel">
+    <h3>{{ 'deckBuilder.deckManaBalancePanel.manaBalance' | runtimeTranslate }}</h3>
+    <ng-container [ngTemplateOutlet]="balanceContent" />
+  </section>
+}
+
+<ng-template #balanceContent>
+  <p class="balance-description">{{ 'deckBuilder.deckManaBalancePanel.coloredSourceShareVersusColorDemand' | runtimeTranslate }}</p>
+  <div class="balance-legend">
+    <span><i class="legend-source"></i>{{ 'deckBuilder.deckManaBalancePanel.sources' | runtimeTranslate }}</span>
+    <span><i class="legend-demand"></i>{{ 'deckBuilder.deckManaBalancePanel.demand' | runtimeTranslate }}</span>
+  </div>
+  <div class="balance-grid">
+    @for (profile of balanceRows(); track profile.color) {
+      <div class="balance-row">
+        <app-mana-symbols [symbols]="[profile.color]" />
+        <div class="balance-track" aria-hidden="true">
+          <i class="balance-range" [style.left.%]="profile.range.start" [style.width.%]="profile.range.width"></i>
+          <i class="balance-point balance-point--source" [style.left.%]="profile.sourcePercent"></i>
+          <i class="balance-point balance-point--demand" [style.left.%]="profile.demandPercent"></i>
+        </div>
+        <div class="balance-values">
+          <span class="source-value"><span class="visually-hidden">{{ 'deckBuilder.deckManaBalancePanel.sources' | runtimeTranslate }} </span>{{ profile.sourcePercent }}%</span>
+          <span class="value-divider" aria-hidden="true">/</span>
+          <span class="demand-value"><span class="visually-hidden">{{ 'deckBuilder.deckManaBalancePanel.demand' | runtimeTranslate }} </span>{{ profile.demandPercent }}%</span>
+        </div>
+      </div>
+    }
+  </div>
+</ng-template>

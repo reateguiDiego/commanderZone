@@ -66,6 +66,12 @@ footer {
   text-transform: uppercase;
 }
 
+.roll-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
 .roll-modal--big .eyebrow {
   font-size: 0.84rem;
 }
@@ -92,18 +98,8 @@ footer {
   color: var(--roll-text);
 }
 
-.roll-close-button {
-  width: 2rem;
-  padding: 0;
-}
-
 .roll-modal--big .roll-option-button {
   min-height: 3.8rem;
-}
-
-.roll-modal--big .roll-close-button {
-  width: 2.55rem;
-  min-height: 2.55rem;
 }
 
 .roll-options {
@@ -246,4 +242,20 @@ footer {
 .roll-modal--big footer .cz-button {
   min-height: 2.75rem;
   padding-inline: 1.15rem;
+}
+
+:host(:not(.playtest)) {
+  .roll-close-button {
+    width: 2rem;
+    padding: 0;
+  }
+
+  .roll-modal--big .roll-option-button {
+    min-height: 3.8rem;
+  }
+
+  .roll-modal--big .roll-close-button {
+    width: 2.55rem;
+    min-height: 2.55rem;
+  }
 }

@@ -2,10 +2,11 @@ import { RuntimeTranslatePipe } from '../../../core/localization/runtime-transla
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { AuthStore } from '../../../core/auth/auth.store';
 import { DashboardTopCommandersComponent } from './components/dashboard-top-commanders/dashboard-top-commanders.component';
+import { DashboardPlaytestNoticeComponent } from './components/dashboard-playtest-notice/dashboard-playtest-notice.component';
 
 @Component({
   selector: 'app-dashboard-home',
-  imports: [RuntimeTranslatePipe, DashboardTopCommandersComponent],
+  imports: [RuntimeTranslatePipe, DashboardPlaytestNoticeComponent, DashboardTopCommandersComponent],
   templateUrl: './dashboard-home.component.html',
   styleUrl: './dashboard-home.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -65,6 +65,7 @@ const PLAYER_BORDER_VARIANTS = ['#f3dfaa', '#cdd7de', '#cdb8d5', '#d8b6a6', '#bc
   imports: [RuntimeTranslatePipe, LucideAngularModule, OpponentMiniBattlefieldComponent, OpponentCardsTargetComponent, GameTableLongPressDirective, SpecialEntityStripComponent],
   templateUrl: './opponent-mini-board.component.html',
   styleUrl: './opponent-mini-board.component.scss',
+  host: { '[class.activity-board]': 'expanded()' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class OpponentMiniBoardComponent {
@@ -77,6 +78,7 @@ export class OpponentMiniBoardComponent {
   ];
 
   readonly player = input.required<PlayerView>();
+  readonly expanded = input(false);
   readonly players = input<readonly PlayerView[]>([]);
   readonly attachments = input<readonly GameAttachment[]>([]);
   readonly colorAccent = input.required<(player: PlayerView | null) => string>();

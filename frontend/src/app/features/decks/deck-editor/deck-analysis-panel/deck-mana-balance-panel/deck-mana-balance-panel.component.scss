@@ -1,184 +1,267 @@
 :host {
   display: block;
-}
-
-.analysis-panel {
-  display: grid;
-  gap: 0.8rem;
   min-width: 0;
-  padding: 0.95rem 1rem;
-  border: 1px solid rgb(var(--cz-primary-rgb) / 18%);
-  border-radius: 8px;
-  background:
-    linear-gradient(180deg, rgb(var(--cz-surface-rgb) / 72%), rgb(var(--cz-bg-rgb) / 68%));
-  box-shadow: inset 0 1px 0 rgb(var(--cz-text-rgb) / 5%);
+  container: mana-panel / inline-size;
 }
 
-.analysis-panel h3 {
-  margin: 0;
-}
-
-.analysis-panel-header {
-  display: flex;
-  min-width: 0;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 1rem;
-}
-
-.analysis-panel-header p {
-  color: var(--muted);
-}
-
-.compact-analysis-panel {
-  margin-top: 0.35rem;
-}
-
+.mana-sources-panel,
 .mana-balance-panel {
-  grid-template-columns: minmax(15rem, 17rem) minmax(0, 1fr);
-  align-items: center;
-  gap: 1rem;
-}
-
-.mana-balance-grid {
   display: grid;
-  min-width: 0;
   gap: 0.65rem;
+  min-width: 0;
 }
 
-.mana-donut-stack {
-  display: grid;
-  justify-items: center;
-  gap: 0.45rem;
+h3 {
+  margin: 0;
+  color: var(--gold);
+  font-size: clamp(1.15rem, 1.7vw, 1.55rem);
 }
 
-.mana-donut-stack > small {
+.source-demand,
+.source-note,
+.balance-description {
+  margin: 0;
   color: var(--muted);
-  font-size: 0.74rem;
-  font-weight: 700;
-  text-transform: uppercase;
+  font-size: 0.8rem;
+  line-height: 1.45;
 }
 
-.mana-donut {
-  width: 8.4rem;
+.source-note {
+  font-size: 0.72rem;
+}
+
+.source-distribution {
+  display: grid;
+  grid-template-columns: minmax(0, 7rem) minmax(0, 1fr);
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.source-donut {
+  position: relative;
+  width: 100%;
   aspect-ratio: 1;
-  border-radius: 999px;
-  display: grid;
-  place-items: center;
-  border: 1px solid rgb(var(--cz-primary-rgb) / 26%);
-  box-shadow:
-    inset 0 0 0 1.25rem rgb(var(--cz-bg-rgb) / 92%),
-    inset 0 0 0 1.55rem rgb(var(--cz-text-rgb) / 8%),
-    0 14px 32px rgb(var(--cz-bg-rgb) / 26%);
 }
 
-.mana-donut span {
-  display: grid;
-  justify-items: center;
-  gap: 0.05rem;
-  color: var(--text);
+.source-donut app-basic-chart,
+.donut-fallback,
+.donut-hit-areas {
+  position: absolute;
+  inset: 0;
 }
 
-.mana-donut strong {
-  font-size: 1.4rem;
+.donut-hit-areas {
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.donut-hit-areas circle {
+  pointer-events: stroke;
+  cursor: help;
+}
+
+.donut-fallback {
+  border-radius: 50%;
+  mask: radial-gradient(circle, transparent 50%, #000 51%);
+}
+
+.donut-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.donut-center strong {
+  color: var(--gold);
+  font-size: 1.45rem;
   line-height: 1;
 }
 
-.mana-donut small {
+.donut-center span {
   color: var(--muted);
-  font-size: 0.66rem;
-  font-weight: 700;
-  text-transform: uppercase;
+  font-size: 0.65rem;
 }
 
-.mana-balance-row {
+.source-legend {
   display: grid;
-  grid-template-columns: minmax(0, 8rem) minmax(6.5rem, auto) minmax(8rem, 1fr) minmax(0, 13rem);
-  gap: 0.5rem;
-  align-items: center;
-  min-width: 0;
-  padding: 0.48rem 0.55rem;
-  border: 1px solid rgb(var(--cz-text-rgb) / 6%);
-  border-radius: 7px;
-  background: rgb(var(--cz-bg-rgb) / 16%);
+  grid-template-columns: repeat(auto-fit, minmax(3.2rem, 1fr));
+  gap: 0.45rem 0.5rem;
 }
 
-.mana-balance-label,
-.mana-balance-bars {
-  min-width: 0;
-}
-
-.mana-balance-label {
+.source-color,
+.balance-legend,
+.balance-legend span,
+.balance-values {
   display: flex;
   align-items: center;
-  gap: 0.4rem;
 }
 
-.mana-balance-label strong {
-  overflow: hidden;
-  text-overflow: ellipsis;
+.source-color {
+  gap: 0.25rem;
+  padding: 0.15rem;
+  border: 0;
+  border-radius: 0.35rem;
+  background: transparent;
+  cursor: help;
   white-space: nowrap;
 }
 
-.mana-balance-metrics,
-.mana-balance-notes {
-  display: flex;
-  min-width: 0;
+.source-color:hover,
+.source-color:focus-visible {
+  background: rgb(var(--cz-primary-rgb) / 12%);
+  outline: 1px solid rgb(var(--cz-primary-rgb) / 40%);
+}
+
+.source-color strong {
+  color: var(--cz-text);
+  font-size: 0.9rem;
+}
+
+.balance-details {
+  margin-top: 0.15rem;
+}
+
+.balance-details summary {
+  margin-bottom: 0.55rem;
+  color: var(--gold);
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.mana-balance-panel {
+  display: none;
+}
+
+.balance-legend {
   flex-wrap: wrap;
-  align-items: center;
-  gap: 0.45rem;
+  gap: 0.4rem 1rem;
   color: var(--muted);
-  font-size: 0.73rem;
+  font-size: 0.75rem;
 }
 
-.mana-balance-bar {
-  height: 0.48rem;
+.balance-legend span {
+  gap: 0.35rem;
+}
+
+.balance-legend i {
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+}
+
+.legend-source,
+.balance-point--source {
+  background: var(--cz-primary);
+}
+
+.legend-demand,
+.balance-point--demand {
+  background: var(--cz-info);
+}
+
+.balance-grid {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.balance-row {
+  display: grid;
+  grid-template-columns: auto minmax(2.5rem, 1fr) auto;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.balance-track {
+  position: relative;
+  height: 0.35rem;
+  margin-inline: 0.35rem;
   border-radius: 999px;
-  background: rgb(var(--cz-text-rgb) / 8%);
-  overflow: hidden;
+  background: rgb(var(--cz-text-rgb) / 10%);
 }
 
-.mana-balance-bar span {
-  display: block;
+.balance-range {
+  position: absolute;
   height: 100%;
   border-radius: inherit;
-}
-
-.source-bar span {
   background: linear-gradient(90deg, var(--cz-primary), var(--cz-info));
+  opacity: 0.55;
 }
 
-.demand-bar span {
-  background: linear-gradient(90deg, rgb(var(--cz-text-rgb) / 55%), rgb(var(--cz-text-rgb) / 22%));
+.balance-point {
+  position: absolute;
+  top: 50%;
+  width: 0.72rem;
+  height: 0.72rem;
+  border: 1px solid rgb(var(--cz-bg-rgb) / 75%);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
 }
 
-.mana-balance-notes {
-  justify-content: flex-end;
+.balance-point--demand {
+  width: 0.48rem;
+  height: 0.48rem;
+  border: 0;
+  box-shadow: 0 0 0 1px rgb(var(--cz-bg-rgb) / 55%);
 }
 
-@media (max-width: 1320px) {
+.balance-values {
+  gap: 0.2rem;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.source-value {
+  color: var(--cz-primary);
+}
+
+.demand-value {
+  color: var(--cz-info);
+}
+
+.value-divider {
+  color: var(--muted);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@container mana-panel (max-width: 18rem) {
+  .source-distribution {
+    grid-template-columns: minmax(0, 6rem) minmax(0, 1fr);
+    gap: 0.55rem;
+  }
+
+  .balance-row {
+    gap: 0.4rem;
+  }
+}
+
+@container deck-analysis (min-width: 1600px) {
+  .mana-sources-panel {
+    grid-area: sources;
+    align-self: start;
+  }
+
+  .balance-details {
+    display: none;
+  }
+
   .mana-balance-panel {
-    grid-template-columns: minmax(12rem, 14rem) minmax(0, 1fr);
-  }
-
-  .mana-balance-row {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  }
-
-  .mana-balance-bars,
-  .mana-balance-notes {
-    grid-column: 1 / -1;
-  }
-
-  .mana-balance-notes {
-    justify-content: flex-start;
-  }
-}
-
-@media (max-width: 720px) {
-  .mana-balance-panel,
-  .mana-balance-row {
-    grid-template-columns: minmax(0, 1fr);
+    display: grid;
+    grid-area: balance;
+    align-self: start;
   }
 }

@@ -73,19 +73,22 @@
     />
 
     <section class="panel">
-      <app-tab-list
-        class="deck-tabs"
-        [items]="tabItems()"
-        [activeId]="store.visibleActiveTab()"
-        [ariaLabel]="'deckBuilder.deckEditor.deckEditorSections'"
-        (tabSelected)="selectDeckTab($event)"
-      />
+      <app-deck-section-navigation
+        class="deck-section-navigation"
+        [analysisLink]="store.visibleActiveTab() === 'analysis' ? advancedAnalysisLink(deck) : null"
+        [analysisState]="advancedAnalysisState(deck)"
+      >
+        <app-tab-list
+          class="deck-tabs"
+          [items]="tabItems()"
+          [activeId]="store.visibleActiveTab()"
+          [ariaLabel]="'deckBuilder.deckEditor.deckEditorSections'"
+          (tabSelected)="selectDeckTab($event)"
+        />
+      </app-deck-section-navigation>
 
       @if (store.visibleActiveTab() === 'analysis') {
-        <app-deck-analysis-panel
-          [advancedAnalysisLink]="advancedAnalysisLink(deck)"
-          [advancedAnalysisState]="advancedAnalysisState(deck)"
-        />
+        <app-deck-analysis-panel />
       } @else if (store.visibleActiveTab() === 'validation') {
         <div class="button-row wrap-row">
           <button
@@ -447,33 +450,11 @@
     }
 
     @if (store.hoverList(); as hover) {
-      <div class="analysis-hover-list" [style.top.px]="hover.top" [style.left.px]="hover.left">
-        <strong>{{ hover.title }}</strong>
-        @if (hover.sections?.length) {
-          @for (section of hover.sections; track section.title) {
-            <section class="analysis-hover-section">
-              <h4>{{ section.title }}</h4>
-              @if (section.items.length > 0) {
-                <ul>
-                  @for (item of section.items; track item) {
-                    <li>{{ item }}</li>
-                  }
-                </ul>
-              } @else {
-                <span>{{ 'deckBuilder.deckEditor.noCards' | runtimeTranslate }}</span>
-              }
-            </section>
-          }
-        } @else if (hover.items.length > 0) {
-          <ul>
-            @for (item of hover.items; track item) {
-              <li>{{ item }}</li>
-            }
-          </ul>
-        } @else {
-          <span>{{ 'deckBuilder.deckEditor.noCards' | runtimeTranslate }}</span>
-        }
-      </div>
+      <app-deck-analysis-tooltip
+        [hover]="hover"
+        (entered)="store.cancelHideHoverList()"
+        (dismissed)="store.hideHoverList()"
+      />
     }
 
     <app-modal

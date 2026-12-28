@@ -35,6 +35,10 @@ test('chat messages are synchronized between two isolated player sessions', asyn
 
     await expect(pageA.locator('.game-screen')).toBeVisible();
     await expect(pageB.locator('.game-screen')).toBeVisible();
+    await Promise.all([
+      pageA.getByRole('button', { name: /Understood|Entendido/i }).click(),
+      pageB.getByRole('button', { name: /Understood|Entendido/i }).click(),
+    ]);
 
     await openChat(pageA);
     await openChat(pageB);

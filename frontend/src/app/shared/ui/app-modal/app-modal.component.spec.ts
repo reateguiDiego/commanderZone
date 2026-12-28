@@ -51,7 +51,7 @@ describe('AppModalComponent', () => {
     const header = fixture.nativeElement.querySelector('header') as HTMLElement;
 
     expect(panel.classList).toContain('modal-panel-has-close-button');
-    expect(getComputedStyle(header).paddingInlineEnd).toBe('3.35rem');
+    expect(getComputedStyle(header).paddingInlineEnd).toBe('3.55rem');
   });
 
   it('can render a header image after the message and centered in the modal body', () => {

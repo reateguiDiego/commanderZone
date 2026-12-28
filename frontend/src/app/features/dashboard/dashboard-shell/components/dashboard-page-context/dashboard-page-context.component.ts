@@ -13,11 +13,12 @@ import { TooltipComponent } from '../../../../../shared/ui/tooltip/tooltip.compo
 import { DeckVisibilityPillComponent } from '../../../../../shared/components/deck-visibility-pill/deck-visibility-pill.component';
 import { DeckHeaderEditControlComponent } from '../../../../../shared/ui/deck-header-edit-control/deck-header-edit-control.component';
 import { DeckHeaderNameEditorComponent } from '../../../../../shared/ui/deck-header-name-editor/deck-header-name-editor.component';
+import { isPlaytestAvailable, PlaytestButtonComponent } from '../../../../../shared/ui/playtest-button/playtest-button.component';
 import { DeviceProfileService } from '../../../../../shared/services/device-profile.service';
 
 @Component({
   selector: 'app-dashboard-page-context',
-  imports: [NgTemplateOutlet, RuntimeTranslatePipe, LucideAngularModule, BackButtonComponent, BracketPillComponent, CzButtonDirective, HeroRuleComponent, PlayerInfoComponent, TextFitDirective, TooltipComponent, DeckVisibilityPillComponent, DeckHeaderEditControlComponent, DeckHeaderNameEditorComponent],
+  imports: [NgTemplateOutlet, RuntimeTranslatePipe, LucideAngularModule, BackButtonComponent, BracketPillComponent, CzButtonDirective, HeroRuleComponent, PlayerInfoComponent, TextFitDirective, TooltipComponent, DeckVisibilityPillComponent, DeckHeaderEditControlComponent, DeckHeaderNameEditorComponent, PlaytestButtonComponent],
   templateUrl: './dashboard-page-context.component.html',
   styleUrls: [
     './dashboard-page-context.component.scss',
@@ -29,6 +30,7 @@ import { DeviceProfileService } from '../../../../../shared/services/device-prof
 })
 export class DashboardPageContextComponent {
   private readonly device = inject(DeviceProfileService);
+  readonly canShowPlaytest = computed(() => isPlaytestAvailable(this.device));
   readonly isMobileHeader = computed(() => {
     const width = this.device.profile().width;
     return width > 0 && width <= 720;

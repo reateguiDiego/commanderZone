@@ -225,5 +225,6 @@ func (s service) duplicateOwnedDeck(ctx context.Context, w http.ResponseWriter, 
 		internal(err)
 		return
 	}
+	s.communityCache.invalidateRevision()
 	writeJSON(w, 201, map[string]any{"deck": result})
 }

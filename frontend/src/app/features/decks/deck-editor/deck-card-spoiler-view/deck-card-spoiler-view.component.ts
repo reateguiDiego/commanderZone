@@ -7,9 +7,11 @@ import {
   computed,
   DestroyRef,
   ElementRef,
+  NgZone,
   PLATFORM_ID,
   QueryList,
   ViewChildren,
+  afterNextRender,
   effect,
   inject,
   input,
@@ -37,9 +39,11 @@ import { deckSectionLucideIcon } from '../deck-section-icons';
 import { DeckTokenSourcesComponent } from '../deck-token-sources/deck-token-sources.component';
 import { DeviceProfileService } from '../../../../shared/services/device-profile.service';
 import { PreloadCardAlternateFaceDirective } from '../../../../shared/directives/preload-card-alternate-face.directive';
+import { RememberCardImageDirective } from '../../../../shared/directives/remember-card-image.directive';
 import { bestCardFaceImage, bestCardImage } from '../../../../shared/utils/card-image';
 import { isLandscapeCardFace } from '../../../../shared/utils/card-reading-orientation';
 import { ImagePreloadQueueService, type ImagePreloadRequest } from '../../../../shared/services/image-preload-queue.service';
+import { SpoilerCardMotion } from './spoiler-card-motion';
 
 const MOBILE_IMAGE_BATCH_SIZE = 12;
 const MOBILE_IMAGE_PRELOAD_MARGIN = '720px 0px';
@@ -72,6 +76,7 @@ function spoilerSectionSize(group: DeckCardGroup): SpoilerSectionSize {
     DeckCardMenuComponent,
     DeckCosmeticsSectionComponent,
     PreloadCardAlternateFaceDirective,
+    RememberCardImageDirective,
     DeckTokenSourcesComponent,
   ],
   templateUrl: './deck-card-spoiler-view.component.html',
@@ -99,6 +104,8 @@ export class DeckCardSpoilerViewComponent implements AfterViewInit {
   private readonly imagePreloadQueue = inject(ImagePreloadQueueService);
   private readonly documentRef = inject(DOCUMENT);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly zone = inject(NgZone);
   private readonly changeTracker = new DeckCardChangeTracker(undefined, true);
   readonly recentlyUpdatedEntryIds = this.changeTracker.recentlyUpdatedEntryIds;
   readonly battleFaces = [false, true] as const;
@@ -111,6 +118,12 @@ export class DeckCardSpoilerViewComponent implements AfterViewInit {
   @ViewChildren('spoilerCard') private readonly spoilerCards!: QueryList<ElementRef<HTMLElement>>;
 
   constructor() {
+    let motion: SpoilerCardMotion | null = null;
+    afterNextRender(() => {
+      this.zone.runOutsideAngular(() => {
+        motion = new SpoilerCardMotion(this.host.nativeElement, () => this.device.hasHover());
+      });
+    });
     this.store.hideCardPreview();
     effect(() => this.changeTracker.track(this.store.cardGroups()));
 
@@ -155,6 +168,7 @@ export class DeckCardSpoilerViewComponent implements AfterViewInit {
     });
 
     this.destroyRef.onDestroy(() => {
+      motion?.destroy();
       this.changeTracker.destroy();
       this.imageObserver?.disconnect();
       for (const preload of this.pendingImagePreloads.values()) {

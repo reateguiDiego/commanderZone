@@ -44,6 +44,71 @@ describe('CommunityDeckInspectorComponent', () => {
     ) as HTMLAnchorElement | null;
     expect(advancedAnalysisLink?.getAttribute('href')).toBe('/community/decks/community-deck-slug/analysis');
   });
+
+  it('orders type and utility counts from highest to lowest', async () => {
+    await TestBed.configureTestingModule({
+      imports: [CommunityDeckInspectorComponent],
+      providers: [
+        provideRouter([]),
+        importProvidersFrom(LucideAngularModule.pick({ BarChart3, ChevronDown, History, Layers3, SearchX, ShieldCheck, Shuffle })),
+        CommunityDeckViewerStore,
+        { provide: DECK_VIEW_STORE, useExisting: CommunityDeckViewerStore },
+        { provide: DECK_ANALYSIS_STORE, useExisting: CommunityDeckViewerStore },
+      ],
+    }).compileComponents();
+
+    const deck = {
+      ...buildDeckDetail(),
+      cards: [
+        deckCard('removal', 'main', { ...card('Removal', 'Instant', '{W}', ['W']), oracleText: 'Destroy target creature.' }),
+        deckCard('ramp', 'main', { ...card('Ramp', 'Sorcery', '{G}', ['G']), oracleText: 'Add one mana of any color.' }, 2),
+        deckCard('draw', 'main', { ...card('Draw', 'Creature', '{G}', ['G']), oracleText: 'Draw a card.' }, 3),
+        deckCard('land', 'main', card('Forest', 'Basic Land — Forest', null, ['G']), 8),
+      ],
+    };
+    TestBed.inject(CommunityDeckViewerStore).setDeck(deck);
+    const fixture = TestBed.createComponent(CommunityDeckInspectorComponent);
+    fixture.componentRef.setInput('deck', deck);
+    fixture.detectChanges();
+
+    const counts = (selector: string) => Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll(selector),
+      (element) => Number(element.textContent?.trim()),
+    );
+    expect(counts('.analysis-types .analysis-list-count')).toEqual([8, 3, 2, 1]);
+    expect(counts('.analysis-utilities .analysis-list-count')).toEqual([3, 2, 1]);
+  });
+
+  it('counts each mana source card once even when it produces multiple colors', () => {
+    TestBed.configureTestingModule({ providers: [CommunityDeckViewerStore] });
+    const dualLand = {
+      ...card('Dual Land', 'Land', null, ['W', 'U']),
+      oracleText: '{T}: Add {W} or {U}.',
+    };
+    const store = TestBed.inject(CommunityDeckViewerStore);
+    store.setDeck({ ...buildDeckDetail(), cards: [deckCard('dual-land', 'main', dualLand, 2)] });
+    expect(store.manaSourceCardCount()).toBe(2);
+    expect(store.manaSourceTotal()).toBe(4);
+  });
+
+  it('excludes colored sources and costs for a colorless commander', () => {
+    TestBed.configureTestingModule({ providers: [CommunityDeckViewerStore] });
+    const commander = card('Colorless Commander', 'Legendary Creature', null, []);
+    const redLand = { ...card('Red Land', 'Land', null, ['R']), oracleText: '{T}: Add {R}.' };
+    const redSpell = card('Red Spell', 'Instant', '{R}', ['R']);
+    const store = TestBed.inject(CommunityDeckViewerStore);
+    store.setDeck({
+      ...buildDeckDetail(),
+      commanders: [commander],
+      cards: [
+        deckCard('commander', 'commander', commander),
+        deckCard('land', 'main', redLand),
+        deckCard('spell', 'main', redSpell),
+      ],
+    });
+
+    expect(store.manaSourceProfiles()).toEqual([]);
+  });
 });
 
 function buildDeckDetail(): CommunityDeckDetail {

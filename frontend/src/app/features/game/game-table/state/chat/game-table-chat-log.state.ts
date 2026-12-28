@@ -284,12 +284,36 @@ export class GameTableChatLogState {
   }
 
   private renderableLogEntry(snapshot: GameSnapshot | null, entry: RawGameLogEntry): GameLogEntry {
+    const normalized = this.normalizeRandomSelectionLog(snapshot, entry);
+    return {
+      ...normalized,
+      message: this.logMessage(snapshot, normalized),
+      createdAt: normalized.createdAt ?? '',
+      actorId: normalized.actorId ?? null,
+      displayName: normalized.displayName ?? null,
+    };
+  }
+
+  private normalizeRandomSelectionLog(snapshot: GameSnapshot | null, entry: RawGameLogEntry): RawGameLogEntry {
+    if (entry.type !== 'zone.random_card.selected') {
+      return entry;
+    }
+
+    const params = this.recordParam(entry.params);
+    const actorId = this.stringParam(params, 'actorPlayerId')
+      ?? (entry.actorId && snapshot?.players[entry.actorId] ? entry.actorId : entry.cardPlayerId)
+      ?? entry.actorId;
+    const zone = this.stringParam(params, 'fromZone') ?? entry.cardZone;
+    if (!actorId || !zone) {
+      return entry;
+    }
+
     return {
       ...entry,
-      message: this.logMessage(snapshot, entry),
-      createdAt: entry.createdAt ?? '',
-      actorId: entry.actorId ?? null,
-      displayName: entry.displayName ?? null,
+      actorId,
+      subject: { kind: 'player', playerId: actorId },
+      i18nKey: 'gameLog.zone.randomSelected',
+      params: { ...params, actorPlayerId: actorId, fromZone: zone },
     };
   }
 
@@ -299,9 +323,12 @@ export class GameTableChatLogState {
     }
 
     const params = this.logTranslationParams(snapshot, entry);
-    const translated = this.translateRuntime(entry.i18nKey, params);
+    const key = entry.i18nKey === 'gameLog.zone.randomSelected' && !params['cardName']
+      ? 'gameLog.zone.randomSelectedHidden'
+      : entry.i18nKey;
+    const translated = this.translateRuntime(key, params);
 
-    return translated === entry.i18nKey
+    return translated === key
       ? entry.message ?? ''
       : translated;
   }
@@ -328,7 +355,9 @@ export class GameTableChatLogState {
       toZone: this.zoneLabel(this.stringParam(params, 'toZone')),
       counter: this.counterLabel(params['counter']),
       value: params['value'] ?? '',
-      cardName: params['cardName'] ?? '',
+      cardName: params['cardName'] || (entry.type === 'zone.random_card.selected' && entry.cardInstanceId
+        ? this.cardByInstanceId(snapshot, entry.cardInstanceId)?.name ?? entry.refs?.cards?.[entry.cardInstanceId]?.name ?? ''
+        : ''),
       faceName: params['faceName'] ?? '',
       previousPower: params['previousPower'] ?? '',
       previousToughness: params['previousToughness'] ?? '',

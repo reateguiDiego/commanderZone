@@ -227,5 +227,7 @@ func (s service) adminImpersonateUser(w http.ResponseWriter, r *http.Request, pr
 		fail()
 		return
 	}
+	s.activity.invalidate(actor.id)
+	s.activity.invalidate(targetID)
 	writeJSON(w, 200, map[string]any{"token": token, "user": user, "impersonation": map[string]any{"active": true, "impersonatorId": actor.id, "targetUserId": targetID}})
 }

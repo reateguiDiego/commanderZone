@@ -43,6 +43,7 @@
   position: relative;
   box-sizing: border-box;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-self: center;
   justify-self: center;
   gap: 1rem;
@@ -81,6 +82,25 @@
   padding: 0;
   border-radius: 8px;
   line-height: 0;
+}
+
+.modal-window-action {
+  position: absolute;
+  top: 0.85rem;
+  right: 0.85rem;
+  z-index: 1;
+}
+
+.modal-panel-has-close-button .modal-window-action {
+  right: 3.55rem;
+}
+
+.modal-panel-has-window-action header {
+  padding-inline-end: 3.55rem;
+}
+
+.modal-panel-has-window-action.modal-panel-has-close-button header {
+  padding-inline-end: 6.3rem;
 }
 
 .modal-close-button:hover {
@@ -266,11 +286,12 @@
 
 .modal-panel header {
   display: grid;
+  min-width: 0;
   gap: 0.35rem;
 }
 
 .modal-panel-has-close-button header {
-  padding-inline-end: 3.35rem;
+  padding-inline-end: 3.55rem;
 }
 
 .modal-header-image {
@@ -311,6 +332,11 @@
   min-width: 0;
   font-size: calc(var(--modal-title-font-size, 1em) * var(--cz-text-fit-scale, 1));
   white-space: nowrap;
+}
+
+.modal-panel-has-close-button .modal-title-row h2 {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .modal-header-rule {

@@ -22,11 +22,16 @@
       [class.modal-panel-success]="success"
       [class.modal-panel-overflow-visible]="panelOverflow === 'visible'"
       [class.modal-panel-has-close-button]="showCloseButton"
+      [class.modal-panel-has-window-action]="showWindowAction"
       [style.min-height]="panelMinHeight"
       (click)="$event.stopPropagation()"
     >
+      @if (showWindowAction) {
+        <app-window-action class="modal-window-action" [mode]="windowActionMode" (pressed)="windowRequested.emit()" />
+      }
       @if (showCloseButton) {
         <button
+          czCloseButton
           czButton="icon"
           czButtonSize="sm"
           [czButtonTone]="danger ? 'danger' : success ? 'success' : 'danger'"
@@ -35,9 +40,7 @@
           type="button"
           [attr.aria-label]="closeLabel | runtimeTranslate"
           (click)="close.emit()"
-        >
-          <lucide-icon name="x" size="18" />
-        </button>
+        ></button>
       }
 
       @if (

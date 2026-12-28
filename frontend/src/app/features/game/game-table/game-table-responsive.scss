@@ -756,6 +756,20 @@
   }
 }
 
+@container game-table-surface (min-width: 32rem) and (max-width: 1625px) {
+  // The detached activity panel no longer needs a header column.
+  .player-strip.game-table-main-top.activity-detached {
+    grid-template-columns:
+      var(--game-top-summary-column)
+      var(--game-top-turn-column)
+      var(--game-top-extras-column);
+  }
+
+  .player-strip.game-table-main-top.activity-detached > app-game-ad-banner {
+    display: block;
+  }
+}
+
 @media (max-height: 768px) and (max-width: 1180px) {
   // Square keeps its battlefield layout, but its constrained header uses the
   // exact Grid header height and content arrangement.
@@ -787,4 +801,16 @@
   .player-sidebar:is(.opponents-open, :hover, :focus-within) {
     z-index: 900;
   }
+}
+
+.table-surface.playtest {
+  --game-side-column-width: 0px;
+  --game-zone-dock-width: min(36rem, 48vw);
+  --game-zone-dock-overlap: var(--game-zone-dock-width);
+  grid-template-columns: minmax(0, 1fr) 0;
+  grid-template-rows: var(--game-log-overlay-peek-height) minmax(0, 1fr) var(--game-zone-row-height);
+  grid-template-areas:
+    "mainTop mainTop"
+    "board opponents"
+    "board zones";
 }

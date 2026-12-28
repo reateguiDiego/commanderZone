@@ -22,7 +22,7 @@
   padding: 0.08rem 0.32rem;
   background: rgb(var(--cz-text-rgb) / 2%);
   color: rgb(var(--cz-text-rgb) / 72%);
-  font-size: clamp(0.5rem, 0.64vw, 0.58rem);
+  font-size: var(--compact-checkbox-font-size, clamp(0.5rem, 0.64vw, 0.58rem));
   font-weight: 900;
   line-height: 1;
   text-transform: uppercase;

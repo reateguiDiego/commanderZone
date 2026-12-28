@@ -47,7 +47,11 @@ export class GameTableSnapshotCoordinatorState {
     const nextSnapshot = this.cardsState.applyOptimisticCardCounters(counterSnapshot);
     this.pendingTransferState.reconcileSnapshot(nextSnapshot);
     this.core.snapshot.set(nextSnapshot);
-    this.libraryImagePreloads.sync(nextSnapshot);
+    if (this.core.isPlaytest) {
+      this.libraryImagePreloads.sync(nextSnapshot, false);
+    } else {
+      this.libraryImagePreloads.sync(nextSnapshot);
+    }
     context.openRevealedLibraryFromSnapshot(nextSnapshot);
   }
 }

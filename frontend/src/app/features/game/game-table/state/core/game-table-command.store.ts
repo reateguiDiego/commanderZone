@@ -28,6 +28,7 @@ export class GameTableCommandStore {
   private readonly pendingTransferRegistrar = inject(GameTablePendingTransferRegistrarState);
   private readonly pendingTransferState = inject(GameTablePendingTransferState);
   private readonly websocketCommands = inject(GameTableWebsocketGameplayService);
+  private activeCommand: Promise<void> | null = null;
 
   async command(context: GameTableCommandContext, type: GameCommandType, payload: Record<string, unknown>, force = false): Promise<void> {
     const gameId = this.core.gameId();
@@ -50,8 +51,10 @@ export class GameTableCommandStore {
     this.core.error.set(null);
     this.pendingTransferRegistrar.register(type, payload);
 
+    const execution = this.sendAndApplyCommand(context, gameId, type, payload);
+    this.activeCommand = execution;
     try {
-      await this.sendAndApplyCommand(context, gameId, type, payload);
+      await execution;
     } catch (error) {
       this.pendingTransferState.clear();
       this.dropFeedbackState.clearPendingBattlefieldEntries();
@@ -62,7 +65,15 @@ export class GameTableCommandStore {
         this.core.error.set(message);
       }
     } finally {
+      if (this.activeCommand === execution) this.activeCommand = null;
       this.core.pending.set(false);
+    }
+  }
+
+  async waitForIdle(): Promise<void> {
+    while (this.activeCommand) {
+      // The command handler reports failures to the table.
+      await this.activeCommand.catch(() => undefined);
     }
   }
 

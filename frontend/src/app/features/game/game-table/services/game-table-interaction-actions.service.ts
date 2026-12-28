@@ -129,6 +129,7 @@ export class GameTableInteractionActionsService {
       suppressRandomSelect?: boolean;
       sourceRect?: GameContextMenu['sourceRect'];
       menuPosition?: { x: number; y: number };
+      viewport?: Window | null;
       forceOpenLeft?: boolean;
     } = {},
   ): void {
@@ -151,7 +152,7 @@ export class GameTableInteractionActionsService {
       forceOpenLeft: options.forceOpenLeft,
     };
     if (options.menuPosition) {
-      this.uiState.openContextMenuAt(options.menuPosition, target);
+      this.uiState.openContextMenuAt(options.menuPosition, target, options.viewport);
       return;
     }
 

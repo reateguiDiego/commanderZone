@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -96,5 +97,49 @@ func TestCommunityBracketRefreshAndSnapshotCopy(t *testing.T) {
 	rows = analysisList(read()["decks"])
 	if len(rows) != 1 || analysisMap(rows[0])["copies"] != float64(1) {
 		t.Fatal(rows)
+	}
+	r = httptest.NewRequest("POST", "/community/decks/"+deck+"/like", nil)
+	r.Header.Set("Authorization", "Bearer "+loginJWT(secret, viewer, []string{"ROLE_USER"}, now, time.Hour))
+	w = httptest.NewRecorder()
+	s.ServeHTTP(w, r)
+	if w.Code != 200 || analysisPath(analysisList(read()["decks"])[0].(map[string]any), "likes") != float64(1) {
+		t.Fatal(w.Code, w.Body.String())
+	}
+	for _, authenticated := range []bool{true, false} {
+		r = httptest.NewRequest("GET", "/community/decks/"+deck, nil)
+		if authenticated {
+			r.Header.Set("Authorization", "Bearer "+loginJWT(secret, viewer, []string{"ROLE_USER"}, now, time.Hour))
+		}
+		w = httptest.NewRecorder()
+		s.ServeHTTP(w, r)
+		var detail map[string]any
+		if err := json.Unmarshal(w.Body.Bytes(), &detail); err != nil || w.Code != 200 || analysisPath(detail, "deck", "likedByViewer") != authenticated || w.Header().Get("X-CZ-Cache") != "" {
+			t.Fatal(w.Code, w.Body.String(), err)
+		}
+	}
+	profile := func() string {
+		r := httptest.NewRequest("GET", "/community/users/"+owner[len(owner)-20:], nil)
+		w := httptest.NewRecorder()
+		s.ServeHTTP(w, r)
+		if w.Code != 200 {
+			t.Fatal(w.Code, w.Body.String())
+		}
+		return w.Header().Get("X-CZ-Cache")
+	}
+	profile()
+	if profile() != "hit" {
+		t.Fatal("profile not cached")
+	}
+	exec("UPDATE app_user SET display_name=$2 WHERE id=$1", owner, "new"+owner[len(owner)-12:])
+	if profile() != "miss" {
+		t.Fatal("external profile update was not detected")
+	}
+	// A committed visibility change must invalidate even a warm revision.
+	r = httptest.NewRequest("PATCH", "/decks/"+deck, strings.NewReader(`{"visibility":"private"}`))
+	r.Header.Set("Authorization", "Bearer "+loginJWT(secret, owner, []string{"ROLE_USER"}, now, time.Hour))
+	w = httptest.NewRecorder()
+	s.ServeHTTP(w, r)
+	if w.Code != 200 || len(analysisList(read()["decks"])) != 0 {
+		t.Fatal(w.Code, w.Body.String())
 	}
 }

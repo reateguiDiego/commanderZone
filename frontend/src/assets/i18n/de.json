@@ -1,4 +1,14 @@
 {
+  "playtestSession": {
+    "label": "Playtest",
+    "inUse": "Dieser Playtest ist bereits in einem anderen Tab geöffnet. Schließe ihn, um fortzufahren.",
+    "lockUnavailable": "Dieser Browser kann den Playtest nicht vor gleichzeitigen Änderungen schützen. Verwende eine sichere Verbindung.",
+    "saveUnavailable": "Diese Partie konnte nicht gespeichert werden. Sie wurde möglicherweise in einem anderen Tab ersetzt oder der lokale Speicher ist voll.",
+    "backToDecks": "Zurück zu den Decks",
+    "missingDeck": "Das Deck für diesen Playtest wurde nicht gefunden. Öffne den Playtest über ein Deck.",
+    "actionFailed": "Die lokale Aktion konnte nicht abgeschlossen werden."
+  },
+  "gameplayPopout": {"activityTitle":"Spielaktivität","openWindow":"In Fenster öffnen","returnToTable":"Zurück zum Tisch","windowBlocked":"Der Browser hat das Fenster blockiert. Erlaube Pop-ups, um es zu öffnen."},
   "reports": {
     "actions": { "reportPlayer": "Spieler melden", "reportMessage": "Nachricht melden" },
     "modal": { "title": "Melden", "submit": "Meldung senden", "reporting": "Meldung über {{ name }}", "categoryLabel": "Kategorie", "commentLabel": "Zusätzliche Angaben", "commentPlaceholder": "Beschreibe, was passiert ist.", "commentRequiredHint": "Bitte beschreibe das Problem.", "commentRequired": "Für diese Kategorie ist eine Beschreibung erforderlich.", "success": "Deine Meldung wurde gesendet.\nDanke, dass du hilfst, CommanderZone einladend zu halten." },
@@ -386,6 +396,13 @@
   },
   "navigation": {
     "dashboard": {
+      "savedPlaytest": {
+        "existingTitle": "Du hast bereits einen Playtest begonnen",
+        "existingMessage": "Wenn du einen neuen startest, wird der vorherige gelöscht.",
+        "new": "Neu",
+        "title": "Du hast einen laufenden Playtest",
+        "resume": "Fortsetzen"
+      },
       "dashboardHome": {
         "commandersArrivalHeadline": "Deine Kommandeure warten auf ihren Einsatz",
         "welcome": "Willkommen"
@@ -1195,6 +1212,23 @@
     }
   },
   "gameLog": {
+    "mulligan": {
+      "scryConfirmed": "{{ actor }} hat das Sichten beim Mulligan abgeschlossen.",
+      "kept": "{{ actor }} hat die Hand behalten.",
+      "taken": "{{ actor }} hat einen Mulligan genommen."
+    },
+    "attachment": {
+      "removed": "{{ actor }} hat eine Karte gelöst.",
+      "created": "{{ actor }} hat eine Karte angelegt."
+    },
+    "arrow": {
+      "removed": "{{ actor }} hat einen Pfeil entfernt.",
+      "created": "{{ actor }} hat einen Pfeil erstellt."
+    },
+    "stack": {
+      "itemRemoved": "{{ actor }} hat einen Eintrag vom Stapel entfernt.",
+      "cardAdded": "{{ actor }} hat eine Karte auf den Stapel gelegt."
+    },
     "history": {
       "loading": "Spielprotokoll wird geladen…"
     },
@@ -1235,6 +1269,10 @@
       "phaseChanged": "{{ actor }} ist in die {{ phase }}-Phase weitergegangen."
     },
     "library": {
+      "putTop": "{{ actor }} hat eine Karte oben auf die Bibliothek gelegt.",
+      "putBottom": "{{ actor }} hat eine Karte unter die Bibliothek gelegt.",
+      "reorderTop": "{{ actor }} hat die obersten {{ count }} Karten der Bibliothek neu sortiert.",
+      "moveTop": "{{ actor }} hat {{ count }} Karten von oben aus der Bibliothek nach {{ toZone }} gelegt.",
       "draw": "{{ actor }} hat eine Karte gezogen.",
       "drawMany": "{{ actor }} hat {{ count }} Karten gezogen.",
       "playTopFaceDown": "{{ actor }} hat die oberste Karte seiner Bibliothek verdeckt gespielt.",
@@ -1260,6 +1298,9 @@
       "voteExpiredWait": "Die Abstimmung wegen Verbindungsabbruch ist abgelaufen. Der Tisch wartet weiter."
     },
     "zone": {
+      "movedAll": "{{ actor }} hat {{ count }} Karten von {{ fromZone }} nach {{ toZone }} bewegt.",
+      "randomSelected": "{{ actor }} hat eine zufällige Karte aus dem Bereich „{{ fromZone }}“ ausgewählt: {{ cardName }}.",
+      "randomSelectedHidden": "{{ actor }} hat eine zufällige Karte aus dem Bereich „{{ fromZone }}“ ausgewählt.",
       "battlefield": "Schlachtfeld",
       "graveyard": "Friedhof",
       "exile": "Exil",
@@ -1269,6 +1310,10 @@
       "zone": "Zone"
     },
     "card": {
+      "movedMany": "{{ actor }} hat {{ count }} Karten von {{ fromZone }} nach {{ toZone }} bewegt.",
+      "faceChanged": "{{ actor }} hat {{ cardName }} zu {{ faceName }} gewechselt.",
+      "turnedFaceDown": "{{ actor }} hat eine Karte verdeckt.",
+      "turnedFaceUp": "{{ actor }} hat eine Karte aufgedeckt.",
       "faceDownInspected": "{{ actor }} hat sich eine verdeckte Karte angesehen.",
       "controllerChanged": "{{ actor }} hat den Kontrolleur einer Karte zu {{ target }} geändert.",
       "revealed": "{{ actor }} hat {{ recipients }} 1 Karte aus der {{ zone }} aufgedeckt.",
@@ -1283,7 +1328,12 @@
     "audience": {
       "all": "allen Spielern"
     },
-    "cardStats": {},
+    "cardStats": {
+      "defenseChanged": "{{ actor }} hat die Verteidigung von {{ cardName }} von {{ previousDefense }} auf {{ defense }} geändert.",
+      "sagaChanged": "{{ actor }} hat das Kapitel von {{ cardName }} von {{ previousChapter }} auf {{ chapter }} geändert.",
+      "loyaltyChanged": "{{ actor }} hat die Loyalität von {{ cardName }} von {{ previousValue }} auf {{ value }} geändert.",
+      "powerToughnessChanged": "{{ actor }} hat {{ cardName }} von {{ previousPower }}/{{ previousToughness }} auf {{ power }}/{{ toughness }} geändert."
+    },
     "cardCounter": {
       "changed": "{{ actor }} hat die {{ counter }}-Marken auf {{ value }} gesetzt."
     },
@@ -1458,17 +1508,28 @@
       }
     },
     "deckAnalysisPanel": {
+      "tutors": "Tutoren",
+      "recursion": "Rückholung",
+      "protection": "Schutz",
+      "ramp": "Mana-Beschleunigung",
+      "cardDraw": "Kartenziehen",
+      "spotRemoval": "Gezieltes Entfernen",
+      "boardWipes": "Massenentfernung",
       "typeBreakdown": "Typaufschlüsselung",
       "utilityCounts": "Funktionskategorien",
       "reloadPageForData": "Lade die Seite neu, um Analysedaten zu erhalten."
     },
     "deckManaBalancePanel": {
+      "manaSources": "Manaquellen",
       "manaBalance": "Manabalance",
-      "coloredSourceShareVersusColorDemand": "Anteil farbiger Quellen im Verhältnis zum Bedarf an farbigem Mana.",
+      "coloredSourceShareVersusColorDemand": "Vergleiche die Anteile der Manaquellen und der Manasymbole in den Kosten.",
       "sources": "Quellen",
-      "sourceMix": "Quellenmischung"
+      "sourceMix": "Quellenmischung",
+      "demand": "Bedarf",
+      "multicolorSourcesNote": "Eine mehrfarbige Quelle zählt einmal pro Farbe, die sie erzeugt."
     },
     "deckManaCurvePanel": {
+      "averageWithoutLands": "Durchschnitt ohne Länder",
       "manaCurve": "Manakurve",
       "mainDeckByManaValue": "Hauptdeck nach Manawert.",
       "permanents": "Bleibende Karten",

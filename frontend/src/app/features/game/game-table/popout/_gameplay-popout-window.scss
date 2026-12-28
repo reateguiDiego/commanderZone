@@ -1,0 +1,87 @@
+body.gameplay-popout-window {
+  min-height: 100dvh;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 12% 0%, rgb(var(--cz-primary-rgb) / 8%), transparent 32rem),
+    var(--game-bg, var(--cz-bg));
+
+
+  .modal-backdrop,
+  .zone-modal-backdrop,
+  .stat-dialog-backdrop,
+  .number-action-backdrop {
+    position: fixed;
+    inset: 3.25rem 0 0;
+    min-height: 0;
+    width: auto;
+    height: auto;
+    max-height: none;
+    padding: 0.75rem;
+    background: transparent;
+    backdrop-filter: none;
+  }
+
+  .modal-panel,
+  .zone-modal {
+    max-width: 100%;
+    max-height: 100%;
+  }
+
+  &.gameplay-popout-window--modal {
+    .modal-backdrop,
+    .zone-modal-backdrop {
+      inset: 0;
+    }
+  }
+
+  .zone-modal {
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+  }
+
+  .modal-close-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgb(var(--cz-danger-rgb) / 54%);
+    background: rgb(var(--cz-danger-rgb) / 10%);
+    color: var(--cz-danger);
+  }
+
+  .modal-close-button:hover,
+  .modal-close-button:focus-visible {
+    border-color: rgb(var(--cz-danger-rgb) / 72%);
+    background: rgb(var(--cz-danger-rgb) / 18%);
+  }
+
+  .cz-button--secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.45rem;
+    padding: 0.62rem 0.95rem;
+    border: 1px solid rgb(var(--cz-text-rgb) / 16%);
+    border-radius: 8px;
+    background: rgb(var(--cz-bg-rgb) / 32%);
+    color: var(--cz-text);
+    cursor: pointer;
+  }
+
+  .cz-button--secondary:hover:not(:disabled),
+  .cz-button--secondary:focus-visible {
+    border-color: rgb(var(--cz-primary-rgb) / 42%);
+    background: rgb(var(--cz-primary-rgb) / 12%);
+  }
+
+  .context-menu {
+    z-index: 15000;
+  }
+
+  .chat-reaction-overlay {
+    max-width: calc(100vw - 1rem);
+    box-sizing: border-box;
+    flex-wrap: wrap;
+  }
+}

@@ -1,4 +1,14 @@
 {
+  "playtestSession": {
+    "label": "Playtest",
+    "inUse": "This playtest is already open in another tab. Close that tab to continue.",
+    "lockUnavailable": "This browser cannot protect the playtest from concurrent editing. Use a secure browser context to continue.",
+    "saveUnavailable": "This game could not be saved. It may have been replaced in another tab, or local storage may be full.",
+    "backToDecks": "Back to decks",
+    "missingDeck": "The deck for this Playtest could not be found. Open Playtest from a deck.",
+    "actionFailed": "The local action could not be completed."
+  },
+  "gameplayPopout": {"activityTitle":"Game activity","openWindow":"Open in window","returnToTable":"Return to table","windowBlocked":"The browser blocked the window. Allow pop-ups to open it."},
   "reports": {
     "actions": { "reportPlayer": "Report player", "reportMessage": "Report message" },
     "modal": { "title": "Report", "submit": "Submit report", "reporting": "Reporting {{ name }}", "categoryLabel": "Category", "commentLabel": "Additional details", "commentPlaceholder": "Tell moderators what happened.", "commentRequiredHint": "Please describe the problem.", "commentRequired": "A description is required for this category.", "success": "Your report was submitted.\nThank you for helping keep CommanderZone welcoming." },
@@ -386,6 +396,13 @@
   },
   "navigation": {
     "dashboard": {
+      "savedPlaytest": {
+        "existingTitle": "You already have a Playtest in progress",
+        "existingMessage": "Starting a new one will delete the previous Playtest.",
+        "new": "New",
+        "title": "You have a Playtest in progress",
+        "resume": "Continue"
+      },
       "dashboardHome": {
         "commandersArrivalHeadline": "Your commanders await battle",
         "welcome": "Welcome"
@@ -1195,6 +1212,23 @@
     }
   },
   "gameLog": {
+    "mulligan": {
+      "scryConfirmed": "{{ actor }} resolved their mulligan scry.",
+      "kept": "{{ actor }} kept their hand.",
+      "taken": "{{ actor }} took a mulligan."
+    },
+    "attachment": {
+      "removed": "{{ actor }} detached a card.",
+      "created": "{{ actor }} attached a card."
+    },
+    "arrow": {
+      "removed": "{{ actor }} removed an arrow.",
+      "created": "{{ actor }} created an arrow."
+    },
+    "stack": {
+      "itemRemoved": "{{ actor }} removed an item from the stack.",
+      "cardAdded": "{{ actor }} added a card to the stack."
+    },
     "history": {
       "loading": "Loading messages…"
     },
@@ -1231,6 +1265,10 @@
       }
     },
     "library": {
+      "putTop": "{{ actor }} put a card on top of their library.",
+      "putBottom": "{{ actor }} put a card on the bottom of their library.",
+      "reorderTop": "{{ actor }} reordered the top {{ count }} cards of their library.",
+      "moveTop": "{{ actor }} moved {{ count }} cards from the top of their library to {{ toZone }}.",
       "draw": "{{ actor }} drew a card.",
       "drawMany": "{{ actor }} drew {{ count }} cards.",
       "playTopFaceDown": "{{ actor }} played the top card of their library face down.",
@@ -1244,6 +1282,10 @@
       "stoppedPlayingTopRevealed": "{{ actor }} stopped playing with the top card of their library revealed to {{ recipients }}."
     },
     "card": {
+      "movedMany": "{{ actor }} moved {{ count }} cards from {{ fromZone }} to {{ toZone }}.",
+      "faceChanged": "{{ actor }} changed {{ cardName }} to {{ faceName }}.",
+      "turnedFaceDown": "{{ actor }} turned a card face down.",
+      "turnedFaceUp": "{{ actor }} turned a card face up.",
       "moved": "{{ actor }} moved a card from {{ fromZone }} to {{ toZone }}.",
       "faceDownInspected": "{{ actor }} looked at a face-down card.",
       "controllerChanged": "{{ actor }} changed a card's controller to {{ target }}.",
@@ -1258,7 +1300,12 @@
     "audience": {
       "all": "all players"
     },
-    "cardStats": {},
+    "cardStats": {
+      "defenseChanged": "{{ actor }} changed {{ cardName }} defense from {{ previousDefense }} to {{ defense }}.",
+      "sagaChanged": "{{ actor }} changed {{ cardName }} saga chapter from {{ previousChapter }} to {{ chapter }}.",
+      "loyaltyChanged": "{{ actor }} changed {{ cardName }} loyalty from {{ previousValue }} to {{ value }}.",
+      "powerToughnessChanged": "{{ actor }} changed {{ cardName }} from {{ previousPower }}/{{ previousToughness }} to {{ power }}/{{ toughness }}."
+    },
     "cardCounter": {
       "changed": "{{ actor }} set {{ counter }} counters to {{ value }}."
     },
@@ -1321,6 +1368,9 @@
       "concede": "{{ player }} conceded."
     },
     "zone": {
+      "movedAll": "{{ actor }} moved {{ count }} cards from {{ fromZone }} to {{ toZone }}.",
+      "randomSelected": "{{ actor }} chose a random card from the {{ fromZone }}: {{ cardName }}.",
+      "randomSelectedHidden": "{{ actor }} chose a random card from the {{ fromZone }}.",
       "battlefield": "battlefield",
       "graveyard": "graveyard",
       "exile": "exile",
@@ -1458,17 +1508,28 @@
       }
     },
     "deckAnalysisPanel": {
+      "tutors": "Tutors",
+      "recursion": "Recursion",
+      "protection": "Protection",
+      "ramp": "Mana ramp",
+      "cardDraw": "Card draw",
+      "spotRemoval": "Spot removal",
+      "boardWipes": "Board wipes",
       "typeBreakdown": "Type breakdown",
       "utilityCounts": "Utility counts",
       "reloadPageForData": "Reload the page to get analysis data."
     },
     "deckManaBalancePanel": {
+      "manaSources": "Mana sources",
       "manaBalance": "Mana balance",
-      "coloredSourceShareVersusColorDemand": "Colored mana sources versus color requirements.",
+      "coloredSourceShareVersusColorDemand": "Compare the shares of mana sources and mana symbols in costs.",
       "sources": "sources",
-      "sourceMix": "Source mix"
+      "sourceMix": "Source mix",
+      "demand": "Demand",
+      "multicolorSourcesNote": "A multicolor source counts once for each color it produces."
     },
     "deckManaCurvePanel": {
+      "averageWithoutLands": "Average without lands",
       "manaCurve": "Mana curve",
       "mainDeckByManaValue": "Main deck by mana value.",
       "permanents": "Permanents",

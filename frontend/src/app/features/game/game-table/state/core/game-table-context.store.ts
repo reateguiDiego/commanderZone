@@ -33,6 +33,7 @@ import { GameTableGameActionsStore } from '../game-actions/game-table-game-actio
 import { GameTablePendingTransferState } from './game-table-pending-transfer.state';
 import { GameTablePlayersStore } from '../players/game-table-players.store';
 import { GameTableSelectionService } from '../../services/game-table-selection.service';
+import { PlaytestService } from '../../../playtest/playtest.service';
 import { GameTableUiState } from './game-table-ui.state';
 import { GameTableZoneModalState } from '../zones/game-table-zone-modal.state';
 import { GameTableZonePilesState } from '../zones/game-table-zone-piles.state';
@@ -66,6 +67,7 @@ export interface GameTableContextSource {
 
 @Injectable()
 export class GameTableContextStore {
+  private readonly playtest = inject(PlaytestService, { optional: true });
   private readonly auth = inject(AuthStore);
   private readonly core = inject(GameTableCoreState);
   private readonly battlefieldState = inject(GameTableBattlefieldState);
@@ -103,7 +105,9 @@ export class GameTableContextStore {
       pending: () => this.core.pending(),
       setPending: (pending) => this.core.pending.set(pending),
       setError: (message) => this.setGameActionError(message),
-      send: (type, payload) => this.websocketCommands.sendCommand(this.command().websocket(), type, payload),
+      send: (type, payload) => this.playtest?.active
+        ? source.command(type, payload, true).then(() => true)
+        : this.websocketCommands.sendCommand(this.command().websocket(), type, payload),
       snapshot: () => this.core.snapshot(),
       // Value controls only apply optimistic display state. They must not be
       // interpreted as a card entering or moving on the battlefield.
@@ -236,7 +240,9 @@ export class GameTableContextStore {
       setViewportReflowSnapshot: (snapshot) => source.setViewportReflowSnapshot(snapshot),
       errorMessage: (error) => this.errorMessage(error),
       refetch: (force) => source.refetch(force),
-      command: (type, payload) => this.websocketCommands.sendCommand(this.command().websocket(), type, payload),
+      command: (type, payload) => this.playtest?.active
+        ? source.command(type, payload, true).then(() => true)
+        : this.websocketCommands.sendCommand(this.command().websocket(), type, payload),
     };
   }
 
@@ -585,7 +591,7 @@ export class GameTableContextStore {
     targetPlayerId: string = playerId,
     instanceIds: readonly string[] = [],
   ): Promise<void> {
-    if (this.gameplayV2Flags.enabled()) {
+    if (this.playtest?.active || this.gameplayV2Flags.enabled()) {
       return;
     }
 

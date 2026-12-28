@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { Deck, DeckCard } from '../../../core/models/deck.model';
 import { LandTypeCount, ManaSymbolService } from '../../../shared/mana/mana-symbol.service';
 import { resolvedDeckCardTypeLine } from '../utils/deck-card-type-line';
+import { classifyDeckSupportRoles } from '../utils/deck-support-roles';
 
 export interface DeckMetric {
   label: string;
@@ -47,6 +48,9 @@ export interface DeckAnalysis {
   draw: DeckMetric;
   removal: DeckMetric;
   wipes: DeckMetric;
+  tutors: DeckMetric;
+  recursion: DeckMetric;
+  protection: DeckMetric;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -60,6 +64,9 @@ export class DeckAnalysisService {
     const allManaValues = expanded.map((entry) => this.manaValue(entry.card.manaCost));
     const nonlandManaValues = nonlands.map((entry) => this.manaValue(entry.card.manaCost));
     const colorPips = this.countPips(nonlands);
+    const supportRoles = new Map(
+      Array.from(new Set(nonlands.map((entry) => entry.card)), (card) => [card, classifyDeckSupportRoles(card)] as const),
+    );
 
     return {
       mainDeckCards: expanded.length,
@@ -73,17 +80,20 @@ export class DeckAnalysisService {
       colorProfiles: this.colorProfiles(colorPips),
       landTypes: this.manaSymbols.landTypeCounts(expanded.map((entry) => resolvedDeckCardTypeLine(entry))),
       manaCurve: this.curve(nonlands),
-      lands: this.metric('Lands', expanded, (entry) => this.isLand(entry)),
-      creatures: this.metric('Creatures', expanded, (entry) => this.hasType(entry, 'creature')),
-      artifacts: this.metric('Artifacts', expanded, (entry) => this.hasType(entry, 'artifact')),
-      enchantments: this.metric('Enchantments', expanded, (entry) => this.hasType(entry, 'enchantment')),
-      instants: this.metric('Instants', expanded, (entry) => this.hasType(entry, 'instant')),
-      sorceries: this.metric('Sorceries', expanded, (entry) => this.hasType(entry, 'sorcery')),
-      planeswalkers: this.metric('Planeswalkers', expanded, (entry) => this.hasType(entry, 'planeswalker')),
-      ramp: this.metric('Ramp', nonlands, (entry) => this.isRamp(entry)),
-      draw: this.metric('Card draw', nonlands, (entry) => this.isDraw(entry)),
-      removal: this.metric('Spot removal', nonlands, (entry) => this.isRemoval(entry)),
-      wipes: this.metric('Board wipes', nonlands, (entry) => this.isWipe(entry)),
+      lands: this.metric('shared.text.lands', expanded, (entry) => this.isLand(entry)),
+      creatures: this.metric('shared.text.creatures', expanded, (entry) => this.hasType(entry, 'creature')),
+      artifacts: this.metric('shared.text.artifacts', expanded, (entry) => this.hasType(entry, 'artifact')),
+      enchantments: this.metric('shared.text.enchantments', expanded, (entry) => this.hasType(entry, 'enchantment')),
+      instants: this.metric('shared.text.instants', expanded, (entry) => this.hasType(entry, 'instant')),
+      sorceries: this.metric('shared.text.sorceries', expanded, (entry) => this.hasType(entry, 'sorcery')),
+      planeswalkers: this.metric('shared.text.planeswalkers', expanded, (entry) => this.hasType(entry, 'planeswalker')),
+      ramp: this.metric('deckBuilder.deckAnalysisPanel.ramp', nonlands, (entry) => this.isRamp(entry)),
+      draw: this.metric('deckBuilder.deckAnalysisPanel.cardDraw', nonlands, (entry) => this.isDraw(entry)),
+      removal: this.metric('deckBuilder.deckAnalysisPanel.spotRemoval', nonlands, (entry) => this.isRemoval(entry)),
+      wipes: this.metric('deckBuilder.deckAnalysisPanel.boardWipes', nonlands, (entry) => this.isWipe(entry)),
+      tutors: this.metric('deckBuilder.deckAnalysisPanel.tutors', nonlands, (entry) => supportRoles.get(entry.card)?.has('tutor') ?? false),
+      recursion: this.metric('deckBuilder.deckAnalysisPanel.recursion', nonlands, (entry) => supportRoles.get(entry.card)?.has('recursion') ?? false),
+      protection: this.metric('deckBuilder.deckAnalysisPanel.protection', nonlands, (entry) => supportRoles.get(entry.card)?.has('protection') ?? false),
     };
   }
 

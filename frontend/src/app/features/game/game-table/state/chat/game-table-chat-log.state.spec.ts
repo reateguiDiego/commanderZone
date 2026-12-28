@@ -599,11 +599,25 @@ describe('GameTableChatLogState', () => {
       cardInstanceId: 'selected-card',
       cardPlayerId: 'player-1',
       cardZone: 'library',
+      actorId: 'player-1',
+      i18nKey: 'gameLog.zone.randomSelected',
+      subject: { kind: 'player', playerId: 'player-1' },
+      params: { actorPlayerId: 'player-1', fromZone: 'library' },
     }];
 
     const [entry] = state.eventLogView(base, ['library', 'hand', 'battlefield', 'graveyard', 'exile', 'command']);
 
     expect(entry?.card?.instanceId).toBe('selected-card');
+    expect(entry?.subject?.displayName).toBe('Player');
+    expect(entry?.messagePrefix).toBe('chose a random card from the library: ');
+
+    const [legacy] = state.eventLogView({
+      ...base,
+      eventLog: [{ ...base.eventLog[0]!, actorId: null, subject: undefined, i18nKey: undefined, params: undefined }],
+    }, ['library']);
+    expect(legacy?.subject?.displayName).toBe('Player');
+    expect(legacy?.card?.instanceId).toBe('selected-card');
+    expect(legacy?.messagePrefix).toBe('chose a random card from the library: ');
   });
 
   it('compacts consecutive loyalty increases for the same card', () => {

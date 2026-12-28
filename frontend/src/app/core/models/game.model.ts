@@ -251,7 +251,7 @@ export interface GameLogEntry {
       cardKey?: string;
       cardRef?: string;
       name?: string;
-      visibility: 'public' | 'hidden';
+      visibility: 'public' | 'private' | 'hidden';
     }>;
   };
   visibility?: 'public' | 'private' | 'group';

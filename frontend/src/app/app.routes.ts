@@ -1,5 +1,10 @@
-﻿import { Route, Routes } from '@angular/router';
+﻿import { inject } from '@angular/core';
+import { Route, Routes } from '@angular/router';
+import { TranslateService } from '@ngx-translate/core';
+import { map } from 'rxjs';
+import { runtimeTranslationFallback } from './core/localization/runtime-translate.pipe';
 import { adminAccessGuard, authGuard, guestGuard } from './core/auth/auth.guard';
+import { playtestSessionGuard } from './features/game/playtest/playtest-session.guard';
 import { SEO_LANDING_ROUTES } from './features/seo-landings/seo-landing.routes';
 import { LEGAL_ROUTES } from './features/legal/legal.routes';
 
@@ -203,6 +208,25 @@ export const routes: Routes = [
     loadComponent: () => import('./features/auth/email-verification-page/email-verification-page.component')
       .then((component) => component.EmailVerificationPageComponent),
     data: { pageKey: 'emailVerification' },
+  },
+  {
+    path: 'playtest',
+    pathMatch: 'full',
+    redirectTo: '/404',
+    data: { pageKey: 'wildcardRedirect' },
+  },
+  {
+    path: 'playtest/:id',
+    loadComponent: () => import('./features/game/playtest/playtest-table.component')
+      .then((component) => component.PlaytestTableComponent),
+      canActivate: [playtestSessionGuard],
+    data: { pageKey: 'game', playtest: true },
+    title: () => {
+      const key = 'playtestSession.label';
+      return inject(TranslateService).get(key).pipe(
+        map((label: unknown) => `${typeof label === 'string' && label !== key ? label : runtimeTranslationFallback(key)} | CommanderZone`),
+      );
+    },
   },
   {
     path: 'games/:id/debug',

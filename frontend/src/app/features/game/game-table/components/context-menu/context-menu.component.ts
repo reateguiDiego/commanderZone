@@ -119,6 +119,7 @@ export class ContextMenuComponent {
 
   readonly menu = input.required<GameContextMenu>();
   readonly gridLayout = input(false);
+  readonly playtest = input(false);
   readonly currentPlayer = input<PlayerView | null>(null);
   readonly players = input.required<readonly PlayerView[]>();
   readonly counterPresets = input.required<readonly string[]>();
@@ -581,6 +582,12 @@ export class ContextMenuComponent {
     return player?.state.playTopLibraryRevealed === true;
   }
 
+  isTopLibraryRevealedToSelf(): boolean {
+    const playerId = this.menu().playerId;
+    const targets = this.players().find(player => player.id === playerId)?.state.topLibraryRevealedTo ?? [];
+    return targets.includes(playerId) || targets.includes('all');
+  }
+
   tapLabel(): string {
     return this.menu().card?.tapped ? 'Untap' : 'Tap';
   }
@@ -875,7 +882,11 @@ export class ContextMenuComponent {
     return [
       { value: `zone:${oppositeZone}`, label: this.zoneTitle()(oppositeZone), icon: this.zoneIcon(oppositeZone) },
       { value: 'zone:library', label: this.zoneTitle()('library'), icon: this.zoneIcon('library') },
-      {
+      ...(this.playtest() ? [{
+        value: `battlefield:${this.menu().playerId}`,
+        label: this.zoneTitle()('battlefield'),
+        icon: this.zoneIcon('battlefield'),
+      }] : [{
         value: 'battlefield',
         label: this.zoneTitle()('battlefield'),
         icon: this.zoneIcon('battlefield'),
@@ -885,7 +896,7 @@ export class ContextMenuComponent {
           icon: 'users',
           preserveCase: true,
         }))),
-      },
+      }]),
     ];
   }
 
@@ -933,6 +944,16 @@ export class ContextMenuComponent {
   }
 
   private buildLibraryMoveTopMenuItems(): readonly ContextSubmenuItem[] {
+    if (this.playtest()) {
+      const playerId = this.menu().playerId;
+      return [
+        { value: 'zone:library', label: 'game.contextMenu.labels.xToBottomOfLibrary', icon: this.zoneIcon('library') },
+        { value: 'zone:graveyard', label: 'game.contextMenu.labels.xToGraveyard', icon: this.zoneIcon('graveyard') },
+        { value: 'zone:exile', label: 'game.contextMenu.labels.xToExile', icon: this.zoneIcon('exile') },
+        { value: `hand:${playerId}`, label: this.zoneTitle()('hand'), icon: this.zoneIcon('hand') },
+        { value: `battlefield:${playerId}`, label: this.zoneTitle()('battlefield'), icon: this.zoneIcon('battlefield') },
+      ];
+    }
     const targetPlayers = this.sortedItems(this.giveToPlayerTargets().map((player) => ({
       value: player.id,
       label: this.playerLabel(player),

@@ -14,6 +14,9 @@ import { DeckViewStore, DeckViewToggleFaceOptions } from '../../../decks/deck-ed
 import { DeckAnalysisService } from '../../../decks/services/deck-analysis.service';
 import { normalizedCardTypeLine, resolveCardTypeLine, resolvedDeckCardTypeLine } from '../../../decks/utils/deck-card-type-line';
 import { balanceDeckCardColumns, deckCardGroupColumnWeight } from '../../../decks/utils/deck-card-column-layout';
+import { manaSourceProfilesForIdentity, type ManaSourceColor } from '../../../decks/utils/deck-mana-source-profiles';
+import { manaSourceCardsByColor } from '../../../decks/utils/deck-mana-source-cards';
+import { AnalysisHoverDismiss } from '../../../decks/utils/analysis-hover-dismiss';
 
 const CARD_TYPE_GROUPS = [
   { id: 'planeswalker', title: 'shared.text.planeswalkers', type: 'planeswalker' },
@@ -66,6 +69,7 @@ export class CommunityDeckViewerStore implements DeckViewStore, DeckAnalysisStor
   readonly collapsedGroups = signal<Set<string>>(new Set());
   readonly flippedFaces = signal<Record<string, boolean>>({});
   readonly hoverList = signal<HoverListState | null>(null);
+  private readonly hoverDismiss = new AnalysisHoverDismiss();
   readonly openingHand = signal<OpeningHandCard[]>([]);
   readonly cardGroups = computed(() => this.buildCardGroups());
   readonly cardColumns = computed(() => this.buildCardColumns());
@@ -92,12 +96,21 @@ export class CommunityDeckViewerStore implements DeckViewStore, DeckAnalysisStor
   });
   readonly utilityMetrics = computed(() => {
     const analysis = this.analysis();
-    return [analysis.ramp, analysis.draw, analysis.removal, analysis.wipes];
+    return [analysis.ramp, analysis.draw, analysis.removal, analysis.wipes, analysis.tutors, analysis.recursion, analysis.protection];
   });
   readonly visibleTypeMetrics = computed(() => this.typeMetrics().filter((metric) => metric.count > 0));
   readonly visibleUtilityMetrics = computed(() => this.utilityMetrics().filter((metric) => metric.count > 0));
   readonly manaSourceProfiles = computed(() => this.buildManaSourceProfiles());
+  private readonly manaSourceData = computed(() => {
+    const colors = this.deckColorIdentity();
+    const entries = (this.deck()?.cards ?? [])
+      .filter((entry) => entry.section === 'main' && this.isManaSourceCard(entry));
+    return manaSourceCardsByColor(entries, (entry) => this.manaSourceColors(entry, colors), (card) => this.displayCardName(card));
+  });
   readonly manaSourceTotal = computed(() => this.manaSourceProfiles().reduce((sum, profile) => sum + profile.sourceCount, 0));
+  readonly manaSourceCardCount = computed(() => (this.deck()?.cards ?? [])
+    .filter((entry) => entry.section === 'main' && this.isManaSourceCard(entry))
+    .reduce((sum, entry) => sum + entry.quantity, 0));
   readonly manaSourceDonutBackground = computed(() => this.buildManaSourceDonutBackground());
   readonly contextMenuActions: ReadonlyArray<CommonCardMenuAction<CommunityDeckCardAction>> = CARD_MENU_ACTIONS;
 
@@ -151,35 +164,25 @@ export class CommunityDeckViewerStore implements DeckViewStore, DeckAnalysisStor
 
   ensureCardImage(_card: Card): void {}
 
-  curveTotalHeight(total: number): number {
-    const max = Math.max(...this.analysis().manaCurve.map((bucket) => bucket.total), 1) + 20;
-    if (total <= 0) {
-      return 0;
-    }
-
-    return Math.max((total / max) * 100, 12);
-  }
-
-  curvePermanentShare(permanents: number, total: number): string {
-    return `${total > 0 ? Math.round((permanents / total) * 100) : 0}%`;
-  }
-
   curveManaValueLabel(manaValue: number): string {
     return manaValue === 9 ? '9+' : `${manaValue}`;
   }
 
-  showHoverList(event: MouseEvent, title: string, items: readonly string[]): void {
+  showHoverList(event: Pick<MouseEvent, 'clientX' | 'clientY'>, title: string, items: readonly string[], manaSymbol?: string): void {
+    this.cancelHideHoverList();
     this.hoverList.set({
       title,
       items: [...items],
-      top: Math.min(event.clientY + 16, window.innerHeight - 220),
-      left: Math.min(event.clientX + 16, window.innerWidth - 280),
+      manaSymbol,
+      pointerY: event.clientY,
+      pointerX: event.clientX,
     });
   }
 
   showCurveHoverList(event: MouseEvent, manaValue: number): void {
+    this.cancelHideHoverList();
     this.hoverList.set({
-      title: `Mana value ${this.curveManaValueLabel(manaValue)}`,
+      title: this.translateText('deckBuilder.deckManaCurvePanel.manaValue', { value: this.curveManaValueLabel(manaValue) }),
       items: [],
       sections: [
         {
@@ -191,8 +194,8 @@ export class CommunityDeckViewerStore implements DeckViewStore, DeckAnalysisStor
           items: this.curveHoverItems(manaValue, 'spell'),
         },
       ],
-      top: Math.min(event.clientY + 16, window.innerHeight - 220),
-      left: Math.min(event.clientX + 16, window.innerWidth - 280),
+      pointerY: event.clientY,
+      pointerX: event.clientX,
     });
   }
 
@@ -204,13 +207,22 @@ export class CommunityDeckViewerStore implements DeckViewStore, DeckAnalysisStor
 
     this.hoverList.set({
       ...current,
-      top: Math.min(event.clientY + 16, window.innerHeight - 220),
-      left: Math.min(event.clientX + 16, window.innerWidth - 280),
+      pointerY: event.clientY,
+      pointerX: event.clientX,
     });
   }
 
   hideHoverList(): void {
+    this.cancelHideHoverList();
     this.hoverList.set(null);
+  }
+
+  scheduleHideHoverList(): void {
+    this.hoverDismiss.schedule(() => this.hideHoverList());
+  }
+
+  cancelHideHoverList(): void {
+    this.hoverDismiss.cancel();
   }
 
   showCardPreview(event: MouseEvent, card: Card): void {
@@ -470,6 +482,10 @@ export class CommunityDeckViewerStore implements DeckViewStore, DeckAnalysisStor
     return entry.card.layout === 'modal_dfc' && hasType(entry, 'land');
   }
 
+  manaSourceCards(color: ManaSourceColor): readonly string[] {
+    return this.manaSourceData().items[color];
+  }
+
   private buildManaSourceProfiles(): Array<{
     color: 'W' | 'U' | 'B' | 'R' | 'G' | 'C';
     label: string;
@@ -479,39 +495,8 @@ export class CommunityDeckViewerStore implements DeckViewStore, DeckAnalysisStor
     sourcePercent: number;
   }> {
     const demandProfiles = this.analysis().colorProfiles;
-    const sourceCounts: Record<'W' | 'U' | 'B' | 'R' | 'G' | 'C', number> = { W: 0, U: 0, B: 0, R: 0, G: 0, C: 0 };
     const deckColors = this.deckColorIdentity();
-    const sourceEntries = (this.deck()?.cards ?? []).filter((entry) => entry.section === 'main' && this.isManaSourceCard(entry));
-
-    for (const entry of sourceEntries) {
-      for (const color of this.manaSourceColors(entry, deckColors)) {
-        sourceCounts[color] += entry.quantity;
-      }
-    }
-
-    const totalSources = Object.values(sourceCounts).reduce((sum, value) => sum + value, 0);
-    const labels: Record<'W' | 'U' | 'B' | 'R' | 'G' | 'C', string> = {
-      W: 'White',
-      U: 'Blue',
-      B: 'Black',
-      R: 'Red',
-      G: 'Green',
-      C: 'Colorless',
-    };
-
-    return (['W', 'U', 'B', 'R', 'G', 'C'] as const)
-      .map((color) => {
-        const demand = demandProfiles.find((entry) => entry.color === color);
-        return {
-          color,
-          label: labels[color],
-          demandCount: demand?.count ?? 0,
-          demandPercent: demand?.percent ?? 0,
-          sourceCount: sourceCounts[color],
-          sourcePercent: totalSources > 0 ? Math.round((sourceCounts[color] / totalSources) * 100) : 0,
-        };
-      })
-      .filter((entry) => entry.demandCount > 0 || entry.sourceCount > 0);
+    return manaSourceProfilesForIdentity(this.manaSourceData().counts, demandProfiles, deckColors);
   }
 
   private buildManaSourceDonutBackground(): string {
@@ -581,7 +566,7 @@ export class CommunityDeckViewerStore implements DeckViewStore, DeckAnalysisStor
       }
     }
 
-    if (oracle.includes('{c}') || /colorless/.test(oracle) || entry.card.colorIdentity?.length === 0) {
+    if (oracle.includes('{c}') || /colorless|mana of any type/.test(oracle)) {
       colors.add('C');
     }
 
@@ -596,7 +581,7 @@ export class CommunityDeckViewerStore implements DeckViewStore, DeckAnalysisStor
 
   private deckColorIdentity(): Array<'W' | 'U' | 'B' | 'R' | 'G'> {
     const commanderColors = this.commanderColorIdentity();
-    if (commanderColors.length > 0) {
+    if (this.deck()?.cards?.some((entry) => entry.section === 'commander') || this.deck()?.commanders?.length) {
       return commanderColors;
     }
 
@@ -606,20 +591,7 @@ export class CommunityDeckViewerStore implements DeckViewStore, DeckAnalysisStor
   }
 
   private commanderColorIdentity(): Array<'W' | 'U' | 'B' | 'R' | 'G'> {
-    const colors = new Set<'W' | 'U' | 'B' | 'R' | 'G'>();
-    for (const entry of this.deck()?.cards ?? []) {
-      if (entry.section !== 'commander') {
-        continue;
-      }
-
-      for (const color of entry.card.colorIdentity ?? []) {
-        if (isManaColor(color)) {
-          colors.add(color);
-        }
-      }
-    }
-
-    return Array.from(colors);
+    return commanderColorIdentityUnion(this.deck()).filter(isManaColor);
   }
 
   private curveHoverItems(manaValue: number, kind: 'permanent' | 'spell'): string[] {

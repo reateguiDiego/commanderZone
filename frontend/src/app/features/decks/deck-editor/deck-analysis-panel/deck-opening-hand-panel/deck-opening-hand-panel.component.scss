@@ -1,0 +1,250 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.opening-hand-panel {
+  display: grid;
+  gap: 1.1rem;
+}
+
+.opening-hand-header {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.65rem;
+}
+
+.opening-hand-header h3 {
+  margin: 0;
+  color: var(--gold);
+  font-size: clamp(1.15rem, 1.7vw, 1.55rem);
+}
+
+.opening-hand-header p,
+.empty-hand {
+  margin: 0.25rem 0 0;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.opening-hand-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.opening-hand-list {
+  isolation: isolate;
+  display: grid;
+  gap: var(--hand-vertical-space);
+  padding-block: var(--hand-vertical-space);
+}
+
+.opening-hand-row {
+  display: grid;
+  grid-template-columns: repeat(var(--hand-columns), minmax(0, 1fr));
+  align-items: start;
+  gap: var(--hand-gap);
+  padding-inline: var(--hand-edge-space);
+}
+
+.opening-hand-card {
+  position: relative;
+  display: block;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+
+.opening-hand-card-select {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  transform-origin: center;
+  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.opening-hand-card-select:focus-visible {
+  outline: 2px solid var(--cz-primary);
+  outline-offset: 4px;
+  border-radius: 0.5rem;
+}
+
+.opening-hand-card-content {
+  position: relative;
+  display: grid;
+  gap: 0.55rem;
+  transform-origin: center bottom;
+}
+
+.opening-hand-image-surface {
+  position: relative;
+  width: 100%;
+}
+
+.opening-hand-card--landscape.is-active .opening-hand-card-select {
+  // Align the top of the rotated scan with the portrait before the upward enlargement.
+  transform: translateY(-14.1176%) rotate(90deg);
+  filter: drop-shadow(0 0 1rem color-mix(in srgb, var(--cz-primary) 32%, transparent));
+}
+
+.opening-hand-face-toggle {
+  position: absolute;
+  z-index: 2;
+  bottom: 0.4rem;
+  left: 0.4rem;
+  transition:
+    bottom 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    left 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.opening-hand-card--landscape.is-active .opening-hand-face-toggle {
+  bottom: calc(28.2353% + 0.4rem);
+  left: calc(-19.6721% + 0.4rem);
+}
+
+.opening-hand-card--landscape.is-active .opening-hand-card-name {
+  transform: translateY(calc(var(--hand-card-width) * -0.39344));
+}
+
+.opening-hand-card.is-active {
+  z-index: 2;
+}
+
+.opening-hand-card-content::before {
+  position: absolute;
+  inset: 0 0 1.7rem;
+  border-radius: 20px;
+  box-shadow: 0 0 1.5rem color-mix(in srgb, var(--cz-primary) 32%, transparent);
+  content: '';
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 400ms ease-out;
+}
+
+.is-active .opening-hand-card-content::before {
+  opacity: 1;
+}
+
+.opening-hand-card--landscape .opening-hand-card-content::before {
+  display: none;
+}
+
+.opening-hand-list.is-collecting,
+.opening-hand-list.is-dealing {
+  pointer-events: none;
+}
+
+.is-collecting .opening-hand-card {
+  animation: collect-hand-card 240ms cubic-bezier(0.4, 0, 0.7, 0.2) both;
+  animation-delay: calc(var(--card-index) * 25ms);
+}
+
+.is-dealing .opening-hand-card {
+  animation: deal-hand-card 440ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(var(--card-index) * 35ms);
+}
+
+.draw-hand-button.is-animating lucide-icon {
+  animation: shuffle-hand-icon 620ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.draw-hand-button {
+  position: relative;
+  overflow: hidden;
+}
+
+.draw-hand-button.is-animating::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(110deg, transparent 30%, color-mix(in srgb, var(--cz-primary) 24%, transparent) 50%, transparent 70%);
+  content: '';
+  pointer-events: none;
+  animation: draw-hand-glint 650ms ease-out both;
+}
+
+@keyframes collect-hand-card {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1) rotate(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(14px) scale(0.96) rotate(calc((var(--card-index) - 3) * 0.5deg));
+  }
+}
+
+@keyframes deal-hand-card {
+  from {
+    opacity: 0;
+    transform: translateY(20px) scale(0.96) rotate(calc((var(--card-index) - 3) * -0.5deg));
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1) rotate(0);
+  }
+}
+
+@keyframes shuffle-hand-icon {
+  0%, 100% { transform: rotate(0); }
+  35% { transform: rotate(-18deg); }
+  65% { transform: rotate(14deg); }
+}
+
+@keyframes draw-hand-glint {
+  from { transform: translateX(-100%); opacity: 0; }
+  25% { opacity: 1; }
+  to { transform: translateX(100%); opacity: 0; }
+}
+
+.opening-hand-card-name {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  min-width: 0;
+  color: var(--cz-text);
+  font-size: 0.88rem;
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.empty-hand {
+  grid-column: 1 / -1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .opening-hand-card-select,
+  .opening-hand-face-toggle,
+  .opening-hand-card-name {
+    transition: none;
+  }
+
+  .opening-hand-card-content::before {
+    transition: none;
+  }
+
+  .is-collecting .opening-hand-card,
+  .is-dealing .opening-hand-card,
+  .draw-hand-button.is-animating lucide-icon,
+  .draw-hand-button.is-animating::after {
+    animation: none;
+  }
+}

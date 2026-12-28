@@ -5,7 +5,7 @@ import { drawMine, focusPlayer, readTableZoneCounts as readSidebarZoneCounts } f
 
 test.setTimeout(240000);
 
-test('player can move a hand card to battlefield with manual fallback and sync to opponent', async ({ browser, request, baseURL }) => {
+test('player can move a hand card to battlefield from its menu and sync to opponent', async ({ browser, request, baseURL }) => {
   if (!baseURL) {
     throw new Error('Playwright baseURL is required.');
   }
@@ -36,6 +36,12 @@ test('player can move a hand card to battlefield with manual fallback and sync t
 
     await expect(pageA.getByTestId('game-screen')).toBeVisible();
     await expect(pageB.getByTestId('game-screen')).toBeVisible();
+    await Promise.all([pageA, pageB].map(async page => {
+      const notice = page.getByTestId('fair-play-notice');
+      await expect(notice).toBeVisible();
+      await notice.locator('footer .cz-button--primary').click({ timeout: 15_000 });
+      await expect(notice).toBeHidden();
+    }));
 
     await focusPlayer(pageA, setup.playerA.user.displayName);
     await focusPlayer(pageB, setup.playerA.user.displayName);
@@ -62,8 +68,16 @@ test('player can move a hand card to battlefield with manual fallback and sync t
       throw new Error('Hand card instance id is required for move assertion.');
     }
 
-    // Manual fallback interaction: double click hand card.
-    await handCard.dblclick();
+    // Reveal the hand and move the card using its context menu.
+    const handArea = pageA.getByTestId('hand-area').filter({
+      has: pageA.locator(`[data-testid="hand-zone"][data-player-id="${setup.playerA.user.id}"]`),
+    });
+    await handArea.locator('.hand-hover-strip').hover({ timeout: 15_000 });
+    await expect(handArea).toHaveClass(/hand-revealed/);
+    await handCard.click({ button: 'right', timeout: 15_000 });
+    const menu = pageA.getByTestId('context-menu');
+    await menu.getByRole('button', { name: /move to|mover/i }).click();
+    await menu.getByRole('menuitem', { name: /battlefield|campo/i }).click();
 
     await expect.poll(async () => readSidebarZoneCounts(pageA, setup.playerA.user.displayName)).toEqual({
       hand: handBefore - 1,

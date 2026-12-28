@@ -60,6 +60,7 @@ import {
 import type { GameplayPatchV2Operation } from '../../../core/models/game-v2.model';
 import { Card } from '../../../core/models/card.model';
 import { CardsApi } from '../../../core/api/cards.api';
+import { PlaytestService } from '../playtest/playtest.service';
 import { GameTableCardActionsService } from './services/game-table-card-actions.service';
 import { GameTableCardStatsService } from './services/game-table-card-stats.service';
 import { GameTableBattlefieldDragCoordinatorService } from './services/game-table-battlefield-drag-coordinator.service';
@@ -158,6 +159,13 @@ import {
   ContextMenuAction,
   ContextMenuComponent,
 } from './components/context-menu/context-menu.component';
+import { GameplayPopoutComponent } from './popout/gameplay-popout.component';
+import { GameplayPopoutService } from './popout/gameplay-popout.service';
+import { forgetModalPopout, recoverModalPopout } from './popout/modal-popout-session';
+import { GameplayPopoutMenuDirective } from './popout/gameplay-popout-menu.directive';
+import { GameActivityWorkspaceComponent } from './components/game-activity-workspace/game-activity-workspace.component';
+import { WindowActionComponent } from '../../../shared/ui/window-action/window-action.component';
+import { type CardPreviewEvent } from './models/card-preview.model';
 import { ZoneModalComponent } from './components/zone-modal/zone-modal.component';
 import { NumberActionDialogComponent } from './components/number-action-dialog/number-action-dialog.component';
 import {
@@ -583,6 +591,10 @@ const DICE_RESULT_REVEAL_DELAY_MS = 3_000;
     GameTableGridLayoutComponent,
     ContextMenuComponent,
     ZoneModalComponent,
+    GameplayPopoutComponent,
+    GameplayPopoutMenuDirective,
+    GameActivityWorkspaceComponent,
+    WindowActionComponent,
     NumberActionDialogComponent,
     ManaActionDialogComponent,
     ManaCometLayerComponent,
@@ -609,6 +621,8 @@ const DICE_RESULT_REVEAL_DELAY_MS = 3_000;
     FairPlayNoticeComponent,
   ],
   providers: [
+    PlaytestService,
+    GameplayPopoutService,
     GameTableLayoutState,
     GameTableStore,
     GameTableCoreState,
@@ -682,6 +696,7 @@ const DICE_RESULT_REVEAL_DELAY_MS = 3_000;
   templateUrl: './game-table.component.html',
   styleUrls: [
     './game-table.component.scss',
+    './game-table-drag-preview.scss',
     './game-table-chat-panel.scss',
     './game-table-responsive.scss',
   ],
@@ -695,6 +710,7 @@ export class GameTableComponent implements AfterViewInit, AfterViewChecked, OnDe
     '(max-width: 1180px), (hover: none) and (pointer: coarse)';
   private readonly aggressiveCompactQuery = '(max-width: 1180px) and (max-height: 768px)';
   readonly store = inject(GameTableStore);
+  readonly popouts = inject(GameplayPopoutService);
   readonly disconnectVote = inject(GameTableDisconnectVoteService);
   readonly specialEntityState = inject(GameTableSpecialEntitiesState);
   private readonly cardsApi = inject(CardsApi);
@@ -726,14 +742,15 @@ export class GameTableComponent implements AfterViewInit, AfterViewChecked, OnDe
   private readonly compactSquareHeaderViewport = signal(false);
   readonly aggressiveCompactViewport = computed(() =>
     this.historicalAggressiveCompactViewport()
-    || (this.tableLayout.mode() === 'square' && this.squareSidebarNeedsCompactViewport()),
+    || (!this.store.isPlaytest && this.tableLayout.mode() === 'square' && this.squareSidebarNeedsCompactViewport()),
   );
   readonly compactSquareHeader = computed(() =>
     this.tableLayout.mode() === 'square'
+    && !this.store.isPlaytest
     && (this.aggressiveCompactViewport() || this.compactSquareHeaderViewport()),
   );
   readonly effectiveBattlefieldZoomPercent = computed(() =>
-    this.aggressiveCompactViewport()
+    !this.store.isPlaytest && this.aggressiveCompactViewport()
       ? MIN_BATTLEFIELD_ZOOM_PERCENT
       : this.battlefieldZoom.zoomPercent(),
   );
@@ -801,7 +818,7 @@ export class GameTableComponent implements AfterViewInit, AfterViewChecked, OnDe
   readonly gridPlayerCounterChanged = (playerId: string, key: string, delta: number): void =>
     void this.store.changePlayerCounter(playerId, key, delta);
   readonly canReportPlayer = (playerId: string): boolean =>
-    this.gameReportActions.canReportPlayer(
+    !this.store.isPlaytest && this.gameReportActions.canReportPlayer(
       this.store.players().find((player) => player.id === playerId),
     );
   readonly hideGridHelperPreview = (): void => this.store.hideCardPreview();
@@ -1075,7 +1092,7 @@ export class GameTableComponent implements AfterViewInit, AfterViewChecked, OnDe
   // Keep live development sessions safe if template HMR briefly retains the prior preview bindings.
   readonly latestLogEntry = computed(() => this.collapsedPreviewLogEntries().at(-1) ?? null);
   readonly latestChatMessage = computed(() => this.collapsedPreviewChatMessages().at(-1) ?? null);
-  readonly combineChatAndGameLog = computed(() => this.gamePreferences.combineChatAndGameLog);
+  readonly combineChatAndGameLog = computed(() => !this.store.isPlaytest && this.gamePreferences.combineChatAndGameLog);
   readonly gameActivityTimeline = computed(() =>
     buildGameActivityTimeline(this.visibleEventLog(), this.store.snapshot()?.chat ?? []),
   );
@@ -1118,7 +1135,7 @@ export class GameTableComponent implements AfterViewInit, AfterViewChecked, OnDe
       attention: this.unreadLog(),
       classNames: this.unreadLog() ? ['has-unread'] : [],
     },
-    {
+    ...(!this.store.isPlaytest ? [{
       id: 'chat',
       label: 'game.gameTable.chat',
       icon: 'message-circle',
@@ -1126,21 +1143,22 @@ export class GameTableComponent implements AfterViewInit, AfterViewChecked, OnDe
       ariaLabel: this.unreadChat() ? 'game.gameTable.chatUnreadMessages' : 'game.gameTable.chat',
       attention: this.unreadChat(),
       classNames: this.unreadChat() ? ['has-unread'] : [],
-    },
+    } satisfies TabListItem] : []),
   ]);
   readonly hoveredPreviewAttachmentInfo = computed(() => {
     const previewCard = this.hoveredPreviewCard();
 
     return previewCard ? buildCardPreviewAttachmentInfo(this.store.snapshot(), previewCard) : null;
   });
+  private readonly activeCardPreview = computed(() => this.detachedPreview() ?? this.store.hoveredPreview());
   readonly hoveredPreviewCard = computed(() => {
-    const preview = this.store.hoveredPreview();
+    const preview = this.activeCardPreview();
     const snapshot = this.store.snapshot();
 
     return preview ? resolveCardPreviewCard(snapshot, preview) : null;
   });
   readonly hoveredPreviewZone = computed<GameZoneName | null>(() => {
-    const preview = this.store.hoveredPreview();
+    const preview = this.activeCardPreview();
     const snapshot = this.store.snapshot();
     if (!preview) {
       return null;
@@ -1170,7 +1188,7 @@ export class GameTableComponent implements AfterViewInit, AfterViewChecked, OnDe
     return player?.state.zones.battlefield.filter((card) => isEmblemCard(card)) ?? [];
   }
   readonly hoveredPreviewDungeonMarkerOverride = computed<GameCardDungeonMarker | null>(() => {
-    const preview = this.store.hoveredPreview();
+    const preview = this.activeCardPreview();
     const override = this.store.dungeonMarkerPreviewOverride();
 
     return preview !== null && override?.instanceId === preview.card.instanceId
@@ -1200,7 +1218,7 @@ export class GameTableComponent implements AfterViewInit, AfterViewChecked, OnDe
   readonly activityCanReactToChatMessage = (message: ChatMessage): boolean =>
     this.canReactToChatMessage(message);
   readonly activityCanReportChatMessage = (message: ChatMessage): boolean =>
-    this.gameReportActions.canReportChatMessage(message, this.store.players());
+    !this.store.isPlaytest && this.gameReportActions.canReportChatMessage(message, this.store.players());
   readonly activityHasOwnChatReaction = (
     message: ChatMessage,
     reaction: ChatReactionType,
@@ -1253,6 +1271,7 @@ export class GameTableComponent implements AfterViewInit, AfterViewChecked, OnDe
     if (playerIsDefeated(currentPlayer)) {
       return 'defeated';
     }
+    if (this.store.isPlaytest) return null;
 
     const alivePlayers = this.alivePlayers();
     return alivePlayers.length === 1 && alivePlayers[0]?.id === currentPlayer.id ? 'winner' : null;
@@ -1320,6 +1339,28 @@ export class GameTableComponent implements AfterViewInit, AfterViewChecked, OnDe
 
     return this.sortOpponentSidebarPlayers(opponents);
   });
+  private readonly detachedPreviewSelection = signal<CardPreviewEvent | null>(null);
+  readonly detachedPreview = computed(() => {
+    const preview = this.detachedPreviewSelection();
+    if (!preview) return null;
+    const card = resolveCardPreviewCard(this.store.snapshot(), preview);
+    return card.hidden || card.faceDown ? null : preview;
+  });
+  readonly detachedPreviewBounds = signal<BattlefieldLayoutRect | null>(null);
+  readonly detachedPreviewKind = signal<'activity' | 'zone' | 'tokens' | null>(null);
+  private detachedPreviewWindow: Window | null = null;
+  private readonly resizeDetachedPreview = (): void => {
+    const viewport = this.detachedPreviewWindow;
+    if (viewport && viewport.innerWidth > 0 && viewport.innerHeight > 0) {
+      const width = viewport.innerWidth;
+      const height = viewport.innerHeight;
+      this.detachedPreviewBounds.set({
+        left: 0, top: 0, right: width, bottom: height, width, height,
+      });
+    }
+  };
+  readonly activityWindowOpen = signal(false);
+  private readonly activityWindowWide = signal(false);
   readonly playerSpecialEntitiesSummary = (
     playerId: string,
   ): GameTablePlayerSpecialEntitiesSummary => this.specialEntityState.summaryForPlayer(playerId);
@@ -1366,6 +1407,7 @@ export class GameTableComponent implements AfterViewInit, AfterViewChecked, OnDe
   private lastObservedLogEntryId: string | null = null;
   private lastUnreadChatNotificationKey: string | null = null;
   private manaHelperStartupApplied = false;
+  private modalRecoveryAttempted = false;
   private readonly chatHighlightTimers = new Map<string, number>();
   private readonly logHighlightTimers = new Map<string, number>();
   private readonly battlefieldDragStartRects = new Map<string, MotionSourceRect>();
@@ -1379,6 +1421,7 @@ export class GameTableComponent implements AfterViewInit, AfterViewChecked, OnDe
   private readonly handleAggressiveCompactChange = (): void => this.syncAggressiveCompactViewport();
 
   @ViewChild('gameScreen', { static: true }) private readonly gameScreen?: ElementRef<HTMLElement>;
+  @ViewChild('activityWorkspace', { read: ElementRef }) private readonly activityWorkspace?: ElementRef<HTMLElement>;
   @ViewChild(GameLogPanelComponent) private readonly gameLogPanel?: GameLogPanelComponent;
   @ViewChild(GameActivityPanelComponent)
   private readonly gameActivityPanel?: GameActivityPanelComponent;
@@ -1387,10 +1430,17 @@ export class GameTableComponent implements AfterViewInit, AfterViewChecked, OnDe
   >;
 
   constructor() {
+    effect(() => {
+      if (!this.store.snapshot() || this.modalRecoveryAttempted) return;
+      this.modalRecoveryAttempted = true;
+      queueMicrotask(() => this.restoreDetachedModal());
+    });
+
     this.tableLayout.connect({
       gameId: this.store.gameId,
       players: this.store.players,
       currentPlayer: this.store.currentPlayer,
+      squareOnly: this.store.isPlaytest,
     });
     this.e2eStaticCardCacheTools.install();
 
@@ -1456,7 +1506,7 @@ export class GameTableComponent implements AfterViewInit, AfterViewChecked, OnDe
     effect(() => {
       const gameId = this.store.gameId();
       const snapshot = this.store.snapshot();
-      const shouldSyncRematch = this.gameFinished()
+      const shouldSyncRematch = !this.store.isPlaytest && this.gameFinished()
         && this.rematchPromptKind() !== null
         && !this.tableExitPending();
 
@@ -1563,7 +1613,7 @@ export class GameTableComponent implements AfterViewInit, AfterViewChecked, OnDe
     this.syncFollowActiveTurnPlayer(snapshot.turn.activePlayerId);
 
     const activeTab = this.store.activeFloatingTab();
-    if (this.viewingFloatingHistory(activeTab)) {
+    if (!this.activityWindowOpen() && this.viewingFloatingHistory(activeTab)) {
       return;
     }
 
@@ -1622,6 +1672,7 @@ export class GameTableComponent implements AfterViewInit, AfterViewChecked, OnDe
 
   ngOnDestroy(): void {
     this.destroyed = true;
+    this.clearDetachedPreview();
     this.stopRematchSync?.();
     this.stopRematchSync = null;
     this.cancelPendingDragPointerMove();
@@ -1747,7 +1798,10 @@ export class GameTableComponent implements AfterViewInit, AfterViewChecked, OnDe
 
   scrollFloatingContentToBottom(): void {
     this.gameActivityPanel?.scrollToBottom();
-    this.gameLogPanel?.scrollToBottom();
+    if (!this.activityWindowOpen() || !this.logHistory.viewingOlderHistory()) {
+      this.gameLogPanel?.scrollToBottom();
+    }
+    if (this.activityWindowOpen() && this.chatHistory.viewingOlderHistory()) return;
     for (const feed of this.autoScrollFeeds?.toArray() ?? []) {
       feed.nativeElement.scrollTop = feed.nativeElement.scrollHeight;
     }
@@ -1897,6 +1951,7 @@ export class GameTableComponent implements AfterViewInit, AfterViewChecked, OnDe
   handleFloatingPanelLeave(): void {
     this.suppressFloatingPanelHoverExpansion.set(false);
     this.queueFloatingContentScrollToBottom();
+    if (this.store.isPlaytest) return;
     if (this.combineChatAndGameLog()) {
       void Promise.all([this.logHistory.restoreLatest(), this.chatHistory.restoreLatest()]);
       return;
@@ -1973,6 +2028,14 @@ export class GameTableComponent implements AfterViewInit, AfterViewChecked, OnDe
 
   @HostListener('document:keydown', ['$event'])
   handleShortcut(event: KeyboardEvent): void {
+    // Library inspection owns the keyboard until it is closed.
+    if (this.store.zoneModal()?.zone === 'library') {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        void this.store.closeZoneModal();
+      }
+      return;
+    }
     if (
       event.target instanceof HTMLInputElement ||
       event.target instanceof HTMLTextAreaElement ||
@@ -3438,6 +3501,10 @@ export class GameTableComponent implements AfterViewInit, AfterViewChecked, OnDe
   }
 
   reloadPage(): void {
+    if (this.store.isPlaytest) {
+      this.store.closeContextMenu();
+      return;
+    }
     window.location.reload();
   }
 
@@ -4467,6 +4534,10 @@ export class GameTableComponent implements AfterViewInit, AfterViewChecked, OnDe
     }
   }
 
+  requestPlaytestExit(): void {
+    this.requestTableExit('leave');
+  }
+
   cancelTableExitAction(): void {
     this.tableExitAction.set(null);
   }
@@ -4665,6 +4736,10 @@ export class GameTableComponent implements AfterViewInit, AfterViewChecked, OnDe
   }
 
   openDebugTab(): void {
+    if (this.store.isPlaytest) {
+      this.store.closeContextMenu();
+      return;
+    }
     const gameId = this.store.gameId();
     this.store.closeContextMenu();
     if (!gameId) {
@@ -4781,6 +4856,71 @@ export class GameTableComponent implements AfterViewInit, AfterViewChecked, OnDe
     this.closeOpponentsDrawer();
   }
 
+  focusOpponentFromActivityWindow(playerId: string): void {
+    this.clearDetachedPreview();
+    if (this.tableLayout.mode() === 'grid') {
+      this.selectBattlefieldViewLayout('square');
+    }
+    this.focusOpponentFromSidebar(playerId);
+  }
+
+  focusOpponentFromActivityCard(event: { event: MouseEvent; playerId: string }): void {
+    event.event.preventDefault();
+    event.event.stopPropagation();
+    this.focusOpponentFromActivityWindow(event.playerId);
+  }
+
+  showDetachedPreview(
+    preview: GameCardInstance | CardPreviewEvent,
+    kind: 'activity' | 'zone' | 'tokens' = 'activity',
+    sourceWindow?: Window | null,
+  ): void {
+    this.clearDetachedPreview();
+    const selection: CardPreviewEvent = 'card' in preview ? preview : {
+      card: preview, playerId: preview.controllerId || preview.ownerId || '',
+      zone: preview.zone ?? 'battlefield', sourceRect: null,
+    };
+    if (selection.card.hidden || selection.card.faceDown) return;
+    const viewport = sourceWindow ?? (kind === 'activity' ? this.activityWorkspace?.nativeElement.ownerDocument.defaultView : null);
+    if (!viewport) return;
+    this.detachedPreviewWindow = viewport;
+    viewport.addEventListener('resize', this.resizeDetachedPreview);
+    this.resizeDetachedPreview();
+    this.detachedPreviewKind.set(kind);
+    this.detachedPreviewSelection.set(selection);
+  }
+
+  showDetachedHelperPreview(request: SpecialEntityPreviewRequest): void {
+    const card = this.specialEntityState.helperPreviewCard(request.entity);
+    if (!card) return;
+    this.showDetachedPreview({
+      card, playerId: request.entity.ownerPlayerId ?? '', zone: 'command', sourceRect: request.sourceRect,
+    });
+  }
+
+  clearDetachedPreview(): void {
+    this.detachedPreviewWindow?.removeEventListener('resize', this.resizeDetachedPreview);
+    this.detachedPreviewWindow = null;
+    this.detachedPreviewKind.set(null);
+    this.detachedPreviewSelection.set(null);
+    this.detachedPreviewBounds.set(null);
+  }
+
+  setActivityWindowOpen(open: boolean): void {
+    this.activityWindowOpen.set(open);
+    if (!open) {
+      this.activityWindowWide.set(false);
+      this.clearDetachedPreview();
+    }
+    this.markVisibleFloatingContentRead(this.store.activeFloatingTab());
+    if (open) queueMicrotask(() => this.queueFloatingContentScrollToBottom());
+  }
+
+  setActivityWindowWide(wide: boolean): void {
+    this.activityWindowWide.set(wide);
+    this.markVisibleFloatingContentRead(this.store.activeFloatingTab());
+  }
+
   handleOpponentMiniBattlefieldCardClick(event: {
     event: MouseEvent;
     playerId: string;
@@ -4854,6 +4994,27 @@ export class GameTableComponent implements AfterViewInit, AfterViewChecked, OnDe
   private openGameplayCardSearchModal(playerId: string, kind: GameplayCardSearchKind): void {
     this.store.closeContextMenu();
     this.gameplayCardSearchRequest.set({ playerId, kind });
+  }
+
+  private restoreDetachedModal(): void {
+    if (!this.store.snapshot()) return;
+    const recovered = recoverModalPopout();
+    if (!recovered) return;
+    const { context, name } = recovered.session;
+    const valid = context.kind === 'zone'
+      ? this.store.canRestorePublicZone(context.playerId, context.zone)
+        && !!this.store.snapshot()?.players[context.playerId]?.zones[context.zone].length
+      : this.store.canControlPlayer(context.playerId);
+    if (!valid) {
+      forgetModalPopout(name);
+      recovered.popup.close();
+      return;
+    }
+    if (context.kind === 'zone') {
+      void this.store.openZone(context.playerId, context.zone, null, !this.store.canControlPlayer(context.playerId));
+    } else {
+      this.openGameplayCardSearchModal(context.playerId, context.search);
+    }
   }
 
   private async createDayNightFromMenu(): Promise<void> {
@@ -4945,6 +5106,7 @@ export class GameTableComponent implements AfterViewInit, AfterViewChecked, OnDe
   }
 
   private async dayNightCardRef(): Promise<GameSpecialEntity['card'] | null> {
+    if (this.store.isPlaytest) return null;
     try {
       const response = await firstValueFrom(
         this.cardsApi.search(DAY_NIGHT_SEARCH_QUERY, 1, 8, { gameplayKind: 'token' }),
@@ -4975,6 +5137,9 @@ export class GameTableComponent implements AfterViewInit, AfterViewChecked, OnDe
     name: string,
     preferredLayout?: string,
   ): Promise<Card | null> {
+    if (this.store.isPlaytest) {
+      return this.store.localPlaytestTokens().find(card => card.name.toLowerCase() === name.toLowerCase()) ?? null;
+    }
     try {
       const response = await firstValueFrom(
         this.cardsApi.search(name, 1, SPECIAL_MECHANIC_CARD_SEARCH_LIMIT, {
@@ -5381,10 +5546,12 @@ export class GameTableComponent implements AfterViewInit, AfterViewChecked, OnDe
   }
 
   private isChatFeedVisible(activeTab: FloatingPanelTab): boolean {
+    if (this.activityWindowOpen()) return this.activityWindowWide() || activeTab === 'chat';
     return this.combineChatAndGameLog() || activeTab === 'chat';
   }
 
   private isLogFeedVisible(activeTab: FloatingPanelTab): boolean {
+    if (this.activityWindowOpen()) return this.activityWindowWide() || activeTab === 'log';
     return this.combineChatAndGameLog() || activeTab === 'log';
   }
 
@@ -5812,6 +5979,12 @@ export class GameTableComponent implements AfterViewInit, AfterViewChecked, OnDe
   }
 
   private async submitRematchVote(vote: GameRematchVote): Promise<void> {
+    if (this.store.isPlaytest) {
+      this.rematchModalOpen.set(false);
+      if (vote === 'play_again') this.store.restartPlaytest();
+      else await this.store.leaveTable();
+      return;
+    }
     if (this.rematchPending()) {
       return;
     }

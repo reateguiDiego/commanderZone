@@ -27,6 +27,15 @@ export interface ZoneModalState {
 @Injectable()
 export class GameTableZoneModalState {
   readonly zoneModal = signal<ZoneModalState | null>(null);
+  private session = 0;
+
+  currentSession(): number {
+    return this.session;
+  }
+
+  isCurrentSession(session: number): boolean {
+    return this.session === session && this.zoneModal() !== null;
+  }
 
   open(
     playerId: string,
@@ -36,6 +45,7 @@ export class GameTableZoneModalState {
     readOnly = false,
     options: { allowGiveDestination?: boolean } = {},
   ): void {
+    this.session++;
     this.zoneModal.set({
       playerId,
       zone,
@@ -68,6 +78,7 @@ export class GameTableZoneModalState {
     allowRandomSelect = false,
     options: { readOnly?: boolean; allowGiveDestination?: boolean; allowReorder?: boolean; drawOrderLabels?: readonly string[]; viewTopCount?: number | null; showFilters?: boolean; libraryImageOrderAuthorized?: boolean } = {},
   ): void {
+    this.session++;
     this.zoneModal.set({
       playerId,
       zone,
@@ -184,6 +195,7 @@ export class GameTableZoneModalState {
   }
 
   close(): void {
+    this.session++;
     this.zoneModal.set(null);
   }
 }

@@ -20,6 +20,11 @@ export interface CardPreviewEvent {
   readonly revealFaceDownCard?: boolean;
 }
 
+export interface DetachedCardPreviewRequest {
+  readonly preview: CardPreviewEvent;
+  readonly viewport: Window | null;
+}
+
 export interface CardPreviewAttachmentItem {
   readonly instanceId: string;
   readonly name: string;

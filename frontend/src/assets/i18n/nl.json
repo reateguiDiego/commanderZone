@@ -1,4 +1,14 @@
 {
+  "playtestSession": {
+    "label": "Playtest",
+    "inUse": "Deze Playtest is al in een ander tabblad geopend. Sluit dat tabblad om door te gaan.",
+    "lockUnavailable": "Deze browser kan de Playtest niet beschermen tegen gelijktijdige wijzigingen. Gebruik een beveiligde verbinding.",
+    "saveUnavailable": "Dit spel kon niet worden opgeslagen. Het is mogelijk in een ander tabblad vervangen of de lokale opslag is vol.",
+    "backToDecks": "Terug naar decks",
+    "missingDeck": "Het deck voor deze Playtest is niet gevonden. Open Playtest vanuit een deck.",
+    "actionFailed": "De lokale actie kon niet worden voltooid."
+  },
+  "gameplayPopout": {"activityTitle":"Spelactiviteit","openWindow":"Openen in venster","returnToTable":"Terug naar de tafel","windowBlocked":"De browser heeft het venster geblokkeerd. Sta pop-ups toe om het te openen."},
   "reports": {
     "actions": { "reportPlayer": "Speler melden", "reportMessage": "Bericht melden" },
     "modal": { "title": "Melden", "submit": "Melding versturen", "reporting": "Je meldt {{ name }}", "categoryLabel": "Categorie", "commentLabel": "Aanvullende informatie", "commentPlaceholder": "Vertel de moderatoren wat er is gebeurd.", "commentRequiredHint": "Beschrijf het probleem.", "commentRequired": "Voor deze categorie is een beschrijving verplicht.", "success": "Je melding is verzonden.\nBedankt dat je helpt om CommanderZone gastvrij te houden." },
@@ -386,6 +396,13 @@
   },
   "navigation": {
     "dashboard": {
+      "savedPlaytest": {
+        "existingTitle": "Je hebt al een Playtest lopen",
+        "existingMessage": "Als je een nieuwe start, wordt de vorige Playtest verwijderd.",
+        "new": "Nieuw",
+        "title": "Je hebt een Playtest lopen",
+        "resume": "Doorgaan"
+      },
       "dashboardHome": {
         "commandersArrivalHeadline": "Je Commanders dorsten naar bloed",
         "welcome": "Welkom"
@@ -1195,6 +1212,23 @@
     }
   },
   "gameLog": {
+    "mulligan": {
+      "scryConfirmed": "{{ actor }} rondde de mulligan-scry af.",
+      "kept": "{{ actor }} hield de hand.",
+      "taken": "{{ actor }} nam een mulligan."
+    },
+    "attachment": {
+      "removed": "{{ actor }} maakte een kaart los.",
+      "created": "{{ actor }} bevestigde een kaart."
+    },
+    "arrow": {
+      "removed": "{{ actor }} verwijderde een pijl.",
+      "created": "{{ actor }} maakte een pijl."
+    },
+    "stack": {
+      "itemRemoved": "{{ actor }} verwijderde een item van de stapel.",
+      "cardAdded": "{{ actor }} voegde een kaart toe aan de stapel."
+    },
     "history": {
       "loading": "Berichten laden…"
     },
@@ -1235,6 +1269,10 @@
       "phaseChanged": "{{ actor }} advanced to the {{ phase }} phase."
     },
     "library": {
+      "putTop": "{{ actor }} legde een kaart boven op de bibliotheek.",
+      "putBottom": "{{ actor }} legde een kaart onder op de bibliotheek.",
+      "reorderTop": "{{ actor }} herschikte de bovenste {{ count }} kaarten van de bibliotheek.",
+      "moveTop": "{{ actor }} verplaatste {{ count }} kaarten van boven op de bibliotheek naar {{ toZone }}.",
       "draw": "{{ actor }} drew a card.",
       "drawMany": "{{ actor }} drew {{ count }} cards.",
       "playTopFaceDown": "{{ actor }} played the top card of their library face down.",
@@ -1260,6 +1298,9 @@
       "voteExpiredWait": "Stemming voor het verbreken van de verbinding is verlopen. De tafel zal wachten."
     },
     "zone": {
+      "movedAll": "{{ actor }} verplaatste {{ count }} kaarten van {{ fromZone }} naar {{ toZone }}.",
+      "randomSelected": "{{ actor }} koos een willekeurige kaart uit de zone ‘{{ fromZone }}’: {{ cardName }}.",
+      "randomSelectedHidden": "{{ actor }} koos een willekeurige kaart uit de zone ‘{{ fromZone }}’.",
       "battlefield": "battlefield",
       "graveyard": "graveyard",
       "exile": "exile",
@@ -1269,6 +1310,10 @@
       "zone": "zone"
     },
     "card": {
+      "movedMany": "{{ actor }} verplaatste {{ count }} kaarten van {{ fromZone }} naar {{ toZone }}.",
+      "faceChanged": "{{ actor }} veranderde {{ cardName }} in {{ faceName }}.",
+      "turnedFaceDown": "{{ actor }} draaide een kaart dicht.",
+      "turnedFaceUp": "{{ actor }} draaide een kaart open.",
       "faceDownInspected": "{{ actor }} looked at a face-down card.",
       "controllerChanged": "{{ actor }} changed a card's controller to {{ target }}.",
       "revealed": "{{ actor }} revealed 1 card from their {{ zone }} to {{ recipients }}.",
@@ -1283,7 +1328,12 @@
     "audience": {
       "all": "alle spelers"
     },
-    "cardStats": {},
+    "cardStats": {
+      "defenseChanged": "{{ actor }} veranderde de verdediging van {{ cardName }} van {{ previousDefense }} naar {{ defense }}.",
+      "sagaChanged": "{{ actor }} veranderde het hoofdstuk van {{ cardName }} van {{ previousChapter }} naar {{ chapter }}.",
+      "loyaltyChanged": "{{ actor }} veranderde de loyaliteit van {{ cardName }} van {{ previousValue }} naar {{ value }}.",
+      "powerToughnessChanged": "{{ actor }} veranderde {{ cardName }} van {{ previousPower }}/{{ previousToughness }} naar {{ power }}/{{ toughness }}."
+    },
     "cardCounter": {
       "changed": "{{ actor }} set {{ counter }} counters to {{ value }}."
     },
@@ -1458,26 +1508,37 @@
       }
     },
     "deckAnalysisPanel": {
-      "typeBreakdown": "Type uitsplitsing",
-      "utilityCounts": "Nut telt",
+      "tutors": "Zoekkaarten",
+      "recursion": "Recursie",
+      "protection": "Bescherming",
+      "ramp": "Mana-acceleratie",
+      "cardDraw": "Kaarten trekken",
+      "spotRemoval": "Gerichte verwijdering",
+      "boardWipes": "Massaverwijdering",
+      "typeBreakdown": "Verdeling per kaarttype",
+      "utilityCounts": "Verdeling per functie",
       "reloadPageForData": "Laad de pagina opnieuw om analysegegevens op te halen."
     },
     "deckManaBalancePanel": {
+      "manaSources": "Manabronnen",
       "manaBalance": "Mana-balans",
-      "coloredSourceShareVersusColorDemand": "Aandeel gekleurde bronnen versus vraag naar kleuren.",
+      "coloredSourceShareVersusColorDemand": "Vergelijk de verhoudingen van bronnen en manasymbolen in de kosten.",
       "sources": "bronnen",
-      "sourceMix": "Bronmix"
+      "sourceMix": "Bronmix",
+      "demand": "Behoefte",
+      "multicolorSourcesNote": "Een meerkleurige bron telt één keer per kleur die ze produceert."
     },
     "deckManaCurvePanel": {
+      "averageWithoutLands": "Gemiddelde zonder landen",
       "manaCurve": "Mana-curve",
-      "mainDeckByManaValue": "Hoofddek van mana value.",
+      "mainDeckByManaValue": "Hoofddeck per manawaarde.",
       "permanents": "Permanenten",
       "spells": "Spreuken",
       "sampleHand": "Voorbeeldhand",
       "sevenRandomCardsFromTheMainDeck": "Zeven willekeurige kaarten uit het hoofddek.",
       "drawAgain": "Trek opnieuw",
       "noCardsAvailable": "Geen kaarten beschikbaar.",
-      "manaValue": "Mana value {{ value }}"
+      "manaValue": "Manawaarde {{ value }}"
     },
     "deckCardMenu": {
       "copyQuantityControls": "Kopieer hoeveelheidscontroles",
@@ -2623,12 +2684,12 @@
       "text": "Tekst",
       "spoiler": "Spoiler",
       "planeswalkers": "Planeswalkers",
-      "creatures": "Creatures",
-      "instants": "Instants",
-      "sorceries": "Sorceries",
-      "enchantments": "Enchantments",
-      "artifacts": "Artifacts",
-      "lands": "Lands",
+      "creatures": "Wezens",
+      "instants": "Instantkaarten",
+      "sorceries": "Tovenarijen",
+      "enchantments": "Betoveringen",
+      "artifacts": "Artefacten",
+      "lands": "Landen",
       "sideboard": "Sideboard",
       "deckWarnings": "Dekwaarschjeingen",
       "drawArrow": "Teken een pijl",

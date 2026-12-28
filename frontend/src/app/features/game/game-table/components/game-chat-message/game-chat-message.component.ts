@@ -26,6 +26,12 @@ interface ReactionOverlayPosition {
   readonly top: number;
 }
 
+const REACTION_OVERLAY_PADDING = 8;
+const REACTION_BUTTON_WIDTH_REM = 2.05;
+const REACTION_OVERLAY_GAP_REM = 0.1;
+const REACTION_OVERLAY_PADDING_REM = 0.18;
+const REACTION_OVERLAY_HEIGHT_REM = 2.5;
+
 @Component({
   selector: 'app-game-chat-message',
   imports: [RuntimeTranslatePipe],
@@ -91,7 +97,7 @@ export class GameChatMessageComponent {
       return;
     }
 
-    const target = event.currentTarget instanceof HTMLElement ? event.currentTarget : null;
+    const target = this.eventElement(event.currentTarget);
     this.reactionOverlay.set(null);
     const messageBody = target?.closest<HTMLElement>('.chat-message-body');
     if (!target || !messageBody) {
@@ -100,24 +106,28 @@ export class GameChatMessageComponent {
     }
 
     const viewportPadding = 12;
+    const viewport = target.ownerDocument.defaultView ?? window;
     const bodyBounds = messageBody.getBoundingClientRect();
     const targetBounds = target.getBoundingClientRect();
-    const fixedLayerBounds = target
-      .closest<HTMLElement>('.floating-expanded-content')
-      ?.getBoundingClientRect();
+    const fixedLayerBounds = this.fixedLayerBounds(target);
     const width = Math.min(
       Math.max(0, bodyBounds.width - 6.4),
-      Math.max(0, window.innerWidth - viewportPadding * 2),
+      Math.max(0, viewport.innerWidth - viewportPadding * 2),
     );
     const left = Math.min(
       Math.max(viewportPadding, bodyBounds.left + 3.2),
-      Math.max(viewportPadding, window.innerWidth - viewportPadding - width),
+      Math.max(viewportPadding, viewport.innerWidth - viewportPadding - width),
     );
+    const below = targetBounds.bottom + 4.48;
+    const tooltipHeight = (Number.parseFloat(viewport.getComputedStyle(target.ownerDocument.documentElement).fontSize) || 16) * 3;
+    const top = this.isPopout(target) && below + tooltipHeight > viewport.innerHeight - viewportPadding
+      ? Math.max(viewportPadding, targetBounds.top - tooltipHeight - 4.48)
+      : below;
 
     this.reactionUsersTooltip.set({
       users: this.reactionUsers()(this.message(), reaction),
       left: left - (fixedLayerBounds?.left ?? 0),
-      top: targetBounds.bottom + 4.48 - (fixedLayerBounds?.top ?? 0),
+      top: top - (fixedLayerBounds?.top ?? 0),
       width,
     });
   }
@@ -130,7 +140,7 @@ export class GameChatMessageComponent {
   }
 
   private positionReactionOverlay(anchor: EventTarget | null): void {
-    const entry = anchor instanceof HTMLElement ? anchor.closest<HTMLElement>('.chat-entry') : null;
+    const entry = this.eventElement(anchor)?.closest<HTMLElement>('.chat-entry');
     const messageBody = entry?.querySelector<HTMLElement>('.chat-message-body');
     const message = this.message();
     if (!entry || !messageBody || (!this.canReact()(message) && !this.canReport()(message))) {
@@ -139,15 +149,50 @@ export class GameChatMessageComponent {
     }
 
     const bodyBounds = messageBody.getBoundingClientRect();
-    const fixedLayerBounds = entry
-      .closest<HTMLElement>('.floating-expanded-content')
-      ?.getBoundingClientRect();
-    const fixedLayerRight = fixedLayerBounds?.right ?? window.innerWidth;
+    const viewport = entry.ownerDocument.defaultView ?? window;
+    const fixedLayerBounds = this.fixedLayerBounds(entry);
+    if (this.isPopout(entry)) {
+      const rootFontSize = Number.parseFloat(viewport.getComputedStyle(entry.ownerDocument.documentElement).fontSize) || 16;
+      const buttonCount = (this.canReact()(message) ? this.reactionOptions().length : 0)
+        + (this.canReport()(message) ? 1 : 0);
+      const width = rootFontSize * (
+        buttonCount * REACTION_BUTTON_WIDTH_REM
+        + Math.max(0, buttonCount - 1) * REACTION_OVERLAY_GAP_REM
+        + 2 * REACTION_OVERLAY_PADDING_REM
+      ) + 2;
+      const height = rootFontSize * REACTION_OVERLAY_HEIGHT_REM;
+      const right = Math.max(REACTION_OVERLAY_PADDING, Math.min(
+        viewport.innerWidth - bodyBounds.right,
+        Math.max(REACTION_OVERLAY_PADDING, viewport.innerWidth - width - REACTION_OVERLAY_PADDING),
+      ));
+      const below = bodyBounds.bottom + 4;
+      const top = below + height <= viewport.innerHeight - REACTION_OVERLAY_PADDING
+        ? below
+        : Math.max(REACTION_OVERLAY_PADDING, bodyBounds.top - height - 4);
+      this.reactionOverlay.set({ right, top });
+      return;
+    }
+
+    const fixedLayerRight = fixedLayerBounds?.right ?? viewport.innerWidth;
     const fixedLayerTop = fixedLayerBounds?.top ?? 0;
 
     this.reactionOverlay.set({
       right: Math.max(0, fixedLayerRight - bodyBounds.right),
       top: bodyBounds.bottom - fixedLayerTop,
     });
+  }
+
+  private eventElement(target: EventTarget | null): HTMLElement | null {
+    return target && 'nodeType' in target && target.nodeType === 1 ? target as HTMLElement : null;
+  }
+
+  private isPopout(element: HTMLElement): boolean {
+    return element.ownerDocument.body.classList.contains('gameplay-popout-window');
+  }
+
+  private fixedLayerBounds(element: HTMLElement): DOMRect | null {
+    // The expanded panel is transformed on the table. In a popout it uses the viewport.
+    if (this.isPopout(element)) return null;
+    return element.closest<HTMLElement>('.floating-expanded-content')?.getBoundingClientRect() ?? null;
   }
 }

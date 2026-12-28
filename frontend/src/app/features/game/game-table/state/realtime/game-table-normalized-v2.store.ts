@@ -456,6 +456,7 @@ export class GameTableSnapshotProjector {
   private chatSource: GameTableNormalizedV2State['chat'] | null = null;
   private chat: ChatMessage[] | null = null;
   private logSource: GameTableNormalizedV2State['log'] | null = null;
+  private logStaticCardsSource: GameTableNormalizedV2State['staticCards'] | null = null;
   private log: GameLogEntry[] | null = null;
   private disconnectVotesSource: GameDisconnectVotes | null = null;
   private disconnectVotes: GameDisconnectVotes | null = null;
@@ -520,7 +521,7 @@ export class GameTableSnapshotProjector {
       battlefieldStacks: this.hydrateBattlefieldStacks(state.relations.battlefieldStacks),
       specialEntities: this.hydrateSpecialEntities(state.relations.specialEntities),
       chat: this.hydrateChat(state.chat),
-      eventLog: this.hydrateLog(state.log),
+      eventLog: this.hydrateLog(state.log, state.staticCards),
       rematch: this.hydrateRematch(state.game.rematch),
       disconnectVotes: this.hydrateDisconnectVotes(state.game.disconnectVotes),
       createdAt: state.game.createdAt ?? new Date(0).toISOString(),
@@ -757,12 +758,24 @@ export class GameTableSnapshotProjector {
     return this.chat;
   }
 
-  private hydrateLog(source: GameTableNormalizedV2State['log']): GameLogEntry[] {
-    if (this.logSource === source && this.log) {
+  private hydrateLog(
+    source: GameTableNormalizedV2State['log'],
+    staticCards: GameTableNormalizedV2State['staticCards'],
+  ): GameLogEntry[] {
+    if (this.logSource === source && this.logStaticCardsSource === staticCards && this.log) {
       return this.log;
     }
     this.logSource = source;
-    this.log = source.order.map((id) => source.byId[id]).filter((entry): entry is GameLogEntry => Boolean(entry));
+    this.logStaticCardsSource = staticCards;
+    this.log = source.order
+      .map((id) => source.byId[id])
+      .filter((entry): entry is GameLogEntry => Boolean(entry))
+      .map((entry) => {
+        if (entry.type !== 'zone.random_card.selected' || !entry.cardInstanceId) return entry;
+        const ref = entry.refs?.cards?.[entry.cardInstanceId]?.cardRef;
+        const name = ref ? staticCards[ref]?.name : null;
+        return name ? { ...entry, params: { ...entry.params, cardName: name } } : entry;
+      });
     return this.log;
   }
 
@@ -1040,6 +1053,7 @@ function isSameVersionVisibilityMergeOperation(operation: GameplayPatchV2Operati
     case 'mulligan.completed':
     case 'game.phase.set':
     case 'eventLog.append':
+    case 'zone.random_card.selected':
       return true;
     default:
       return false;
@@ -2466,6 +2480,9 @@ function mergeLogEntries(
 ): GameTableNormalizedV2LogState {
   const byId = { ...current.byId };
   for (const entry of incoming) {
+    // The public event can arrive after the owner's private result at the same version.
+    if (entry.type === 'zone.random_card.selected'
+      && byId[entry.id]?.visibility === 'private' && entry.visibility !== 'private') continue;
     byId[entry.id] = { ...entry };
   }
 

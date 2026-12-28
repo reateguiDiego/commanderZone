@@ -1,8 +1,10 @@
 import { RuntimeTranslatePipe } from '../../localization/runtime-translate.pipe';
-import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, effect, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, computed, effect, inject, input, output, signal } from '@angular/core';
 import { gsap } from 'gsap';
 import { BodyScrollLockService } from '../../../shared/services/body-scroll-lock.service';
 import { CzButtonDirective } from '../../../shared/ui/button/button.directive';
+import { CloseButtonComponent } from '../../../shared/ui/close-button/close-button.component';
+import { WindowActionComponent } from '../../../shared/ui/window-action/window-action.component';
 import {
   ROLL_OPTIONS,
   displayedRollResult,
@@ -17,12 +19,18 @@ const ALL_ROLL_KINDS = ROLL_OPTIONS.map((option) => option.kind) as readonly Rol
 
 @Component({
   selector: 'app-roll-modal',
-  imports: [RuntimeTranslatePipe, CzButtonDirective],
+  imports: [RuntimeTranslatePipe, CzButtonDirective, CloseButtonComponent, WindowActionComponent],
   templateUrl: './roll-modal.component.html',
   styleUrl: './roll-modal.component.scss',
+  host: { '[class.playtest]': 'playtest()' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class RollModalComponent implements OnInit, OnDestroy {
+export class RollModalComponent implements OnDestroy {
+  readonly playtest = input(false);
+  readonly lockBodyScroll = input(true);
+  readonly showWindowAction = input(false);
+  readonly windowRequested = output<void>();
+  private scrollLocked = false;
   private readonly bodyScrollLock = inject(BodyScrollLockService);
   private resultAnimation: gsap.core.Tween | null = null;
 
@@ -71,16 +79,19 @@ export class RollModalComponent implements OnInit, OnDestroy {
     this.rollOptions().find((option) => option.kind === this.activeKind())?.label ?? ROLL_OPTIONS[0].label
   ));
 
-  ngOnInit(): void {
-    this.bodyScrollLock.lock();
-  }
-
   ngOnDestroy(): void {
     this.resultAnimation?.kill();
-    this.bodyScrollLock.unlock();
+    if (this.scrollLocked) this.bodyScrollLock.unlock();
   }
 
   constructor() {
+    effect(() => {
+      const lock = this.lockBodyScroll();
+      if (lock === this.scrollLocked) return;
+      this.scrollLocked = lock;
+      if (lock) this.bodyScrollLock.lock();
+      else this.bodyScrollLock.unlock();
+    });
     effect(() => {
       if (this.authoritative() && this.failed()) {
         this.cancelAuthoritativeRoll();

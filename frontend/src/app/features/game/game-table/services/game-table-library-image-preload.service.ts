@@ -49,19 +49,21 @@ export class GameTableLibraryImagePreloadService implements OnDestroy {
     private readonly selectors: GameTableSnapshotSelectors,
   ) {}
 
-  sync(snapshot: GameSnapshot | null): void {
+  sync(snapshot: GameSnapshot | null, preloadBackground = true): void {
     const currentPlayerId = this.playersStore.currentPlayer()?.id ?? null;
-    const plan = this.planFor(snapshot, currentPlayerId);
-    if (plan.fingerprint === this.activePlanFingerprint) {
+    const plan = this.planFor(snapshot, currentPlayerId, preloadBackground);
+    const fingerprint = `${preloadBackground}:${plan.fingerprint}`;
+    if (fingerprint === this.activePlanFingerprint) {
       return;
     }
 
     this.libraryPreloadGeneration += 1;
     this.cancelPendingRequests();
-    this.activePlanFingerprint = plan.fingerprint;
+    this.activePlanFingerprint = fingerprint;
 
     for (const entry of plan.entries) {
-      this.schedule(entry, this.libraryPreloadGeneration);
+      if (!preloadBackground && entry.priority === 'background') continue;
+      this.schedule(entry, this.libraryPreloadGeneration, !preloadBackground);
     }
   }
 
@@ -69,7 +71,7 @@ export class GameTableLibraryImagePreloadService implements OnDestroy {
     this.invalidatePlan();
   }
 
-  private planFor(snapshot: GameSnapshot | null, currentPlayerId: string | null): LibraryImagePreloadPlan {
+  private planFor(snapshot: GameSnapshot | null, currentPlayerId: string | null, preloadBackground: boolean): LibraryImagePreloadPlan {
     if (!snapshot || !currentPlayerId) {
       return { fingerprint: '[]', entries: [] };
     }
@@ -81,6 +83,7 @@ export class GameTableLibraryImagePreloadService implements OnDestroy {
     );
 
     for (const [playerId, player] of playerEntries) {
+      if (!preloadBackground && !this.isLibraryOrderAuthorized(player, currentPlayerId)) continue;
       const knownImages = this.knownLibraryImages(player.zones.library);
       if (knownImages.length === 0) {
         continue;
@@ -199,8 +202,10 @@ export class GameTableLibraryImagePreloadService implements OnDestroy {
     }
   }
 
-  private schedule(entry: PlannedLibraryImagePreload, generation: number): void {
-    const request = this.imagePreloadQueue.request(entry.url, entry.priority);
+  private schedule(entry: PlannedLibraryImagePreload, generation: number, reuseLoaded: boolean): void {
+    const request = reuseLoaded
+      ? this.imagePreloadQueue.request(entry.url, entry.priority, true)
+      : this.imagePreloadQueue.request(entry.url, entry.priority);
     this.pendingRequests.add(request);
     this.requestGenerations.set(request, generation);
     void request.completed.then(

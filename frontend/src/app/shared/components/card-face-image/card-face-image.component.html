@@ -1,6 +1,7 @@
 <div #stage class="card-face-image__stage">
   @if (imageUrl(); as image) {
     <img
+      appRememberCardImage
       class="card-face-image__visual"
       [class.card-image--battle]="isBattle"
       [class.card-image--landscape]="landscape()"

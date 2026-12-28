@@ -9,7 +9,7 @@
 
 .turn-phase-panel {
   --turn-compact-control-size: 1.42rem;
-  --turn-compact-phase-font-size: 0.58rem;
+  --turn-compact-phase-font-size: clamp(0.44rem, 2cqw, 0.68rem);
   --turn-control-border: rgb(var(--game-accent-rgb) / 58%);
   --turn-control-border-active: rgb(var(--game-accent-rgb) / 82%);
   --turn-control-text-shadow: var(
@@ -141,6 +141,7 @@
   width: 100%;
   margin-top: auto;
   --compact-checkbox-accent-rgb: var(--cz-accent-rgb);
+  --compact-checkbox-font-size: clamp(0.4rem, 1.5cqw, 0.52rem);
   --compact-checkbox-justify: center;
 }
 
@@ -174,6 +175,7 @@
 
 .phase-tracker {
   position: relative;
+  container: phase-tracker / inline-size;
   grid-column: 1;
   align-self: stretch;
   display: grid;
@@ -430,26 +432,30 @@
 
 .phase-label {
   display: inline-flex;
+  box-sizing: border-box;
   grid-row: 3;
   align-self: end;
   align-items: center;
   justify-content: center;
   min-height: 1.34rem;
+  width: calc(100% - 0.22rem);
+  min-width: 0;
   height: auto;
   max-width: 100%;
-  padding: 0.08rem 0.34rem;
+  padding: 0.08rem clamp(0.12rem, 0.35cqw, 0.34rem);
   border: 1px solid rgb(var(--game-accent-rgb) / 24%);
   border-radius: 0.62rem;
   background:
     linear-gradient(180deg, rgb(var(--highlight-rgb) / 4%), rgb(var(--shadow-rgb) / 10%)),
     rgb(var(--game-surface-rgb) / 34%);
   color: var(--game-text);
-  font-size: clamp(0.42rem, 0.62vw, 0.54rem);
+  font-size: calc(clamp(0.4rem, 2cqw, 0.7rem) * var(--cz-text-fit-scale, 1));
   font-weight: 800;
   letter-spacing: 0;
   line-height: 1.15;
   white-space: normal;
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
+  word-break: normal;
   text-wrap: balance;
   text-align: center;
   text-shadow: var(--turn-control-text-shadow);
@@ -630,6 +636,7 @@
   }
 
   .phase-tracker {
+    container-type: normal;
     grid-column: 3;
     grid-row: 2;
     grid-template-columns: minmax(0, max-content);
@@ -662,14 +669,15 @@
   .phase-label {
     grid-row: 1;
     min-height: var(--turn-compact-control-size);
+    width: auto;
     height: auto;
     min-width: 2.8rem;
     max-width: min(7rem, 100%);
     padding: 0 0.36rem;
     border-radius: 999px;
-    font-size: var(--turn-compact-phase-font-size);
+    font-size: calc(var(--turn-compact-phase-font-size) * var(--cz-text-fit-scale, 1));
     line-height: 1.15;
-    overflow-wrap: anywhere;
+    overflow-wrap: normal;
     white-space: normal;
   }
 
@@ -734,7 +742,7 @@
 @media (max-height: 768px) and (max-width: 1180px) {
   .turn-phase-panel {
     --turn-compact-control-size: 1.36rem;
-    --turn-compact-phase-font-size: 0.56rem;
+    --turn-compact-phase-font-size: clamp(0.44rem, 2cqw, 0.62rem);
 
     grid-template-columns: auto minmax(0, 1fr) auto auto auto;
     grid-template-rows: minmax(0, 1fr);
@@ -802,12 +810,12 @@
   }
 
   .phase-label {
-    min-width: 3.2rem;
-    max-width: 4.35rem;
+    min-width: 0;
+    max-width: none;
     min-height: 1.02rem;
     height: auto;
     padding-inline: 0.22rem;
-    font-size: 0.5rem;
+    font-size: calc(clamp(0.44rem, 2.5cqw, 0.58rem) * var(--cz-text-fit-scale, 1));
   }
 
   .turn-focus-toggle {

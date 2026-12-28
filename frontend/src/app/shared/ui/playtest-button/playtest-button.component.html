@@ -1,0 +1,6 @@
+@if (available()) {
+  <button czButton="secondary" czButtonSize="sm" type="button" (click)="playtest.emit()">
+    <lucide-icon [img]="playIcon" size="16" aria-hidden="true" />
+    {{ 'playtestSession.label' | runtimeTranslate }}
+  </button>
+}

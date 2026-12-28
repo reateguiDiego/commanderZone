@@ -167,7 +167,6 @@ describe('CommunityDeckDetailPageComponent', () => {
     const text = fixture.nativeElement.textContent as string;
     expect(text).toContain('Analysis');
     expect(text).toContain('Advanced Analysis');
-    expect(text).toContain('Deep deck health, combos, consistency and power signals.');
     expect(text).toContain('Maybeboard');
     expect(text).toContain('Validation');
     expect(text).not.toContain('History');

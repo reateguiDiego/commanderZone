@@ -1,0 +1,129 @@
+:host {
+  --activity-workspace-gap: clamp(0.65rem, 1.2vw, 1.2rem);
+  position: fixed;
+  inset: 3.25rem 0 0;
+  display: block;
+  min-width: 0;
+  min-height: 0;
+  padding: clamp(0.65rem, 1.5vw, 1.5rem);
+  box-sizing: border-box;
+  container: activity-workspace / inline-size;
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: var(--activity-workspace-gap);
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  align-items: stretch;
+}
+
+:host(.dual-feeds) .workspace {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+:host(.dual-feeds) .feeds-pane {
+  grid-column: span 2;
+}
+
+.opponents-pane,
+.feed-pane {
+  min-width: 0;
+  min-height: 0;
+  border: 1px solid rgb(var(--cz-primary-rgb) / 22%);
+  border-radius: 12px;
+  background: linear-gradient(160deg, rgb(var(--cz-primary-rgb) / 5%), transparent 26%), var(--cz-surface);
+  box-shadow: inset 0 1px 0 rgb(var(--cz-text-rgb) / 5%), 0 0.5rem 1.5rem rgb(var(--cz-bg-rgb) / 24%);
+}
+
+.opponents-pane {
+  overflow: hidden;
+}
+
+.opponents-content {
+  height: 100%;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: auto;
+}
+
+.feeds-pane,
+.feed-pane {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  overflow: hidden;
+}
+
+.feeds-pane {
+  gap: 0.45rem;
+}
+
+.feed-tabs,
+.feed-title {
+  padding: 0.75rem 1rem;
+}
+
+.feed-tabs {
+  --cz-tabs-border-bottom: 0;
+}
+
+.feeds,
+.feed-content {
+  min-width: 0;
+  min-height: 0;
+}
+
+.feeds {
+  grid-row: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--activity-workspace-gap);
+}
+
+.feed-pane:not(.active) {
+  display: none;
+}
+
+.feed-title {
+  display: none;
+  margin: 0;
+  color: var(--cz-text);
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: 0.035em;
+}
+
+.feed-content {
+  grid-row: 2;
+  overflow: hidden;
+  padding: 0.5rem;
+  box-sizing: border-box;
+}
+
+:host(.dual-feeds) .feed-tabs {
+  display: none;
+}
+
+:host(.dual-feeds) .feeds-pane {
+  grid-template-rows: minmax(0, 1fr);
+  gap: 0;
+}
+
+:host(.dual-feeds) .feeds {
+  grid-row: 1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: minmax(0, 1fr);
+}
+
+:host(.dual-feeds) .feed-pane {
+  display: grid;
+}
+
+:host(.dual-feeds) .feed-title {
+  display: block;
+}
+

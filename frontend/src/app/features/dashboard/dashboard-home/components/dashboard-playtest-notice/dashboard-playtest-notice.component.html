@@ -1,0 +1,22 @@
+@if (notice(); as saved) {
+  <section class="playtest-notice" [attr.aria-label]="'navigation.dashboard.savedPlaytest.title' | runtimeTranslate">
+    @if (saved.artwork && failedArtwork() !== saved.artwork) {
+      <img class="notice-art" [src]="saved.artwork" alt="" (error)="failedArtwork.set(saved.artwork)" />
+    }
+    <span class="notice-icon" aria-hidden="true"><lucide-icon name="swords" size="18" /></span>
+    <div class="notice-content">
+      <p class="notice-kicker">{{ 'navigation.dashboard.savedPlaytest.title' | runtimeTranslate }}</p>
+      <app-playtest-summary [summary]="saved" />
+    </div>
+    <div class="notice-actions">
+      <button type="button" czButton="primary" (click)="resumePlaytest()">
+        <lucide-icon name="play" size="16" aria-hidden="true" />
+        {{ 'navigation.dashboard.savedPlaytest.resume' | runtimeTranslate }}
+      </button>
+      <button type="button" czButton="secondary" czButtonTone="danger" (click)="deletePlaytest()">
+        <lucide-icon name="trash-2" size="16" aria-hidden="true" />
+        {{ 'shared.text.delete' | runtimeTranslate }}
+      </button>
+    </div>
+  </section>
+}

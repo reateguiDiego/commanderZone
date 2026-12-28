@@ -52,6 +52,8 @@ export class CardSpoilerGridComponent implements AfterViewInit, OnDestroy {
   readonly loading = input(false);
   readonly allowContextMenu = input(true);
   readonly allowReorder = input(false);
+  readonly externalDrag = input(false);
+  readonly previewEnabled = input(false);
   readonly allowSelection = input(true);
   readonly orderLabels = input<readonly string[]>([]);
   /** Enables eager loading only when this displayed library order is authorized. */
@@ -60,9 +62,13 @@ export class CardSpoilerGridComponent implements AfterViewInit, OnDestroy {
   readonly cardImage = input.required<(card: GameCardInstance) => string | null>();
 
   readonly cardSelected = output<GameCardInstance>();
+  readonly cardPreviewRequested = output<{ event: MouseEvent; card: GameCardInstance }>();
+  readonly cardPreviewHidden = output<void>();
   readonly cardDoubleClicked = output<GameCardInstance>();
   readonly cardMenuOpened = output<{ event: MouseEvent; card: GameCardInstance }>();
   readonly cardsReordered = output<readonly GameCardInstance[]>();
+  readonly externalDragStarted = output<{ event: DragEvent; card: GameCardInstance }>();
+  readonly externalDragEnded = output<void>();
 
   readonly slots = computed<readonly CardSpoilerSlot[]>(() => {
     const cards = this.cards();
@@ -255,6 +261,10 @@ export class CardSpoilerGridComponent implements AfterViewInit, OnDestroy {
   }
 
   dragStart(event: DragEvent, card: GameCardInstance): void {
+    if (this.externalDrag() && !this.allowReorder()) {
+      this.externalDragStarted.emit({ event, card });
+      return;
+    }
     if (!this.allowReorder()) {
       event.preventDefault();
       return;
@@ -322,6 +332,7 @@ export class CardSpoilerGridComponent implements AfterViewInit, OnDestroy {
   }
 
   dragEnd(): void {
+    if (this.externalDrag() && !this.allowReorder()) this.externalDragEnded.emit();
     this.clearDragState();
   }
 

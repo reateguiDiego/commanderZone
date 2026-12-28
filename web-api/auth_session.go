@@ -104,6 +104,9 @@ func (s service) sessionAction(w http.ResponseWriter, r *http.Request) {
 	logout := r.URL.Path == "/auth/logout"
 	unauthorized := func() { writeJSON(w, 401, map[string]string{"error": "Authentication required."}) }
 	finishLogout := func() {
+		if c, ok := authenticate(r.Header.Get("Authorization"), s.secret, time.Now().Unix()); ok && !c.Impersonated {
+			s.activity.invalidate(c.ID)
+		}
 		s.loginConfig.setSessionCookie(w, r, "", time.Now().UTC())
 		w.Header().Set("X-CZ-Backend", "go")
 		w.Header().Set("Cache-Control", "no-store")
@@ -164,6 +167,7 @@ func (s service) sessionAction(w http.ResponseWriter, r *http.Request) {
 			fail()
 			return
 		}
+		s.activity.invalidate(id)
 		finishLogout()
 		return
 	}
@@ -179,6 +183,7 @@ func (s service) sessionAction(w http.ResponseWriter, r *http.Request) {
 			fail()
 			return
 		}
+		s.activity.invalidate(id)
 		unauthorized()
 		return
 	}
@@ -201,6 +206,7 @@ func (s service) sessionAction(w http.ResponseWriter, r *http.Request) {
 		fail()
 		return
 	}
+	s.activity.invalidate(id)
 	s.loginConfig.setSessionCookie(w, r, next, now)
 	writeJSON(w, 200, map[string]string{"token": loginJWT(s.secret, id, roles, now, s.loginConfig.accessTTL)})
 }

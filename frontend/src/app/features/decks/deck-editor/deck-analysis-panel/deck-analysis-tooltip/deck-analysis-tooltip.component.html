@@ -1,0 +1,41 @@
+<strong class="tooltip-title">
+  @if (hover().manaSymbol; as symbol) {
+    <app-mana-symbols class="tooltip-mana-symbol" [symbols]="[symbol]" aria-hidden="true" />
+  }
+  {{ hover().title | runtimeTranslate }}
+</strong>
+
+<div class="tooltip-columns" [style.column-count]="layout().columns">
+  <ng-container [ngTemplateOutlet]="body" />
+</div>
+
+<div #measure class="tooltip-measure" [style.width.px]="layout().columnWidth" aria-hidden="true">
+  <ng-container [ngTemplateOutlet]="body" />
+</div>
+
+<ng-template #body>
+  @if (hover().sections?.length) {
+    @for (section of hover().sections; track section.title) {
+      <section class="tooltip-section">
+        <h4>{{ section.title | runtimeTranslate }}</h4>
+        @if (section.items.length) {
+          <ul>
+            @for (item of section.items; track item) {
+              <li>{{ item }}</li>
+            }
+          </ul>
+        } @else {
+          <span>{{ 'deckBuilder.deckEditor.noCards' | runtimeTranslate }}</span>
+        }
+      </section>
+    }
+  } @else if (hover().items.length) {
+    <ul>
+      @for (item of hover().items; track item) {
+        <li>{{ item }}</li>
+      }
+    </ul>
+  } @else {
+    <span>{{ 'deckBuilder.deckEditor.noCards' | runtimeTranslate }}</span>
+  }
+</ng-template>

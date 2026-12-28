@@ -21,6 +21,13 @@ export class GameTableManaPoolState {
     return this.pools()[playerId] ?? EMPTY_POOL;
   }
 
+  restore(playerId: string, pool: ManaPool): void {
+    const restored = Object.fromEntries(
+      Object.entries(EMPTY_POOL).map(([color]) => [color, this.clampAmount(pool[color as ManaPoolColor])]),
+    ) as ManaPool;
+    this.pools.update(current => ({ ...current, [playerId]: restored }));
+  }
+
   add(playerId: string, additions: readonly ManaAddition[]): void {
     this.updatePool(playerId, (pool) => {
       const next = { ...pool };

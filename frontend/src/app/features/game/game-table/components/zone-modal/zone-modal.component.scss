@@ -42,6 +42,7 @@
 }
 
 .zone-title-block {
+  flex: 1;
   display: grid;
   gap: 0.15rem;
   min-width: 0;
@@ -75,12 +76,32 @@
 }
 
 .zone-modal-close {
-  width: 2.55rem;
-  min-width: 2.55rem;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 2.15rem;
+  height: 2.15rem;
+  min-height: 2.15rem;
   padding: 0;
+  border: 1px solid rgb(var(--cz-danger-rgb) / 54%);
+  border-radius: 8px;
+  background: rgb(var(--cz-danger-rgb) / 10%);
+  color: var(--cz-danger);
 }
 
-button,
+.zone-modal-close:hover,
+.zone-modal-close:focus-visible {
+  border-color: rgb(var(--cz-danger-rgb) / 72%);
+  background: rgb(var(--cz-danger-rgb) / 18%);
+}
+
+.zone-modal-close:focus-visible {
+  outline: 2px solid var(--cz-danger);
+  outline-offset: 2px;
+}
+
+button:not(:where(.zone-modal-close)),
 select,
 input {
   min-height: 2.4rem;
@@ -94,7 +115,7 @@ button {
   cursor: pointer;
 }
 
-button:hover {
+button:not(:where(.zone-modal-close)):hover {
   border-color: var(--game-accent-strong);
 }
 

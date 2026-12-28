@@ -61,7 +61,7 @@
           <span data-testid="end-step">{{ 'game.turnPhasePanel.phaseActionLabel' | runtimeTranslate }}</span>
         </button>
       }
-      @if (!gridLayout()) {
+      @if (!gridLayout() && showFollowTurn()) {
         <app-compact-checkbox
           class="turn-focus-toggle"
           testId="follow-active-turn-player"
@@ -92,7 +92,7 @@
             <lucide-icon class="phase-combat-sword" name="swords" size="21" aria-hidden="true" />
           }
         </span>
-        <span class="phase-label">{{ phaseTranslationKey(phase) | runtimeTranslate }}</span>
+        <span class="phase-label" czTextFit czTextFitMinScale="0.5">{{ phaseTranslationKey(phase) | runtimeTranslate }}</span>
       </button>
     }
   </div>

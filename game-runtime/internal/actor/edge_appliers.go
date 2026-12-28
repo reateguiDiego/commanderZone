@@ -226,12 +226,15 @@ func (ZoneRandomCardSelectedApplier) Apply(_ context.Context, game *state.GameSt
 		"zone":     zone,
 		"count":    len(ids),
 	}
-	if privateZone(zone) {
+	location := game.Loc[instanceID]
+	if privateZone(zone) || !runtimeLogCardIsPublic(instance, location) {
 		emitter.EmitPublic(protocol.PatchOp{Op: "zone.random_card.selected", Data: selected})
-		private := cloneMap(selected)
-		private["instanceId"] = instanceID
-		private["cardKey"] = instance.CardKey
-		emitter.EmitPrivate(playerID, protocol.PatchOp{Op: "zone.random_card.selected", Data: private})
+		if game.CanViewerSeeCardKey(playerID, instanceID) {
+			private := cloneMap(selected)
+			private["instanceId"] = instanceID
+			private["cardKey"] = instance.CardKey
+			emitter.EmitPrivate(playerID, protocol.PatchOp{Op: "zone.random_card.selected", Data: private})
+		}
 	} else {
 		selected["instanceId"] = instanceID
 		selected["cardKey"] = instance.CardKey

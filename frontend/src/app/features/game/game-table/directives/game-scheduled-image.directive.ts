@@ -13,6 +13,7 @@ import {
   type ImagePreloadQueuePriority,
   type ImagePreloadRequest,
 } from '../../../../shared/services/image-preload-queue.service';
+import { loadedImages } from '../../../../shared/utils/loaded-image-registry';
 
 /**
  * Assigns visible game images immediately and schedules only background work.
@@ -44,6 +45,7 @@ export class GameScheduledImageDirective implements OnChanges, OnDestroy {
 
   @HostListener('load')
   imageLoaded(): void {
+    loadedImages.remember(this.imageUrl());
     this.setImageState('loaded');
     this.complete?.(true);
     this.complete = null;
@@ -51,19 +53,28 @@ export class GameScheduledImageDirective implements OnChanges, OnDestroy {
 
   @HostListener('error')
   imageFailed(): void {
+    loadedImages.forget(this.imageUrl());
     this.setImageState('failed');
     this.complete?.(false);
     this.complete = null;
   }
 
   private scheduleImage(): void {
-    this.clearScheduledImage();
     const sourceImageUrl = this.imageUrl()?.trim();
+    if (this.imageElement.closest('.playtest') && sourceImageUrl && !this.request && this.imageElement.getAttribute('src') === sourceImageUrl
+      && this.imageElement.complete && this.imageElement.naturalWidth > 0) return;
+
+    this.clearScheduledImage();
     if (!sourceImageUrl) {
       return;
     }
 
     const imageUrl = sourceImageUrl;
+
+    if (this.imageElement.closest('.playtest') && loadedImages.has(imageUrl)) {
+      this.renderer.setAttribute(this.imageElement, 'src', imageUrl);
+      return;
+    }
 
     if (this.priority() !== 'background') {
       this.renderer.setAttribute(this.imageElement, 'src', imageUrl);

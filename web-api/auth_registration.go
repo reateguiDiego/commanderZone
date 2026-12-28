@@ -470,6 +470,7 @@ func (s service) registration(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.registrationAudit("auth.email_verification.completed", target, id)
+	s.activity.invalidate(id)
 	s.loginConfig.setSessionCookie(w, r, refresh, now)
 	writeJSON(w, 200, map[string]any{"verified": true, "user": user, "token": loginJWT(s.secret, id, roles, now, s.loginConfig.accessTTL)})
 }

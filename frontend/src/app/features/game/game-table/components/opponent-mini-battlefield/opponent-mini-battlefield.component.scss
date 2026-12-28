@@ -1,12 +1,15 @@
 :host {
   display: block;
   min-width: 0;
+  height: var(--mini-battlefield-height, auto);
 }
 
 .mini-battlefield {
   position: relative;
   display: block;
-  min-height: 10.8rem;
+  min-height: var(--opponent-board-height, 10.8rem);
+  height: var(--mini-battlefield-height, auto);
+  box-sizing: border-box;
   overflow: hidden;
   border: 1px solid rgb(var(--gold-rgb) / 16%);
   border-radius: 0;
@@ -62,6 +65,6 @@
 
 @media (max-width: 760px) {
   .mini-battlefield {
-    display: none;
+    display: var(--mini-battlefield-display, none);
   }
 }

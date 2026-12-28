@@ -24,6 +24,7 @@
       <span>{{ contextMenuTargetLabel() }}</span>
     </div>
   @if (activeMenu.kind === 'game') {
+    @if (!playtest()) {
     <button type="button" (click)="actionSelected.emit({ type: 'refreshSnapshot' })">
       <span class="menu-item-label">
         <lucide-icon name="refresh-ccw" size="17" aria-hidden="true" />
@@ -42,6 +43,7 @@
         <span>{{ displayLabel('game.contextMenu.labels.openDebug') }}</span>
       </span>
     </button>
+    }
     @if (isCurrentPlayerActive()) {
       <button type="button" class="danger-menu-item" data-testid="game-menu-concede" (click)="actionSelected.emit({ type: 'concedeGame' })">
         <span class="menu-item-label">
@@ -159,6 +161,14 @@
           <span>{{ displayLabel('game.contextMenu.labels.playFaceDown') }}</span>
         </span>
       </button>
+      @if (playtest()) {
+        <button type="button" (click)="selectLibraryRevealTopTarget((isTopLibraryRevealedToSelf() ? 'stop:' : 'reveal:') + activeMenu.playerId)">
+          <span class="menu-item-label">
+            <lucide-icon [name]="isTopLibraryRevealedToSelf() ? 'eye-off' : 'eye'" size="17" aria-hidden="true" />
+            <span>{{ displayLabel(isTopLibraryRevealedToSelf() ? 'game.contextMenu.labels.stopRevealing' : 'game.contextMenu.labels.revealTopCard') }}</span>
+          </span>
+        </button>
+      } @else {
       <app-context-submenu label="game.contextMenu.labels.revealTopCard" icon="eye" [items]="libraryRevealTopMenuItems()" [expanded]="isSubmenuExpanded('libraryRevealTop')" direction="up" [side]="submenuSide()" [childSide]="submenuSide()" (toggled)="toggleSubmenu($event, 'libraryRevealTop')" (itemSelected)="selectLibraryRevealTopTarget($event)" />
       <app-context-submenu
         label="game.contextMenu.labels.revealXTopCards"
@@ -182,6 +192,7 @@
         (toggled)="toggleSubmenu($event, 'libraryReveal')"
         (itemSelected)="selectLibraryRevealTarget($event)"
       />
+      }
       @if (isPlayTopLibraryRevealed()) {
       <button type="button" (click)="actionSelected.emit({ type: 'playTopRevealed', enabled: false })">
         <span class="menu-item-label">
@@ -189,6 +200,13 @@
           <span>{{ displayLabel('game.contextMenu.labels.stopPlayingTopRevealed') }}</span>
         </span>
       </button>
+      } @else if (playtest()) {
+        <button type="button" (click)="selectLibraryPlayTopRevealedTarget('play:' + activeMenu.playerId)">
+          <span class="menu-item-label">
+            <lucide-icon name="eye" size="17" aria-hidden="true" />
+            <span>{{ displayLabel('game.contextMenu.labels.playTopRevealed') }}</span>
+          </span>
+        </button>
       } @else {
       <app-context-submenu
         label="game.contextMenu.labels.playTopRevealed"
@@ -221,6 +239,7 @@
     }
     @if (isCurrentPlayer()(activeMenu.playerId)) {
       <app-context-submenu
+        data-testid="library-view"
         label="shared.text.view"
         icon="library"
         [items]="libraryViewMenuItems()"
@@ -243,7 +262,7 @@
             </span>
           </button>
         }
-        <button type="button" (click)="actionSelected.emit({ type: 'createToken' })">
+        <button type="button" data-testid="create-token" (click)="actionSelected.emit({ type: 'createToken' })">
           <span class="menu-item-label">
             <lucide-icon name="ghost" size="17" aria-hidden="true" />
             <span>{{ displayLabel('game.contextMenu.labels.createToken') }}</span>
@@ -472,6 +491,7 @@
             </span>
           </button>
         }
+        @if (!playtest()) {
         <app-context-submenu
           label="game.contextMenu.labels.giveToPlayer"
           icon="gift"
@@ -483,6 +503,7 @@
           (toggled)="toggleSubmenu($event, 'giveToPlayer')"
           (itemSelected)="selectGiveToPlayer($event)"
         />
+        }
         <button type="button" (click)="actionSelected.emit({ type: 'tokenCopy' })">
           <span class="menu-item-label">
             <lucide-icon name="ghost" size="17" aria-hidden="true" />
@@ -601,7 +622,7 @@
               <span>{{ displayLabel('game.contextMenu.labels.playFaceDown') }}</span>
             </span>
           </button>
-          @if (!activeMenu.fromFixedZoneModal) {
+          @if (!playtest() && !activeMenu.fromFixedZoneModal) {
             <app-context-submenu
               label="shared.text.giveTo"
               icon="gift"
@@ -615,7 +636,7 @@
             />
           }
         }
-        @if (canGiveFixedZoneCard()) {
+        @if (!playtest() && canGiveFixedZoneCard()) {
           <app-context-submenu
             label="shared.text.giveTo"
             icon="gift"
@@ -650,7 +671,7 @@
         @if (activeMenu.zone === 'hand') {
           @if (isRevealedHandCard()) {
             <button type="button" (click)="actionSelected.emit({ type: 'stopRevealCard' })"><span class="menu-item-label"><lucide-icon name="eye-off" size="17" aria-hidden="true" /><span>{{ displayLabel('game.contextMenu.labels.stopRevealing') }}</span></span></button>
-          } @else {
+          } @else if (!playtest()) {
             <app-context-submenu label="shared.text.reveal" icon="eye" [items]="revealToMenuItems()" [expanded]="isSubmenuExpanded('revealTo')" direction="up" [side]="submenuSide()" [childSide]="submenuSide()" (toggled)="toggleSubmenu($event, 'revealTo')" (itemSelected)="selectRevealTarget($event)" />
           }
         }

@@ -20,6 +20,7 @@ export class GameTableGameActionsStore {
   resetViewerControlAccess(): void {
     this.core.viewerCanControlTable.set(false);
     this.core.currentRoomId.set(null);
+    this.core.currentRoom.set(null);
     this.core.currentDeckId.set(null);
   }
 
@@ -36,6 +37,7 @@ export class GameTableGameActionsStore {
           const matchesGame = response.room?.gameId === gameId;
           this.core.viewerCanControlTable.set(matchesGame && response.viewerRole !== null);
           this.core.currentRoomId.set(matchesGame ? response.room?.id ?? null : null);
+          this.core.currentRoom.set(matchesGame ? response.room : null);
           this.core.currentDeckId.set(matchesGame ? response.player?.deckId ?? null : null);
         }),
       ));

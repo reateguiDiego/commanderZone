@@ -75,12 +75,13 @@ export class GameLogPanelComponent implements AfterViewChecked {
     }
 
     const rect = target.getBoundingClientRect();
+    const viewport = target.ownerDocument.defaultView ?? window;
     const viewportPadding = 12;
     const left = Math.min(
       Math.max(viewportPadding, rect.left),
-      Math.max(viewportPadding, window.innerWidth - 300 - viewportPadding),
+      Math.max(viewportPadding, viewport.innerWidth - 300 - viewportPadding),
     );
-    const top = Math.min(rect.bottom + 8, Math.max(viewportPadding, window.innerHeight - 230));
+    const top = Math.min(rect.bottom + 8, Math.max(viewportPadding, viewport.innerHeight - 230));
     this.activeCardListPopover.set({ names, left, top });
   }
 

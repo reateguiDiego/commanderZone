@@ -27,6 +27,7 @@ import {
   Crown,
   Dices,
   DoorOpen,
+  ExternalLink,
   Eye,
   EyeOff,
   FileDown,
@@ -385,6 +386,7 @@ describe('GameTableComponent', () => {
             Crown,
             Dices,
             DoorOpen,
+            ExternalLink,
             Eye,
             EyeOff,
             FileDown,
@@ -4520,8 +4522,6 @@ describe('GameTableComponent', () => {
       fixture.componentInstance.store.snapshot.set(snapshotWithDiceResult);
       fixture.detectChanges();
 
-      expect(fixture.componentInstance.visibleEventLog()).toHaveLength(0);
-
       await vi.advanceTimersByTimeAsync(3_000);
       fixture.detectChanges();
 
@@ -4572,6 +4572,7 @@ describe('GameTableComponent', () => {
         .componentInstance as RollModalComponent;
       modal.selectRoll('d20');
       modal.roll();
+      expect(fixture.componentInstance.visibleEventLog()).toHaveLength(0);
 
       await vi.waitFor(() =>
         expect(gameplayWebsocketCommand).toHaveBeenCalledWith(

@@ -264,6 +264,7 @@ func (s service) passwordAction(w http.ResponseWriter, r *http.Request) {
 	}
 	if change {
 		if commit() {
+			s.activity.invalidate(id)
 			writeJSON(w, 200, map[string]any{"user": user})
 		}
 		return
@@ -286,6 +287,7 @@ func (s service) passwordAction(w http.ResponseWriter, r *http.Request) {
 	if !commit() {
 		return
 	}
+	s.activity.invalidate(id)
 	s.registrationAudit("auth.password_reset.completed", email, id)
 	s.loginConfig.setSessionCookie(w, r, refresh, now)
 	writeJSON(w, 200, map[string]any{"updated": true, "user": user, "token": loginJWT(s.secret, id, roles, now, s.loginConfig.accessTTL)})
