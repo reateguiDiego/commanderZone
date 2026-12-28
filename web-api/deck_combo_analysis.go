@@ -187,7 +187,7 @@ func detectDeckCombos(ctx context.Context, q queryer, cards []map[string]any) (m
 		return result, []map[string]any{}, nil
 	}
 	colors := comboDeckIdentity(cards)
-	rows, err := readObjects(ctx, q, `SELECT to_jsonb(p)||jsonb_build_object('required_card_identity',coalesce((SELECT jsonb_agg(DISTINCT color.value) FROM jsonb_array_elements_text(p.required_oracle_ids) required(oracle_id) LEFT JOIN card_analysis_profile ap ON ap.oracle_id=required.oracle_id LEFT JOIN card_oracle_profile op ON op.oracle_id=required.oracle_id CROSS JOIN LATERAL jsonb_array_elements_text(coalesce(ap.color_identity::jsonb,op.color_identity::jsonb,(SELECT c.color_identity::jsonb FROM card c WHERE c.oracle_id=required.oracle_id AND c.color_identity IS NOT NULL LIMIT 1),'[]'::jsonb)) color(value)),'[]'::jsonb)) FROM combo_analysis_profile p WHERE jsonb_typeof(p.required_oracle_ids)='array' AND jsonb_exists_any(p.required_oracle_ids,$1::text[])`, ids)
+	rows, err := readObjects(ctx, q, `SELECT to_jsonb(p)||jsonb_build_object('required_card_identity',coalesce((SELECT jsonb_agg(DISTINCT color.value) FROM jsonb_array_elements_text(p.required_oracle_ids) required(oracle_id) LEFT JOIN card_analysis_profile ap ON ap.oracle_id=required.oracle_id LEFT JOIN card_oracle_profile op ON op.oracle_id=required.oracle_id CROSS JOIN LATERAL jsonb_array_elements_text(coalesce(ap.color_identity::jsonb,op.color_identity::jsonb,(SELECT c.color_identity::jsonb FROM card c WHERE c.oracle_id=required.oracle_id AND c.color_identity IS NOT NULL LIMIT 1),'[]'::jsonb)) color(value)),'[]'::jsonb)) FROM combo_analysis_profile p WHERE jsonb_typeof(p.required_oracle_ids)='array' AND p.required_oracle_ids ?| $1::text[]`, ids)
 	if err != nil {
 		return nil, nil, err
 	}

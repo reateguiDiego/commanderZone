@@ -304,6 +304,7 @@ func (s service) login(w http.ResponseWriter, r *http.Request) {
 		fail(err)
 		return
 	}
+	s.activity.invalidate(id)
 	s.loginConfig.setSessionCookie(w, r, refresh, now)
 	audit("auth.login.succeeded", id, "")
 	writeJSON(w, 200, map[string]string{"token": loginJWT(s.secret, id, roles, now, s.loginConfig.accessTTL)})

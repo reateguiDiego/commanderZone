@@ -3,9 +3,12 @@ package main
 import (
 	"context"
 	"crypto/rand"
+	"encoding/json"
+	"fmt"
 	"math/big"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 )
@@ -59,6 +62,45 @@ func (s service) landingPreview(ctx context.Context, w http.ResponseWriter) {
 	writeJSON(w, 200, map[string]string{"cardName": card, "displayName": player})
 }
 
+type homePreviews struct {
+	Commanders []map[string]any `json:"commanders"`
+	Cards      []map[string]any `json:"cards"`
+}
+
+func (s service) communityHomePreviews(ctx context.Context, q queryer, lang string) (homePreviews, error) {
+	var previews homePreviews
+	var key string
+	cache := s.communityCache
+	if cache != nil {
+		var revision int64
+		if err := q.QueryRow(ctx, "SELECT revision FROM card_view_revision WHERE id=1").Scan(&revision); err != nil {
+			return previews, err
+		}
+		key = fmt.Sprintf("home-previews:%s:%d", lang, revision)
+		if body, ok := cache.get(key, time.Now()); ok {
+			cache.previews.hits.Add(1)
+			err := json.Unmarshal(body, &previews)
+			return previews, err
+		}
+		cache.previews.misses.Add(1)
+		defer cache.previews.built(time.Now())
+	}
+	var err error
+	previews.Commanders, err = communityRandomPreviews(ctx, q, communityCardPredicate(true), nil, 3, lang)
+	if err != nil {
+		return previews, err
+	}
+	previews.Cards, err = communityRandomPreviews(ctx, q, communityCardPredicate(false), nil, 3, lang)
+	if err == nil && cache != nil {
+		body, err := json.Marshal(previews)
+		if err != nil {
+			return previews, err
+		}
+		cache.put(key, body, time.Now(), time.Minute)
+	}
+	return previews, err
+}
+
 func (s service) communityHome(ctx context.Context, w http.ResponseWriter, r *http.Request) {
 	lang := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("lang")))
 	if r.URL.Query().Has("lang") {
@@ -85,11 +127,7 @@ func (s service) communityHome(ctx context.Context, w http.ResponseWriter, r *ht
 }
 
 func (s service) communityHomePayload(ctx context.Context, q queryer, lang string) (map[string]any, error) {
-	commanders, err := communityRandomPreviews(ctx, q, communityCardPredicate(true), nil, 3, lang)
-	if err != nil {
-		return nil, err
-	}
-	cards, err := communityRandomPreviews(ctx, q, communityCardPredicate(false), nil, 3, lang)
+	previews, err := s.communityHomePreviews(ctx, q, lang)
 	if err != nil {
 		return nil, err
 	}
@@ -120,5 +158,5 @@ func (s service) communityHomePayload(ctx context.Context, q queryer, lang strin
 	if err != nil {
 		return nil, err
 	}
-	return map[string]any{"commanders": commanders, "cards": cards, "decks": decks, "publicDeckCount": count}, nil
+	return map[string]any{"commanders": previews.Commanders, "cards": previews.Cards, "decks": decks, "publicDeckCount": count}, nil
 }

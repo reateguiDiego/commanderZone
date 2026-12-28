@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 	"unicode/utf8"
 
@@ -26,10 +27,95 @@ type communityCacheEntry struct {
 }
 
 type communityReadCache struct {
-	mu      sync.Mutex
-	entries map[string]communityCacheEntry
-	bytes   int
-	flights singleflight.Group
+	mu        sync.Mutex
+	entries   map[string]communityCacheEntry
+	bytes     int
+	flights   singleflight.Group
+	revision  communityRevisionCache
+	responses communityCacheMetrics
+	previews  communityCacheMetrics
+}
+
+type communityCacheMetrics struct {
+	hits, misses, builds, buildUs atomic.Uint64
+}
+
+func (m *communityCacheMetrics) snapshot() map[string]uint64 {
+	return map[string]uint64{"hits": m.hits.Load(), "misses": m.misses.Load(), "builds": m.builds.Load(), "buildUs": m.buildUs.Load()}
+}
+
+func (m *communityCacheMetrics) built(start time.Time) {
+	m.builds.Add(1)
+	m.buildUs.Add(uint64(time.Since(start).Microseconds()))
+}
+
+type communityRevisionCache struct {
+	mu         sync.Mutex
+	value      string
+	until      time.Time
+	generation uint64
+	flight     singleflight.Group
+	metrics    communityCacheMetrics
+}
+
+func (c *communityReadCache) invalidateRevision() {
+	if c == nil {
+		return
+	}
+	r := &c.revision
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.until = time.Time{}
+	r.generation++
+}
+
+var sharedCommunityTags = []string{"community.home", "community.decks", "community.catalog"}
+
+// Home and deck lists cover the same public deck changes. Keep per-user
+// revisions separate so a change to one profile leaves other profiles warm.
+func (s service) sharedCommunityRevision(ctx context.Context) (string, error) {
+	r := &s.communityCache.revision
+	r.mu.Lock()
+	if time.Now().Before(r.until) {
+		value := r.value
+		r.mu.Unlock()
+		r.metrics.hits.Add(1)
+		return value, nil
+	}
+	generation := r.generation
+	r.mu.Unlock()
+	r.metrics.misses.Add(1)
+	result := r.flight.DoChan(strconv.FormatUint(generation, 10), func() (any, error) {
+		r.mu.Lock()
+		if r.generation == generation && time.Now().Before(r.until) {
+			value := r.value
+			r.mu.Unlock()
+			return value, nil
+		}
+		r.mu.Unlock()
+		start := time.Now()
+		defer r.metrics.built(start)
+		work, cancel := context.WithTimeout(context.WithoutCancel(ctx), 3*time.Second)
+		defer cancel()
+		value, err := s.communityRevision(work, sharedCommunityTags)
+		if err == nil {
+			r.mu.Lock()
+			if r.generation == generation {
+				r.value, r.until = value, start.Add(time.Second)
+			}
+			r.mu.Unlock()
+		}
+		return value, err
+	})
+	select {
+	case <-ctx.Done():
+		return "", ctx.Err()
+	case res := <-result:
+		if res.Err != nil {
+			return "", res.Err
+		}
+		return res.Val.(string), nil
+	}
 }
 
 func (c *communityReadCache) get(key string, now time.Time) ([]byte, bool) {
@@ -165,10 +251,9 @@ func communityCacheScope(r *http.Request) (string, []string, time.Duration, bool
 
 func (s service) communityRevision(ctx context.Context, tags []string) (string, error) {
 	var revision string
-	// Both catalog revision counters already cover all source/locale writes.
+	// Card view revisions also cover imports and locale changes made by workers.
 	err := s.db.QueryRow(ctx, `SELECT jsonb_build_array(
-  (SELECT revision FROM card_search_options_revision WHERE id=1),
-  (SELECT revision FROM card_locale_revision WHERE id=1),
+  (SELECT revision FROM card_view_revision WHERE id=1),
   (SELECT coalesce(jsonb_object_agg(tag,revision),'{}'::jsonb) FROM community_analysis_cache_revision WHERE tag=ANY($1::text[])), (SELECT coalesce(jsonb_object_agg(key,version),'{}'::jsonb) FROM deck_analysis_data_version)
  )::text`, tags).Scan(&revision)
 	return revision, err
@@ -213,16 +298,29 @@ func (s service) cachedCommunityRead(ctx context.Context, w http.ResponseWriter,
 		}
 		tags = append(tags, "community.user."+user)
 	}
-	revision, err := s.communityRevision(ctx, tags)
+	var revision string
+	var err error
+	shared := r.URL.Path == "/community" || r.URL.Path == "/community/decks"
+	if shared {
+		tags = sharedCommunityTags
+		revision, err = s.sharedCommunityRevision(ctx)
+	} else {
+		revision, err = s.communityRevision(ctx, tags)
+	}
 	if err != nil {
-		s.communityPublicRead(ctx, w, r, viewer)
+		if ctx.Err() != nil {
+			return
+		}
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "Internal server error."})
 		return
 	}
 	key = fmt.Sprintf("%s|%s", key, revision)
 	if body, ok := s.communityCache.get(key, time.Now()); ok {
+		s.communityCache.responses.hits.Add(1)
 		writeCommunityCacheHit(w, body)
 		return
 	}
+	s.communityCache.responses.misses.Add(1)
 	// Independent computation context lets simultaneous callers share one
 	// miss even if the request that initiated it disconnects.
 	result := s.communityCache.flights.DoChan(key, func() (any, error) {
@@ -231,6 +329,7 @@ func (s service) cachedCommunityRead(ctx context.Context, w http.ResponseWriter,
 		}
 		work, cancel := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
 		defer cancel()
+		defer s.communityCache.responses.built(time.Now())
 		response := &communityResponse{header: make(http.Header)}
 		s.communityPublicRead(work, response, r.WithContext(work), viewer)
 		if response.status == 200 && json.Valid(response.body.Bytes()) {
@@ -238,6 +337,8 @@ func (s service) cachedCommunityRead(ctx context.Context, w http.ResponseWriter,
 			current, e := s.communityRevision(work, tags)
 			if e == nil && current == revision {
 				s.communityCache.put(key, body, time.Now(), ttl)
+			} else if shared {
+				s.communityCache.invalidateRevision()
 			}
 			return response, nil
 		}

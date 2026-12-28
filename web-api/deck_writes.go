@@ -168,6 +168,7 @@ func (s service) mutateDeck(ctx context.Context, w http.ResponseWriter, r *http.
 			internal(err)
 			return
 		}
+		s.communityCache.invalidateRevision()
 		w.Header().Set("X-CZ-Backend", "go")
 		w.WriteHeader(204)
 		return
@@ -198,6 +199,7 @@ func (s service) mutateDeck(ctx context.Context, w http.ResponseWriter, r *http.
 			internal(err)
 			return
 		}
+		s.communityCache.invalidateRevision()
 		status := 200
 		if create {
 			status = 201
@@ -428,6 +430,7 @@ func (s service) mutateDeck(ctx context.Context, w http.ResponseWriter, r *http.
 		internal(err)
 		return
 	}
+	s.communityCache.invalidateRevision()
 	status := 200
 	if create {
 		status = 201

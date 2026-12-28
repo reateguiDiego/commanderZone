@@ -251,6 +251,7 @@ func (s service) validateDeck(ctx context.Context, w http.ResponseWriter, r *htt
 		internal()
 		return
 	}
+	s.communityCache.invalidateRevision()
 	writeJSON(w, 200, result)
 }
 func persistDeckValidity(ctx context.Context, tx pgx.Tx, id string, valid bool) error {

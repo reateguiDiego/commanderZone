@@ -76,7 +76,7 @@ func (m *apiMetrics) snapshot(db *pgxpool.Pool) map[string]any {
 		"database": map[string]any{"max": stat.MaxConns(), "acquired": stat.AcquiredConns(), "idle": stat.IdleConns(), "total": stat.TotalConns(), "emptyAcquireCount": stat.EmptyAcquireCount(), "canceledAcquireCount": stat.CanceledAcquireCount(), "acquireDurationMs": stat.AcquireDuration().Milliseconds()},
 	}
 }
-func instrumentAPI(next http.Handler, db *pgxpool.Pool) http.Handler {
+func instrumentAPI(next http.Handler, db *pgxpool.Pool, community *communityReadCache) http.Handler {
 	addr := os.Getenv("API_METRICS_LISTEN")
 	if addr == "" {
 		return next
@@ -89,7 +89,13 @@ func instrumentAPI(next http.Handler, db *pgxpool.Pool) http.Handler {
 			return
 		}
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(m.snapshot(db))
+		snapshot := m.snapshot(db)
+		snapshot["communityCache"] = map[string]any{
+			"revisions": community.revision.metrics.snapshot(),
+			"responses": community.responses.snapshot(),
+			"previews":  community.previews.snapshot(),
+		}
+		json.NewEncoder(w).Encode(snapshot)
 	})
 	server := http.Server{Addr: addr, Handler: mux, ReadHeaderTimeout: 2 * time.Second, WriteTimeout: 3 * time.Second}
 	go func() { log.Printf("API metrics listener: %v", server.ListenAndServe()) }()
