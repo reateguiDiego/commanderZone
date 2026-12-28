@@ -155,6 +155,7 @@ describe('GameTableInteractionActionsService', () => {
         card,
         kind: 'card',
       }),
+      undefined,
     );
   });
 

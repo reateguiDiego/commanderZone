@@ -27,6 +27,12 @@ describe('GameTableStore snapshot UI consistency', () => {
     const selectedCards = signal([{ playerId: 'player-1', zone: 'hand' as const, card }]);
     const storeLike = {
       mulliganState: { syncSnapshot: vi.fn() },
+      snapshot: () => null,
+      zoneModal: () => null,
+      canDetachZoneModal: () => false,
+      zoneModalState: { currentSession: () => null },
+      currentPlayer: () => null,
+      zoneActions: { refreshPublicZone: vi.fn() },
       locallyConcededPlayerId: null,
       lastSeenActiveTurnPlayerId: null,
       manaPoolState: { resetAll: vi.fn() },
@@ -54,6 +60,12 @@ describe('GameTableStore snapshot UI consistency', () => {
     const snapshotCoordinatorState = { setSnapshot: vi.fn() };
     const storeLike = {
       mulliganState: { syncSnapshot: vi.fn() },
+      snapshot: () => null,
+      zoneModal: () => null,
+      canDetachZoneModal: () => false,
+      zoneModalState: { currentSession: () => null },
+      currentPlayer: () => null,
+      zoneActions: { refreshPublicZone: vi.fn() },
       locallyConcededPlayerId: null,
       lastSeenActiveTurnPlayerId: null,
       manaPoolState: { resetAll: vi.fn() },
