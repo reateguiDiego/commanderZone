@@ -604,6 +604,6 @@ func main() {
 		go apiService.runAssistantRealtime(context.Background())
 		go apiService.runLifecycleNotifications(context.Background())
 	}
-	server := http.Server{Addr: ":8092", Handler: instrumentAPI(configuredCORS(apiService), db), ReadHeaderTimeout: 5 * time.Second, WriteTimeout: 35 * time.Second}
+	server := http.Server{Addr: ":8092", Handler: instrumentAPI(configuredCORS(apiService), db, apiService.communityCache), ReadHeaderTimeout: 5 * time.Second, WriteTimeout: 35 * time.Second}
 	log.Fatal(server.ListenAndServe())
 }

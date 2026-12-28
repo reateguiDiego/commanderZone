@@ -411,6 +411,7 @@ func (s service) profile(w http.ResponseWriter, r *http.Request) {
 		fail()
 		return
 	}
+	s.communityCache.invalidateRevision()
 	if changeEmail != "" {
 		s.registrationAudit("auth.email_change.requested", changeEmail, c.ID)
 		s.sendVerification(changeEmail, c.ID, verification)

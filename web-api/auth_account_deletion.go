@@ -380,6 +380,7 @@ func (s service) deleteAccountTarget(ctx context.Context, w http.ResponseWriter,
 		return
 	}
 	s.activity.invalidate(targetID)
+	s.communityCache.invalidateRevision()
 	for _, game := range stopped {
 		status, _, e := runtimeRequest(ctx, "/lifecycle/stop", map[string]any{"gameId": game, "action": "stop"})
 		if e == nil && status >= 200 && status < 300 {

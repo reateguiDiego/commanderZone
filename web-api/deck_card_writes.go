@@ -528,5 +528,6 @@ func (s service) mutateDeckCards(ctx context.Context, w http.ResponseWriter, r *
 		fail(err)
 		return
 	}
+	s.communityCache.invalidateRevision()
 	writeJSON(w, status, map[string]any{"deck": out})
 }

@@ -418,6 +418,7 @@ func (s service) importDeck(ctx context.Context, w http.ResponseWriter, r *http.
 		fail(err)
 		return
 	}
+	s.communityCache.invalidateRevision()
 	counts := map[string]int{}
 	total, miss := 0, 0
 	for _, l := range editor.lines {

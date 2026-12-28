@@ -415,6 +415,9 @@ func (s service) saveBasicAnalysis(ctx context.Context, w http.ResponseWriter, i
 	if err = tx.Commit(ctx); err != nil {
 		return false
 	}
+	if !hit {
+		s.communityCache.invalidateRevision()
+	}
 	result["snapshot"] = map[string]any{"hit": hit, "reason": reason, "calculatedAt": date(current["calculated_at"]), "deckHash": dh, "optionsHash": fields["options_hash"], "analyzerVersion": fields["analyzer_version"], "semanticDataVersion": versions["semantic"], "manaDataVersion": versions["mana"], "comboDataVersion": versions["combo"], "rulesVersion": versions["rules"]}
 	writeJSON(w, 200, result)
 	return true
