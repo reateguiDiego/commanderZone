@@ -1,5 +1,5 @@
 param(
-    [ValidateScript({ $_ -in @(1, 10, 40, 50, 100, 200, 280, 300, 500) })]
+    [ValidateScript({ $_ -in @(1, 10, 40, 50, 100, 150, 200, 280, 300, 500) })]
     [int] $Users = 50,
 
     [switch] $AllPhases,
@@ -59,7 +59,7 @@ Required for production:
     -ConfirmProduction
 
 Modes:
-  -Users 1|10|40|50|100|200|280|300|500 Run one phase (1, 10 and 50 for navigation).
+  -Users 1|10|40|50|100|150|200|280|300|500 Run one phase (1, 10, 50 and 150 for navigation).
   -AllPhases             Navigation: 50, 100, 280, 500. Gameplay: 40, 100, 200, 300, 500.
   -LocalDryRun           Use 4 users for a short local validation while keeping the selected phase metadata.
   -SkipServerMetrics     Do not collect server-side metrics.
@@ -397,8 +397,8 @@ function Assert-Safety {
 }
 
 function Invoke-Phase([int] $PhaseUsers, [string] $RunId, [string] $ReportRoot) {
-    if ($Scenario -eq "gameplay" -and $PhaseUsers -in @(1, 10, 50)) {
-        throw "1, 10 and 50 users are navigation-only phases."
+    if ($Scenario -eq "gameplay" -and $PhaseUsers -in @(1, 10, 50, 150)) {
+        throw "1, 10, 50 and 150 users are navigation-only phases."
     }
     $repoRoot = Split-Path -Parent $PSScriptRoot
     $loadTestsDir = Join-Path $repoRoot "load-tests"
@@ -424,6 +424,7 @@ function Invoke-Phase([int] $PhaseUsers, [string] $RunId, [string] $ReportRoot) 
         "-e", "USER_PASSWORD",
         "-e", "FRIEND_SEARCH_TERMS",
         "-e", "NAVIGATION_MIX",
+        "-e", "WEB_VARIETY",
         "-e", "ANALYSIS_STATE",
         "-e", "ANALYSIS_FIXTURES",
         "-e", "DEPLOYED_COMMIT",
