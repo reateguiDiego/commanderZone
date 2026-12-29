@@ -75,6 +75,14 @@ while (!done) {
       if (failures.length) { await stop(failures); break; }
       if (snapshot.connections / snapshot.maxConnections >= .9) transient.push('connections above 90%');
       if (snapshot.waitingLocks > 0) transient.push('persistent waiting locks');
+      if (process.env.MIXED_NAVIGATORS) {
+        const pool = snapshot.api?.database;
+        if (!Number.isFinite(pool?.acquired) || !(pool.max > 0)) {
+          await stop(['missing database pool metrics']);
+          break;
+        }
+        if (pool.acquired >= pool.max) transient.push('database pool saturated');
+      }
     }
     badSince = transient.length ? badSince ?? Date.now() : null;
     if (badSince !== null && Date.now() - badSince >= 30000) { await stop(transient); break; }
