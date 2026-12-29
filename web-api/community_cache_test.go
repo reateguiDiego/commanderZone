@@ -69,10 +69,10 @@ func TestCommunityCacheBoundsAndExpiry(t *testing.T) {
 	if _, ok := c.get("first", now.Add(time.Second)); ok {
 		t.Fatal("expired value returned")
 	}
-	for i := 0; i < communityMaxCacheEntries+5; i++ {
+	for i := 0; i < responseMaxCacheEntries+5; i++ {
 		c.put(fmt.Sprint(i), []byte("value"), now.Add(time.Duration(i)*time.Millisecond), time.Minute)
 	}
-	if len(c.entries) != communityMaxCacheEntries {
+	if len(c.entries) != responseMaxCacheEntries {
 		t.Fatal("entry limit exceeded")
 	}
 	if _, ok := c.get("0", now.Add(time.Second)); ok {

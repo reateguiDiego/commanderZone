@@ -16,6 +16,7 @@ import (
 var languageLabels = map[string]string{"en": "Ingles", "fr": "Frances", "de": "Aleman", "it": "Italiano", "es": "Espanol", "ja": "Japones", "zhs": "Chino simplificado", "pt": "Portugues", "ru": "Ruso", "ko": "Coreano", "zht": "Chino tradicional", "nl": "Holandes", "ca": "Catalan"}
 
 type catalogCache struct {
+	searches         responseCache
 	mu               sync.Mutex
 	revision         int64
 	coverageRevision int64

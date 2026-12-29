@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/json"
 	"fmt"
 	"log"
 	"net/http"
@@ -9,6 +11,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"time"
 	"unicode"
 	"unicode/utf8"
 
@@ -272,6 +275,70 @@ func (s service) searchCards(ctx context.Context, w http.ResponseWriter, r *http
 		writeJSON(w, 400, map[string]string{"error": "sort filter is invalid."})
 		return true
 	}
+	load := func(work context.Context) ([]byte, error) {
+		return s.searchCardPage(work, q, lang, sort)
+	}
+	var body []byte
+	var err error
+	if s.catalog == nil {
+		body, err = load(ctx)
+	} else {
+		var revision int64
+		if err = s.db.QueryRow(ctx, "SELECT revision FROM card_view_revision WHERE id=1").Scan(&revision); err != nil {
+			return false
+		}
+		key := fmt.Sprintf("%d:%x", revision, sha256.Sum256([]byte(q.Encode())))
+		body, err = s.catalog.searches.loadSearch(ctx, key, load)
+	}
+	if err != nil {
+		if ctx.Err() != nil {
+			return true
+		}
+		if invalid, ok := err.(invalidSearchFilter); ok {
+			writeJSON(w, 400, map[string]string{"error": string(invalid)})
+			return true
+		}
+		log.Printf("card search query: %v", err)
+		return false
+	}
+	writeJSON(w, 200, json.RawMessage(body))
+	return true
+}
+
+type invalidSearchFilter string
+
+func (e invalidSearchFilter) Error() string { return string(e) }
+
+// The cache owns immutable JSON. A disconnected caller must not cancel work
+// shared with other users, and an unsuccessful load must remain retryable.
+func (c *responseCache) loadSearch(ctx context.Context, key string, load func(context.Context) ([]byte, error)) ([]byte, error) {
+	if body, ok := c.get(key, time.Now()); ok {
+		return body, nil
+	}
+	result := c.flights.DoChan(key, func() (any, error) {
+		if body, ok := c.get(key, time.Now()); ok {
+			return body, nil
+		}
+		work, cancel := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
+		defer cancel()
+		body, err := load(work)
+		if err == nil {
+			c.put(key, body, time.Now(), 5*time.Minute)
+		}
+		return body, err
+	})
+	select {
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	case res := <-result:
+		if res.Err != nil {
+			return nil, res.Err
+		}
+		return res.Val.([]byte), nil
+	}
+}
+
+func (s service) searchCardPage(ctx context.Context, q url.Values, lang, sort string) ([]byte, error) {
 	page := max(1, intDefault(q.Get("page"), 1))
 	limit := min(500, max(1, intDefault(q.Get("limit"), 25)))
 	query := foldSearch(q.Get("q"))
@@ -280,13 +347,12 @@ func (s service) searchCards(ctx context.Context, w http.ResponseWriter, r *http
 	entry := false
 	if query == "" && lang != "" && !sets && !gameplay && sort != "colors" {
 		if err := s.db.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM card_search_entry WHERE lang=$1)`, lang).Scan(&entry); err != nil {
-			return false
+			return nil, err
 		}
 	}
 	base, err := buildSearchFilters(q, entry)
 	if err != nil {
-		writeJSON(w, 400, map[string]string{"error": err.Error()})
-		return true
+		return nil, invalidSearchFilter(err.Error())
 	}
 	buckets := []string{"all"}
 	if !entry && !sets && lang != "" {
@@ -365,10 +431,7 @@ func (s service) searchCards(ctx context.Context, w http.ResponseWriter, r *http
 		}
 		rows, err := s.db.Query(ctx, sql, f.args...)
 		if err != nil {
-			log.Printf("card search query: %v", err)
-		}
-		if err != nil {
-			return false
+			return nil, err
 		}
 		ids = []string{}
 		total = 0
@@ -376,7 +439,7 @@ func (s service) searchCards(ctx context.Context, w http.ResponseWriter, r *http
 			var id *string
 			if err = rows.Scan(&id, &total); err != nil {
 				rows.Close()
-				return false
+				return nil, err
 			}
 			if id != nil {
 				ids = append(ids, *id)
@@ -385,7 +448,7 @@ func (s service) searchCards(ctx context.Context, w http.ResponseWriter, r *http
 		err = rows.Err()
 		rows.Close()
 		if err != nil {
-			return false
+			return nil, err
 		}
 		if total > 0 {
 			break
@@ -397,7 +460,7 @@ func (s service) searchCards(ctx context.Context, w http.ResponseWriter, r *http
 	}
 	views, err := s.loadCardViews(ctx, ids, lang, true)
 	if err != nil {
-		return false
+		return nil, err
 	}
 	data := []any{}
 	for _, id := range ids {
@@ -406,6 +469,5 @@ func (s service) searchCards(ctx context.Context, w http.ResponseWriter, r *http
 			data = append(data, v)
 		}
 	}
-	writeJSON(w, 200, map[string]any{"data": data, "page": page, "limit": limit, "hasMore": hasMore, "total": total})
-	return true
+	return json.Marshal(map[string]any{"data": data, "page": page, "limit": limit, "hasMore": hasMore, "total": total})
 }
