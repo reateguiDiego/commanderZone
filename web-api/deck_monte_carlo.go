@@ -199,25 +199,31 @@ func monteFlags(c map[string]any, ctx monteContext) monteCard {
 	cycle := strings.ToLower(deckString(m["landCycleType"]))
 	return monteCard{id: deckString(c["oracleId"]), cycle: cycle, colors: colors, types: analysisStrings(m["basicLandTypes"]), fetchColors: monteColorNames(f["effectiveColors"]), fetchUntapped: monteColorNames(f["untappedEffectiveColors"]), pathway: pathway, flags: map[string]bool{"land": land, "fetch": m["isFetchland"] == true, "validFetch": m["isFetchland"] == true && f != nil && f["dead"] == false, "colorless": m["producesColorless"] == true || wipeHas(colors, "colorless"), "tapped": m["entersTapped"] == true, "conditional": analysisBool(m, "entersTappedConditionally", "producedManaIsConditional"), "canUntap": m["canEnterUntapped"] == true, "permanentRamp": ramp, "manaRock": m["isManaRock"] == true, "manaDork": m["isManaDork"] == true, "fastMana": fast, "burstMana": burst, "costReducer": reducer, "earlyInteraction": interaction, "drawOrSelection": draw, "trueTutor": tutor, "protection": protection, "wincon": win, "comboPiece": piece, "compactWincon": analysisFlag(c, "compact_wincon"), "earlyPlay": !land && mv <= 2 && (development || interaction || protection), "highManaValue": !land && mv >= 5, "development": development, "reactive": interaction || protection}}
 }
-func monteDraw(library []monteCard, count int, r *monteRandom) []monteCard {
-	shuffled := append([]monteCard(nil), library...)
-	for i := len(shuffled) - 1; i > 0; i-- {
-		j := r.bounded(i + 1)
-		shuffled[i], shuffled[j] = shuffled[j], shuffled[i]
+
+// Reset the permutation for each draw to preserve the seeded shuffle sequence.
+func monteDraw(library []monteCard, order []int, out []monteCard, r *monteRandom) []monteCard {
+	for i := range order {
+		order[i] = i
 	}
-	count = min(count, len(shuffled))
-	out := make([]monteCard, count)
+	for i := len(order) - 1; i > 0; i-- {
+		j := r.bounded(i + 1)
+		order[i], order[j] = order[j], order[i]
+	}
+	out = out[:min(len(out), len(order))]
 	for i := range out {
-		out[i] = shuffled[len(shuffled)-1-i]
+		out[i] = library[order[len(order)-1-i]]
 	}
 	return out
 }
+
+var monteHandFlags = strings.Fields("permanentRamp fastMana burstMana earlyInteraction drawOrSelection trueTutor protection wincon comboPiece compactWincon earlyPlay highManaValue development reactive")
+
 func monteHand(hand []monteCard, plans [][]string) map[string]int {
 	stats := map[string]int{}
 	seen := map[string]bool{}
 	for _, c := range hand {
 		seen[c.id] = true
-		for _, k := range strings.Fields("permanentRamp fastMana burstMana earlyInteraction drawOrSelection trueTutor protection wincon comboPiece compactWincon earlyPlay highManaValue development reactive") {
+		for _, k := range monteHandFlags {
 			if c.flags[k] {
 				stats[k]++
 			}
@@ -424,8 +430,12 @@ func simulateDeckConsistency(cards []map[string]any, combos, options map[string]
 			m[k]++
 		}
 	}
+	order := make([]int, len(library))
+	// Mulligans must leave the opening sequence intact for the later turns.
+	var draws [11]monteCard
+	var redraw [7]monteCard
 	for i := 0; i < runs; i++ {
-		seq := monteDraw(library, 11, r)
+		seq := monteDraw(library, order, draws[:], r)
 		hand := montePrefix(seq, 7)
 		s := monteHand(hand, plans)
 		m := monteMana(hand, 2, ctx)
@@ -452,7 +462,7 @@ func simulateDeckConsistency(cards []map[string]any, combos, options map[string]
 		} else {
 			success := false
 			for attempt := 1; attempt <= 2; attempt++ {
-				h := monteDraw(library, 7, r)
+				h := monteDraw(library, order, redraw[:], r)
 				if monteKeep(monteHand(h, plans), monteMana(h, 2, ctx))["keepable"] {
 					kept[attempt]++
 					mulligans += attempt
