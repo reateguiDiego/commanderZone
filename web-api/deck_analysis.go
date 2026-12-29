@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"net/http"
 	"strings"
+	"sync"
 )
 
 func deckAnalysisRoute(method, path string) bool {
@@ -108,26 +109,76 @@ func (s service) analysisRead(ctx context.Context, w http.ResponseWriter, r *htt
 		writeJSON(w, 404, map[string]string{"error": "Deck not found."})
 		return true
 	}
-	return s.analysisForDeck(ctx, w, r, id, lang, advanced, false)
+	return s.analysisForDeck(ctx, w, r, id, lang, advanced, owner)
 }
 
-func (s service) analysisForDeck(ctx context.Context, w http.ResponseWriter, r *http.Request, id, lang string, advanced, public bool) bool {
+// The process-local guard spans the calculation without reserving a connection.
+// The save transaction also checks for results produced by another instance.
+var advancedCalculations sync.Map
+
+func analysisInputs(hash string, versions map[string]string) map[string]any {
+	return map[string]any{
+		"deck_hash": hash, "semantic_data_version": versions["semantic"],
+		"mana_data_version": versions["mana"], "combo_data_version": versions["combo"],
+		"rules_version": versions["rules"],
+	}
+}
+
+func matchingAnalysis(snapshot, fields map[string]any) map[string]any {
+	for field, value := range fields {
+		if snapshot[field] != value {
+			return nil
+		}
+	}
+	result, _ := snapshot["result_json"].(map[string]any)
+	return result
+}
+
+// Use READ COMMITTED so the checks see edits committed while waiting for locks.
+// Deck writers lock the parent row. The version table lock also covers the
+// first insertion of an optional version such as board_wipe.
+func lockAdvancedInputs(ctx context.Context, tx pgx.Tx, id, owner string, fields map[string]any) (bool, error) {
+	var allowed bool
+	err := tx.QueryRow(ctx, `SELECT CASE WHEN $2='' THEN visibility='public' AND is_valid ELSE owner_id=$2 END
+		FROM deck WHERE id=$1 FOR UPDATE`, id, owner).Scan(&allowed)
+	if err != nil || !allowed {
+		return false, err
+	}
+	if _, err = tx.Exec(ctx, "LOCK TABLE deck_analysis_data_version IN SHARE MODE"); err != nil {
+		return false, err
+	}
+	hash, err := analysisDeckHash(ctx, tx, id, nil)
+	if err != nil {
+		return false, err
+	}
+	versions, err := analysisVersions(ctx, tx)
+	if err != nil {
+		return false, err
+	}
+	for field, value := range analysisInputs(hash, versions) {
+		if fields[field] != value {
+			return false, nil
+		}
+	}
+	return true, nil
+}
+
+func (s service) analysisForDeck(ctx context.Context, w http.ResponseWriter, r *http.Request, id, lang string, advanced bool, owner string) bool {
+	public := owner == ""
 	options := analysisOptions(r)
 	if advanced {
 		options = map[string]any{}
 	}
 	// Read context and result in one consistent database snapshot.
-	tx, err := s.db.Begin(ctx)
+	tx, err := s.db.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead})
 	if err != nil {
 		return false
 	}
 	defer tx.Rollback(context.Background())
-	if _, err = tx.Exec(ctx, `SET TRANSACTION ISOLATION LEVEL REPEATABLE READ`); err != nil {
-		return false
-	}
-	if public {
+	if public || advanced {
 		var exists bool
-		if err = tx.QueryRow(ctx, "SELECT EXISTS(SELECT 1 FROM deck WHERE id=$1 AND visibility='public' AND is_valid)", id).Scan(&exists); err != nil {
+		if err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM deck WHERE id=$1 AND
+			CASE WHEN $2='' THEN visibility='public' AND is_valid ELSE owner_id=$2 END)`, id, owner).Scan(&exists); err != nil {
 			return false
 		}
 		if !exists {
@@ -143,7 +194,7 @@ func (s service) analysisForDeck(ctx context.Context, w http.ResponseWriter, r *
 	if err != nil {
 		return false
 	}
-	fields := map[string]any{"deck_hash": dh, "semantic_data_version": versions["semantic"], "mana_data_version": versions["mana"], "combo_data_version": versions["combo"], "rules_version": versions["rules"]}
+	fields := analysisInputs(dh, versions)
 	var snapshot map[string]any
 	if advanced {
 		const analyzer = "advanced-v1.22.0"
@@ -163,16 +214,7 @@ func (s service) analysisForDeck(ctx context.Context, w http.ResponseWriter, r *
 	if err != nil && err != pgx.ErrNoRows {
 		return false
 	}
-	fresh := snapshot != nil
-	for field, value := range fields {
-		if snapshot[field] != value {
-			fresh = false
-		}
-	}
-	var result map[string]any
-	if fresh {
-		result, _ = snapshot["result_json"].(map[string]any)
-	}
+	result := matchingAnalysis(snapshot, fields)
 	if result == nil && !advanced {
 		signals, e := calculateBracketAnalysis(ctx, tx, id)
 		if e != nil {
@@ -194,15 +236,21 @@ func (s service) analysisForDeck(ctx context.Context, w http.ResponseWriter, r *
 	}
 	reason := "fresh"
 	if result == nil && advanced {
-		var locked bool
-		if err = tx.QueryRow(ctx, `SELECT pg_try_advisory_xact_lock(hashtextextended($1,0))`, "deck-analysis:advanced:"+id).Scan(&locked); err != nil || !locked {
+		if _, running := advancedCalculations.LoadOrStore(id, struct{}{}); running {
 			return false
 		}
-		result, err = calculateAdvancedAnalysis(ctx, tx, id, fields)
+		defer advancedCalculations.Delete(id)
+		calculate, err := prepareAdvancedAnalysis(ctx, tx, id, fields)
 		if err != nil {
 			return false
 		}
-		reason = advancedSnapshotReason(snapshot, fields)
+		if err = tx.Commit(ctx); err != nil {
+			return false
+		}
+		result, err = calculate()
+		if err != nil {
+			return false
+		}
 		raw, e := json.Marshal(result)
 		if e != nil {
 			return false
@@ -211,9 +259,27 @@ func (s service) analysisForDeck(ctx context.Context, w http.ResponseWriter, r *
 		if e != nil {
 			return false
 		}
-		snapshot, err = readObject(ctx, tx, `INSERT INTO deck_advanced_analysis_snapshot(id,deck_id,deck_hash,analyzer_version,semantic_data_version,mana_data_version,combo_data_version,rules_version,monte_carlo_version,monte_carlo_runs,monte_carlo_seed,result_json,calculated_at,created_at,updated_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12::jsonb,now(),now(),now()) ON CONFLICT(deck_id) DO UPDATE SET deck_hash=excluded.deck_hash,analyzer_version=excluded.analyzer_version,semantic_data_version=excluded.semantic_data_version,mana_data_version=excluded.mana_data_version,combo_data_version=excluded.combo_data_version,rules_version=excluded.rules_version,monte_carlo_version=excluded.monte_carlo_version,monte_carlo_runs=excluded.monte_carlo_runs,monte_carlo_seed=excluded.monte_carlo_seed,result_json=excluded.result_json,calculated_at=excluded.calculated_at,updated_at=excluded.updated_at RETURNING to_jsonb(deck_advanced_analysis_snapshot)`, uuid, id, dh, fields["analyzer_version"], versions["semantic"], versions["mana"], versions["combo"], versions["rules"], fields["monte_carlo_version"], bracketInt(fields["monte_carlo_runs"]), fields["monte_carlo_seed"], string(raw))
+		tx, err = s.db.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.ReadCommitted})
 		if err != nil {
 			return false
+		}
+		defer tx.Rollback(context.Background())
+		valid, err := lockAdvancedInputs(ctx, tx, id, owner, fields)
+		if err != nil || !valid {
+			return false
+		}
+		snapshot, err = readObject(ctx, tx, `SELECT to_jsonb(s) FROM deck_advanced_analysis_snapshot s WHERE deck_id=$1`, id)
+		if err != nil && err != pgx.ErrNoRows {
+			return false
+		}
+		if current := matchingAnalysis(snapshot, fields); current != nil {
+			result = current
+		} else {
+			reason = advancedSnapshotReason(snapshot, fields)
+			snapshot, err = readObject(ctx, tx, `INSERT INTO deck_advanced_analysis_snapshot(id,deck_id,deck_hash,analyzer_version,semantic_data_version,mana_data_version,combo_data_version,rules_version,monte_carlo_version,monte_carlo_runs,monte_carlo_seed,result_json,calculated_at,created_at,updated_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12::jsonb,now(),now(),now()) ON CONFLICT(deck_id) DO UPDATE SET deck_hash=excluded.deck_hash,analyzer_version=excluded.analyzer_version,semantic_data_version=excluded.semantic_data_version,mana_data_version=excluded.mana_data_version,combo_data_version=excluded.combo_data_version,rules_version=excluded.rules_version,monte_carlo_version=excluded.monte_carlo_version,monte_carlo_runs=excluded.monte_carlo_runs,monte_carlo_seed=excluded.monte_carlo_seed,result_json=excluded.result_json,calculated_at=excluded.calculated_at,updated_at=excluded.updated_at RETURNING to_jsonb(deck_advanced_analysis_snapshot)`, uuid, id, dh, fields["analyzer_version"], versions["semantic"], versions["mana"], versions["combo"], versions["rules"], fields["monte_carlo_version"], bracketInt(fields["monte_carlo_runs"]), fields["monte_carlo_seed"], string(raw))
+			if err != nil {
+				return false
+			}
 		}
 	}
 	if result == nil {

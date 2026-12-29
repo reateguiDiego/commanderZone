@@ -37,7 +37,7 @@ func (s service) communityDeckDetail(ctx context.Context, w http.ResponseWriter,
 			fail(500, "Internal server error.")
 			return
 		}
-		if !s.analysisForDeck(ctx, w, r, deckString(deck["id"]), lang, len(parts) == 5, true) {
+		if !s.analysisForDeck(ctx, w, r, deckString(deck["id"]), lang, len(parts) == 5, "") {
 			// The existing analysis fallback handles contention and retry semantics.
 			s.nativeRouteFailure(w, r)
 		}

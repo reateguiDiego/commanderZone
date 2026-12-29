@@ -33,8 +33,9 @@ func calculateBracketAnalysis(ctx context.Context, q queryer, id string) (map[st
 	return detectBracketSignals(cards, metrics, combos, mana, archetypes), nil
 }
 
-// calculateAdvancedAnalysis orchestrates the individual analyzers in dependency order.
-func calculateAdvancedAnalysis(ctx context.Context, q queryer, id string, fields map[string]any) (map[string]any, error) {
+// Capture all database inputs in one snapshot. The returned calculation only
+// uses in-memory data and can run after the transaction releases its connection.
+func prepareAdvancedAnalysis(ctx context.Context, q queryer, id string, fields map[string]any) (func() (map[string]any, error), error) {
 	cards, unmatched, err := resolveAnalysisCards(ctx, q, id)
 	if err != nil {
 		return nil, err
@@ -57,26 +58,31 @@ func calculateAdvancedAnalysis(ctx context.Context, q queryer, id string, fields
 	}
 	applyWipeMetrics(metrics, wipes)
 	power := analyzePower(cards, combos)
-	primary := deckString(archetypes["primary"])
-	consistency, _ := simulateDeckConsistency(cards, combos, map[string]any{
-		"runs": fields["monte_carlo_runs"], "seed": fields["monte_carlo_seed"], "monteCarloVersion": fields["monte_carlo_version"], "mana": mana,
-		"wantsEarlyInteraction": primary == "control" || primary == "stax" || power["band"] == "high_power" || power["band"] == "cedh_like",
-		"comboDeckLikely":       primary == "combo" || analysisHas(archetypes["secondary"], "combo") || bracketInt(combos["winLikeCount"]) > 0 || bracketInt(combos["partialOneMissingCount"]) >= 3,
-	})
-	if err := ctx.Err(); err != nil {
-		return nil, err
-	}
 	rules, err := loadAnalysisRules(ctx, q)
 	if err != nil {
 		return nil, err
 	}
-	issues := detectAdvancedIssues(metrics, combos, archetypes, power, consistency, unmatched, typal, rules)
-	issues = append(issues, archetypeIssues...)
-	health := evaluateHealthWithRules(metrics, combos, consistency, issues, typal, rules)
-	summary := advancedAnalysisSummary(metrics, archetypes, power, combos, consistency, typal, issues)
-	delete(power, "band")
-	delete(power, "confidence")
-	return compactAdvancedAnalysis(map[string]any{"deckId": id, "analyzerVersion": fields["analyzer_version"], "analyzedAt": atom(time.Now()), "summary": summary, "metrics": metrics, "health": health, "consistency": consistency, "combos": combos, "topComboCompleters": completers, "archetypes": archetypes, "typal": typal, "power": power, "issues": issues, "unmatchedCards": unmatched})
+	return func() (map[string]any, error) {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		primary := deckString(archetypes["primary"])
+		consistency, _ := simulateDeckConsistency(cards, combos, map[string]any{
+			"runs": fields["monte_carlo_runs"], "seed": fields["monte_carlo_seed"], "monteCarloVersion": fields["monte_carlo_version"], "mana": mana,
+			"wantsEarlyInteraction": primary == "control" || primary == "stax" || power["band"] == "high_power" || power["band"] == "cedh_like",
+			"comboDeckLikely":       primary == "combo" || analysisHas(archetypes["secondary"], "combo") || bracketInt(combos["winLikeCount"]) > 0 || bracketInt(combos["partialOneMissingCount"]) >= 3,
+		})
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		issues := detectAdvancedIssues(metrics, combos, archetypes, power, consistency, unmatched, typal, rules)
+		issues = append(issues, archetypeIssues...)
+		health := evaluateHealthWithRules(metrics, combos, consistency, issues, typal, rules)
+		summary := advancedAnalysisSummary(metrics, archetypes, power, combos, consistency, typal, issues)
+		delete(power, "band")
+		delete(power, "confidence")
+		return compactAdvancedAnalysis(map[string]any{"deckId": id, "analyzerVersion": fields["analyzer_version"], "analyzedAt": atom(time.Now()), "summary": summary, "metrics": metrics, "health": health, "consistency": consistency, "combos": combos, "topComboCompleters": completers, "archetypes": archetypes, "typal": typal, "power": power, "issues": issues, "unmatchedCards": unmatched})
+	}, nil
 }
 
 func advancedAnalysisSummary(metrics, archetypes, power, combos, consistency, typal map[string]any, issues []any) map[string]any {
