@@ -51,7 +51,7 @@ func TestCardSearchConcurrentCatalog(t *testing.T) {
 		wg.Wait()
 		queries := route.query.count.Load() - before
 		t.Logf("%s: %d requests, %d SQL queries, %v", phase, users, queries, time.Since(start))
-		if queries < users || queries > users+3 || (phase == "warm" && queries != users) {
+		if queries < users || queries > users+4 || (phase == "warm" && queries != users) {
 			t.Fatalf("unexpected SQL count: %d", queries)
 		}
 	}
@@ -123,6 +123,14 @@ func TestCardSearchCacheCatalogParity(t *testing.T) {
 		"q=Sol%20Ring&lang=en&limit=25",
 		"q=anillo&lang=es&limit=25",
 		"q=dragon&commanderLegal=true&lang=en&limit=25&page=2",
+		"q=dragon&commanderLegal=true&lang=en&limit=25&page=3",
+		"q=dragon&lang=es&colors=R&types=creature",
+		"q=dragon&lang=en&sort=colors",
+		"q=sol&sets=cmm&lang=en",
+		"q=token&gameplayKind=token&lang=en",
+		"q=anillo&lang=fr&sort=name_desc",
+		"q=anillo&lang=fr&sort=name_asc",
+		"q=dragon&lang=en&page=99999",
 		"q=zznomatchzz&lang=en&limit=25",
 		"lang=en&limit=2&sort=name_asc",
 		"lang=es&limit=2&sort=name_asc",
@@ -141,6 +149,46 @@ func TestCardSearchCacheCatalogParity(t *testing.T) {
 			if !cached.searchCards(ctx, got, req) || got.Code != want.Code || got.Body.String() != want.Body.String() || got.Header().Get("Cache-Control") != "no-store" {
 				t.Fatalf("search mismatch: %s, status %d vs %d", query, got.Code, want.Code)
 			}
+		}
+	}
+}
+
+func TestCardSearchSharesNameMatchesAcrossPages(t *testing.T) {
+	dsn := os.Getenv("MANA_PARITY_DATABASE_URL")
+	if dsn == "" {
+		t.Skip("catalogue database required")
+	}
+	config, err := pgxpool.ParseConfig(dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	config.ConnConfig.Tracer = &apiDatabaseTracer{}
+	db, err := pgxpool.NewWithConfig(context.Background(), config)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	s := service{db: db, catalog: &catalogCache{}}
+	route := &routeMetrics{}
+	ctx := context.WithValue(context.Background(), routeKey{}, route)
+	for _, step := range []struct {
+		term     string
+		revision int64
+		queries  uint64
+	}{
+		{"dragon", 1, 1},
+		{"dragon", 1, 0},
+		{"dragon", 2, 1},
+		{"zznomatchzz", 2, 1},
+		{"zznomatchzz", 2, 0},
+	} {
+		before := route.query.count.Load()
+		matches, err := s.searchNameMatches(ctx, step.term, step.revision)
+		if err != nil || matches == nil || len(matches.IDs) != len(matches.Ranks) {
+			t.Fatalf("matches for %s: %v", step.term, err)
+		}
+		if got := route.query.count.Load() - before; got != step.queries {
+			t.Fatalf("%s revision %d: got %d queries, want %d", step.term, step.revision, got, step.queries)
 		}
 	}
 }

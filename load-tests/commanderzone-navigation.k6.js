@@ -20,7 +20,34 @@ const bytes = new Counter('cz_navigation_response_bytes');
 const waiting = new Trend('cz_navigation_waiting_ms', true);
 const receiving = new Trend('cz_navigation_receiving_ms', true);
 const encodings = new Counter('cz_navigation_response_encoding');
-const WEB_VERSION = 'web-editor-v2-gzip';
+const varied = __ENV.WEB_VARIETY === '1' && MIX === 'web';
+const WEB_VERSION = varied ? 'web-editor-v3-varied' : 'web-editor-v2-gzip';
+const seenSearches = new Set();
+const searchLatency = new Trend('cz_web_search_ms', true);
+const searchTerms = {
+  cards_search_prefix: ['sol', 'dra', 'ang', 'elf', 'swo', 'cou', 'lan', 'fir', 'arc', 'bea'],
+  cards_search_name: ['Sol Ring', 'Arcane Signet', 'Lightning Bolt', 'Birds of Paradise', 'Counterspell', 'Swords to Plowshares', 'Path to Exile', 'Command Tower', 'Cultivate', 'Dark Ritual'],
+  cards_search_localized: ['anillo', 'espada', 'dragón', 'ángel', 'bosque', 'fuego', 'tierra', 'isla', 'torre', 'llama'],
+  cards_search_filtered_page: ['dragon', 'angel', 'vampire', 'wizard', 'zombie', 'warrior', 'goblin', 'spirit', 'demon', 'knight'],
+  cards_search_empty: ['zznomatchzz', 'zzemptyzz', 'zzmissingzz', 'zzinvalidzz', 'zzabsentzz', 'zzunknownzz', 'zznonezz', 'zzblankzz', 'zzvoidzz', 'zznotfoundzz'],
+};
+
+function variedSearch(path, endpoint) {
+  const terms = searchTerms[endpoint];
+  if (!terms) return path;
+  // Stagger the changes so each user repeats a search for five cycles.
+  const index = __VU - 1 + USERS * Math.floor((execution.vu.iterationInScenario + (__VU - 1) % 5) / 5);
+  const term = terms[index % terms.length];
+  const group = Math.floor(index / terms.length);
+  const localized = endpoint === 'cards_search_localized';
+  const lang = (localized ? ['es', 'pt', 'it', 'fr'] : ['en', 'es', 'fr', 'de'])[group % 4];
+  const sort = ['relevance', 'name_asc', 'mana_value_asc', 'name_desc', 'mana_value_desc'][Math.floor(group / 4) % 5];
+  const page = endpoint === 'cards_search_filtered_page' ? 2 + Math.floor(group / 20) % 3 : 1 + Math.floor(group / 20) % 3;
+  const filter = endpoint === 'cards_search_filtered_page'
+    ? ['&commanderLegal=true', '&commanderLegal=true&types=creature', '&commanderLegal=true&colors=R'][Math.floor(group / 20) % 3]
+    : '';
+  return `/cards/search?q=${encodeURIComponent(term)}&lang=${lang}&limit=25&page=${page}&sort=${sort}${filter}`;
+}
 const incomplete = new Rate('cz_navigation_incomplete');
 const navigation = [
   ['/me', 'me'], ['/rooms', 'rooms'], ['/rooms/current', 'rooms_current'],
@@ -115,7 +142,13 @@ function observe(response, endpoint, stage, analysis = false) {
 }
 function read(path, endpoint, user, analysis = false) {
   const stage = phase();
-  return observe(http.get(`${API}${path}`, params(user.token, endpoint, stage)), endpoint, stage, analysis);
+  const response = http.get(`${API}${path}`, params(user.token, endpoint, stage));
+  if (varied && searchTerms[endpoint]) {
+    const visit = seenSearches.has(path) ? 'repeat' : 'first';
+    seenSearches.add(path);
+    searchLatency.add(response.timings.duration, { endpoint, phase: stage, visit });
+  }
+  return observe(response, endpoint, stage, analysis);
 }
 function analysisPath(user) {
   return `/decks/${user.deckId}/analysis${user.kind === 'advanced' ? '/advanced' : user.kind === 'bracket' ? '?view=bracket' : ''}`;
@@ -163,7 +196,7 @@ export default function (data) {
       [`/decks/${user.deckId}/tokens/editor`, 'deck_editor_tokens'],
       ...webReads.slice(3)];
     for (const [path, endpoint] of paths) {
-      const result = read(path, endpoint, user);
+      const result = read(varied ? variedSearch(path, endpoint) : path, endpoint, user);
       if (endpoint === 'deck_detail') incomplete.add(result?.deck?.id !== user.deckId);
       if (endpoint === 'deck_editor_tokens') {
         incomplete.add(!Array.isArray(result?.data) || !Array.isArray(result?.unresolved) ||

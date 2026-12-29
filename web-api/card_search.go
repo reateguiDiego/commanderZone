@@ -275,15 +275,15 @@ func (s service) searchCards(ctx context.Context, w http.ResponseWriter, r *http
 		writeJSON(w, 400, map[string]string{"error": "sort filter is invalid."})
 		return true
 	}
+	var revision int64
 	load := func(work context.Context) ([]byte, error) {
-		return s.searchCardPage(work, q, lang, sort)
+		return s.searchCardPage(work, q, lang, sort, revision)
 	}
 	var body []byte
 	var err error
 	if s.catalog == nil {
 		body, err = load(ctx)
 	} else {
-		var revision int64
 		if err = s.db.QueryRow(ctx, "SELECT revision FROM card_view_revision WHERE id=1").Scan(&revision); err != nil {
 			return false
 		}
@@ -338,7 +338,71 @@ func (c *responseCache) loadSearch(ctx context.Context, key string, load func(co
 	}
 }
 
-func (s service) searchCardPage(ctx context.Context, q url.Values, lang, sort string) ([]byte, error) {
+func nameMatchesSQL(f *searchFilter, query string) string {
+	exact := f.bind(query)
+	pre := f.bind(query + "%")
+	pattern := pre
+	if utf8.RuneCountInString(query) >= 4 {
+		pattern = f.bind("%" + query + "%")
+	}
+	branches := []string{}
+	for _, field := range []string{"x.normalized_name", "coalesce(x.printed_name,'')", "coalesce(x.flavor_name,'')"} {
+		expr := "lower(immutable_unaccent(" + field + "))"
+		branches = append(branches, "SELECT x.scryfall_id,CASE WHEN "+expr+"="+exact+" THEN 0 WHEN "+expr+" LIKE "+pre+" THEN 1 ELSE 2 END AS rank FROM card x WHERE "+expr+" LIKE "+pattern)
+	}
+	for _, field := range []string{"coalesce(l.name,'')", "coalesce(l.printed_name,'')"} {
+		expr := "lower(immutable_unaccent(" + field + "))"
+		branches = append(branches, "SELECT l.print_scryfall_id,CASE WHEN "+expr+"="+exact+" THEN 0 WHEN "+expr+" LIKE "+pre+" THEN 1 ELSE 2 END AS rank FROM card_print_locale l WHERE "+expr+" LIKE "+pattern)
+	}
+	return "SELECT scryfall_id,min(rank) AS rank FROM (" + strings.Join(branches, " UNION ALL ") + ") candidates GROUP BY scryfall_id"
+}
+
+type cardNameMatches struct {
+	IDs   []string
+	Ranks []int32
+}
+
+// Matching names is independent of page, language, ordering and filters.
+// Keep only compact identifiers and ranks, never complete card records.
+func (s service) searchNameMatches(ctx context.Context, query string, revision int64) (*cardNameMatches, error) {
+	key := fmt.Sprintf("%d:%x", revision, sha256.Sum256([]byte(query)))
+	body, err := s.catalog.searchMatches.loadSearch(ctx, key, func(work context.Context) ([]byte, error) {
+		var f searchFilter
+		rows, err := s.db.Query(work, nameMatchesSQL(&f, query), f.args...)
+		if err != nil {
+			return nil, err
+		}
+		defer rows.Close()
+		var matches cardNameMatches
+		for rows.Next() {
+			var id string
+			var rank int32
+			if err = rows.Scan(&id, &rank); err != nil {
+				return nil, err
+			}
+			matches.IDs = append(matches.IDs, id)
+			matches.Ranks = append(matches.Ranks, rank)
+			if len(matches.IDs) > 20000 {
+				// Avoid sending large arrays back to PostgreSQL for broad searches.
+				return []byte("null"), nil
+			}
+		}
+		if err = rows.Err(); err != nil {
+			return nil, err
+		}
+		return json.Marshal(matches)
+	})
+	if err != nil {
+		return nil, err
+	}
+	var matches *cardNameMatches
+	if err = json.Unmarshal(body, &matches); err != nil {
+		return nil, err
+	}
+	return matches, nil
+}
+
+func (s service) searchCardPage(ctx context.Context, q url.Values, lang, sort string, revision int64) ([]byte, error) {
 	page := max(1, intDefault(q.Get("page"), 1))
 	limit := min(500, max(1, intDefault(q.Get("limit"), 25)))
 	query := foldSearch(q.Get("q"))
@@ -354,6 +418,14 @@ func (s service) searchCardPage(ctx context.Context, q url.Values, lang, sort st
 	if err != nil {
 		return nil, invalidSearchFilter(err.Error())
 	}
+	var matches *cardNameMatches
+	// Broad patterns can match most of the catalogue. Keep those in PostgreSQL.
+	if s.catalog != nil && utf8.RuneCountInString(query) >= 3 && !strings.ContainsAny(query, "%_") {
+		matches, err = s.searchNameMatches(ctx, query, revision)
+		if err != nil {
+			return nil, err
+		}
+	}
 	buckets := []string{"all"}
 	if !entry && !sets && lang != "" {
 		if query == "" {
@@ -365,6 +437,9 @@ func (s service) searchCardPage(ctx context.Context, q url.Values, lang, sort st
 	ids := []string{}
 	var total int64
 	for _, bucket := range buckets {
+		if matches != nil && len(matches.IDs) == 0 {
+			break
+		}
 		f := searchFilter{conditions: append([]string{}, base.conditions...), args: append([]any{}, base.args...)}
 		rank := "0::integer"
 		languageRank := "0::integer"
@@ -385,24 +460,12 @@ func (s service) searchCardPage(ctx context.Context, q url.Values, lang, sort st
 		if sets {
 			partition = `lower(c.set_code),coalesce(c.collector_number,c.scryfall_id)`
 		}
-		if query != "" {
-			exact := f.bind(query)
-			pre := f.bind(query + "%")
-			pattern := pre
-			if utf8.RuneCountInString(query) >= 4 {
-				pattern = f.bind("%" + query + "%")
-			}
-			branches := []string{}
-			for _, field := range []string{"x.normalized_name", "coalesce(x.printed_name,'')", "coalesce(x.flavor_name,'')"} {
-				expr := "lower(immutable_unaccent(" + field + "))"
-				branches = append(branches, "SELECT x.id,CASE WHEN "+expr+"="+exact+" THEN 0 WHEN "+expr+" LIKE "+pre+" THEN 1 ELSE 2 END AS rank FROM card x WHERE "+expr+" LIKE "+pattern)
-			}
-			for _, field := range []string{"coalesce(l.name,'')", "coalesce(l.printed_name,'')"} {
-				expr := "lower(immutable_unaccent(" + field + "))"
-				branches = append(branches, "SELECT x.id,CASE WHEN "+expr+"="+exact+" THEN 0 WHEN "+expr+" LIKE "+pre+" THEN 1 ELSE 2 END AS rank FROM card_print_locale l JOIN card x ON x.scryfall_id=l.print_scryfall_id WHERE "+expr+" LIKE "+pattern)
-			}
-			prefix = "matched AS MATERIALIZED(SELECT id,min(rank) AS rank FROM (" + strings.Join(branches, " UNION ALL ") + ") candidates GROUP BY id),"
-			from += " JOIN matched ON matched.id=c.id"
+		if matches != nil {
+			from += " JOIN unnest(" + f.bind(matches.IDs) + "::varchar[], " + f.bind(matches.Ranks) + "::int[]) AS matched(scryfall_id,rank) ON matched.scryfall_id=c.scryfall_id"
+			rank = "matched.rank"
+		} else if query != "" {
+			prefix = "matched AS MATERIALIZED(" + nameMatchesSQL(&f, query) + "),"
+			from += " JOIN matched ON matched.scryfall_id=c.scryfall_id"
 			rank = "matched.rank"
 		}
 		order := searchOrder(sort)
@@ -427,7 +490,12 @@ func (s service) searchCardPage(ctx context.Context, q url.Values, lang, sort st
 			if len(f.conditions) > 0 {
 				where = " WHERE " + strings.Join(f.conditions, " AND ")
 			}
-			sql = "WITH " + prefix + " distinct_cards AS MATERIALIZED(SELECT DISTINCT ON (" + partition + ") c.scryfall_id,c.name,c.mana_value," + rank + " AS search_rank," + languageRank + ` AS language_rank,jsonb_array_length(coalesce(c.colors::jsonb,'[]')) AS color_count, (coalesce(c.colors::jsonb,'[]') @> '["W"]') AS has_white,(coalesce(c.colors::jsonb,'[]') @> '["U"]') AS has_blue,(coalesce(c.colors::jsonb,'[]') @> '["B"]') AS has_black,(coalesce(c.colors::jsonb,'[]') @> '["R"]') AS has_red,(coalesce(c.colors::jsonb,'[]') @> '["G"]') AS has_green FROM ` + from + where + " ORDER BY " + partition + ",search_rank,language_rank,c.scryfall_id,c.name) SELECT p.scryfall_id,t.total FROM (SELECT count(*) AS total FROM distinct_cards) t LEFT JOIN LATERAL(SELECT * FROM distinct_cards ORDER BY " + order + " LIMIT " + f.bind(limit+1) + " OFFSET " + f.bind(int64(page-1)*int64(limit)) + ") p ON true ORDER BY " + order
+			colors := ""
+			if sort == "colors" {
+				colors = `,jsonb_array_length(coalesce(c.colors::jsonb,'[]')) AS color_count, (coalesce(c.colors::jsonb,'[]') @> '["W"]') AS has_white,(coalesce(c.colors::jsonb,'[]') @> '["U"]') AS has_blue,(coalesce(c.colors::jsonb,'[]') @> '["B"]') AS has_black,(coalesce(c.colors::jsonb,'[]') @> '["R"]') AS has_red,(coalesce(c.colors::jsonb,'[]') @> '["G"]') AS has_green`
+			}
+			columns := "c.scryfall_id,c.name,c.mana_value," + rank + " AS search_rank," + languageRank + " AS language_rank" + colors
+			sql = "WITH " + prefix + " distinct_cards AS MATERIALIZED(SELECT DISTINCT ON (" + partition + ") " + columns + " FROM " + from + where + " ORDER BY " + partition + ",search_rank,language_rank,c.scryfall_id,c.name) SELECT p.scryfall_id,t.total FROM (SELECT count(*) AS total FROM distinct_cards) t LEFT JOIN LATERAL(SELECT * FROM distinct_cards ORDER BY " + order + " LIMIT " + f.bind(limit+1) + " OFFSET " + f.bind(int64(page-1)*int64(limit)) + ") p ON true ORDER BY " + order
 		}
 		rows, err := s.db.Query(ctx, sql, f.args...)
 		if err != nil {

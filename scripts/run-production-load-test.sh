@@ -414,7 +414,7 @@ invoke_phase() {
   local config="$phase_dir/supervisor-config.json"
   local -a docker_args=(run --rm --pull=missing --name "$container_name" --user "$docker_uid:$docker_gid"
     -e K6_NO_USAGE_REPORT=true -e "API_BASE_URL=$API_BASE_URL" -e "USERS=$phase_users" -e USER_PASSWORD
-    -e FRIEND_SEARCH_TERMS -e NAVIGATION_MIX -e ANALYSIS_STATE -e ANALYSIS_FIXTURES -e DEPLOYED_COMMIT
+    -e FRIEND_SEARCH_TERMS -e NAVIGATION_MIX -e WEB_VARIETY -e ANALYSIS_STATE -e ANALYSIS_FIXTURES -e DEPLOYED_COMMIT
     -e "RUN_ID=$run_id" -e "PHASE_NAME=users-$phase_users" -e "DECK_NAME=$DECK_NAME"
     -e "DURATION=$duration" -e "DRY_RUN=$dry_run_value" -e "COMMAND_INTERVAL_MS=$COMMAND_INTERVAL_MS"
     -v "$REPO_ROOT/load-tests:/scripts:ro" -v "$phase_dir:/reports" "$K6_IMAGE"
