@@ -27,10 +27,11 @@ type responseCacheEntry struct {
 }
 
 type responseCache struct {
-	mu      sync.Mutex
-	entries map[string]responseCacheEntry
-	bytes   int
-	flights singleflight.Group
+	maxEntries int
+	mu         sync.Mutex
+	entries    map[string]responseCacheEntry
+	bytes      int
+	flights    singleflight.Group
 }
 
 type communityReadCache struct {
@@ -158,7 +159,11 @@ func (c *responseCache) put(key string, body []byte, now time.Time, ttl time.Dur
 			c.bytes -= len(e.body)
 		}
 	}
-	for len(c.entries) >= responseMaxCacheEntries || c.bytes+len(body) > responseMaxCacheBytes {
+	maxEntries := c.maxEntries
+	if maxEntries == 0 {
+		maxEntries = responseMaxCacheEntries
+	}
+	for len(c.entries) >= maxEntries || c.bytes+len(body) > responseMaxCacheBytes {
 		oldest := ""
 		var used time.Time
 		for k, e := range c.entries {

@@ -4,14 +4,74 @@ import (
 	"context"
 	"errors"
 	"net/http/httptest"
+	"net/url"
 	"os"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
+
+type searchOrderTracer struct {
+	queries int
+}
+
+func (t *searchOrderTracer) TraceQueryStart(ctx context.Context, _ *pgx.Conn, data pgx.TraceQueryStartData) context.Context {
+	if strings.Contains(data.SQL, "distinct_cards AS") {
+		t.queries++
+	}
+	return ctx
+}
+
+func (*searchOrderTracer) TraceQueryEnd(context.Context, *pgx.Conn, pgx.TraceQueryEndData) {}
+
+func TestCardSearchReusesOrderedResults(t *testing.T) {
+	dsn := os.Getenv("MANA_PARITY_DATABASE_URL")
+	if dsn == "" {
+		t.Skip("catalogue database required")
+	}
+	config, err := pgxpool.ParseConfig(dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tracer := &searchOrderTracer{}
+	config.ConnConfig.Tracer = tracer
+	ctx := context.Background()
+	db, err := pgxpool.NewWithConfig(ctx, config)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	s := service{db: db, catalog: newCatalogCache(), cardViews: &cardViewCache{}}
+	for _, step := range []struct {
+		params   string
+		revision int64
+		want     int
+	}{
+		{"q=dragon&lang=en&page=1&limit=25", 1, 1},
+		{"q=dragon&lang=en&page=2&limit=10", 1, 1},
+		{"q=dragon&lang=en&page=99999", 1, 1},
+		{"q=dragon&lang=en&sort=name_desc", 1, 2},
+		{"q=dragon&lang=en&commanderLegal=true", 1, 3},
+		{"q=dragon&lang=en&page=2", 2, 4},
+		{"q=zznomatchzz&lang=en", 2, 4},
+	} {
+		q, err := url.ParseQuery(step.params)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := s.searchCardPage(ctx, q, q.Get("lang"), q.Get("sort"), step.revision); err != nil {
+			t.Fatal(err)
+		}
+		if tracer.queries != step.want {
+			t.Fatalf("%s: got %d queries, want %d", step.params, tracer.queries, step.want)
+		}
+	}
+}
 
 func TestCardSearchConcurrentCatalog(t *testing.T) {
 	dsn := os.Getenv("MANA_PARITY_DATABASE_URL")

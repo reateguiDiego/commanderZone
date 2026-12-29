@@ -402,6 +402,11 @@ func (s service) searchNameMatches(ctx context.Context, query string, revision i
 	return matches, nil
 }
 
+type orderedCardIDs struct {
+	IDs   []string
+	Total int64
+}
+
 func (s service) searchCardPage(ctx context.Context, q url.Values, lang, sort string, revision int64) ([]byte, error) {
 	page := max(1, intDefault(q.Get("page"), 1))
 	limit := min(500, max(1, intDefault(q.Get("limit"), 25)))
@@ -426,6 +431,58 @@ func (s service) searchCardPage(ctx context.Context, q url.Values, lang, sort st
 			return nil, err
 		}
 	}
+	offset := int64(page-1) * int64(limit)
+	var result orderedCardIDs
+	if matches != nil && offset >= 0 {
+		// The ordered result depends on the filters and sort, but spans all pages.
+		params := make(url.Values, len(q))
+		for name, values := range q {
+			if name != "page" && name != "limit" {
+				params[name] = values
+			}
+		}
+		key := fmt.Sprintf("%d:%x", revision, sha256.Sum256([]byte(params.Encode())))
+		body, err := s.catalog.searchResults.loadSearch(ctx, key, func(work context.Context) ([]byte, error) {
+			all, err := s.searchOrderedCards(work, base, matches, query, lang, sort, sets, gameplay, entry, 0, len(matches.IDs))
+			if err != nil {
+				return nil, err
+			}
+			return json.Marshal(all)
+		})
+		if err != nil {
+			return nil, err
+		}
+		if err = json.Unmarshal(body, &result); err != nil {
+			return nil, err
+		}
+		start := int(min(offset, int64(len(result.IDs))))
+		result.IDs = result.IDs[start:min(start+limit+1, len(result.IDs))]
+	} else {
+		result, err = s.searchOrderedCards(ctx, base, matches, query, lang, sort, sets, gameplay, entry, offset, limit+1)
+		if err != nil {
+			return nil, err
+		}
+	}
+	ids := result.IDs
+	hasMore := len(ids) > limit
+	if hasMore {
+		ids = ids[:limit]
+	}
+	views, err := s.loadCardViews(ctx, ids, lang, true)
+	if err != nil {
+		return nil, err
+	}
+	data := []any{}
+	for _, id := range ids {
+		if v, ok := views[id]; ok {
+			delete(v, "oracleId")
+			data = append(data, v)
+		}
+	}
+	return json.Marshal(map[string]any{"data": data, "page": page, "limit": limit, "hasMore": hasMore, "total": result.Total})
+}
+
+func (s service) searchOrderedCards(ctx context.Context, base searchFilter, matches *cardNameMatches, query, lang, sort string, sets, gameplay, entry bool, offset int64, limit int) (orderedCardIDs, error) {
 	buckets := []string{"all"}
 	if !entry && !sets && lang != "" {
 		if query == "" {
@@ -484,7 +541,7 @@ func (s service) searchCardPage(ctx context.Context, q url.Values, lang, sort st
 			case "mana_value_desc":
 				entryOrder = "e.mana_value DESC NULLS LAST,e.sort_name,e.name"
 			}
-			sql = "SELECT c.scryfall_id,count(*) OVER() FROM card_search_entry e JOIN card c ON c.id=e.card_id WHERE " + strings.Join(f.conditions, " AND ") + " ORDER BY " + entryOrder + " LIMIT " + f.bind(limit+1) + " OFFSET " + f.bind(int64(page-1)*int64(limit))
+			sql = "SELECT c.scryfall_id,count(*) OVER() FROM card_search_entry e JOIN card c ON c.id=e.card_id WHERE " + strings.Join(f.conditions, " AND ") + " ORDER BY " + entryOrder + " LIMIT " + f.bind(limit) + " OFFSET " + f.bind(offset)
 		} else {
 			where := ""
 			if len(f.conditions) > 0 {
@@ -495,11 +552,16 @@ func (s service) searchCardPage(ctx context.Context, q url.Values, lang, sort st
 				colors = `,jsonb_array_length(coalesce(c.colors::jsonb,'[]')) AS color_count, (coalesce(c.colors::jsonb,'[]') @> '["W"]') AS has_white,(coalesce(c.colors::jsonb,'[]') @> '["U"]') AS has_blue,(coalesce(c.colors::jsonb,'[]') @> '["B"]') AS has_black,(coalesce(c.colors::jsonb,'[]') @> '["R"]') AS has_red,(coalesce(c.colors::jsonb,'[]') @> '["G"]') AS has_green`
 			}
 			columns := "c.scryfall_id,c.name,c.mana_value," + rank + " AS search_rank," + languageRank + " AS language_rank" + colors
-			sql = "WITH " + prefix + " distinct_cards AS MATERIALIZED(SELECT DISTINCT ON (" + partition + ") " + columns + " FROM " + from + where + " ORDER BY " + partition + ",search_rank,language_rank,c.scryfall_id,c.name) SELECT p.scryfall_id,t.total FROM (SELECT count(*) AS total FROM distinct_cards) t LEFT JOIN LATERAL(SELECT * FROM distinct_cards ORDER BY " + order + " LIMIT " + f.bind(limit+1) + " OFFSET " + f.bind(int64(page-1)*int64(limit)) + ") p ON true ORDER BY " + order
+			sql = "WITH " + prefix + " distinct_cards AS (SELECT DISTINCT ON (" + partition + ") " + columns + " FROM " + from + where + " ORDER BY " + partition + ",search_rank,language_rank,c.scryfall_id,c.name) "
+			if matches != nil && offset == 0 && limit == len(matches.IDs) {
+				sql += "SELECT scryfall_id,count(*) OVER() FROM distinct_cards ORDER BY " + order
+			} else {
+				sql += "SELECT p.scryfall_id,t.total FROM (SELECT count(*) AS total FROM distinct_cards) t LEFT JOIN LATERAL(SELECT * FROM distinct_cards ORDER BY " + order + " LIMIT " + f.bind(limit) + " OFFSET " + f.bind(offset) + ") p ON true ORDER BY " + order
+			}
 		}
 		rows, err := s.db.Query(ctx, sql, f.args...)
 		if err != nil {
-			return nil, err
+			return orderedCardIDs{}, err
 		}
 		ids = []string{}
 		total = 0
@@ -507,7 +569,7 @@ func (s service) searchCardPage(ctx context.Context, q url.Values, lang, sort st
 			var id *string
 			if err = rows.Scan(&id, &total); err != nil {
 				rows.Close()
-				return nil, err
+				return orderedCardIDs{}, err
 			}
 			if id != nil {
 				ids = append(ids, *id)
@@ -516,26 +578,11 @@ func (s service) searchCardPage(ctx context.Context, q url.Values, lang, sort st
 		err = rows.Err()
 		rows.Close()
 		if err != nil {
-			return nil, err
+			return orderedCardIDs{}, err
 		}
 		if total > 0 {
 			break
 		}
 	}
-	hasMore := len(ids) > limit
-	if hasMore {
-		ids = ids[:limit]
-	}
-	views, err := s.loadCardViews(ctx, ids, lang, true)
-	if err != nil {
-		return nil, err
-	}
-	data := []any{}
-	for _, id := range ids {
-		if v, ok := views[id]; ok {
-			delete(v, "oracleId")
-			data = append(data, v)
-		}
-	}
-	return json.Marshal(map[string]any{"data": data, "page": page, "limit": limit, "hasMore": hasMore, "total": total})
+	return orderedCardIDs{IDs: ids, Total: total}, nil
 }

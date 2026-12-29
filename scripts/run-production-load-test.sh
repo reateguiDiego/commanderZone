@@ -33,7 +33,7 @@ Required for production:
     --confirm-production
 
 Modes:
-  --users 1|10|40|50|100|200|280|300|500 Run one phase.
+  --users 1|10|40|50|100|150|200|280|300|500 Run one phase.
   --all-phases              Navigation: 50, 100, 280, 500. Gameplay: 40, 100, 200, 300, 500.
   --scenario navigation|gameplay  Select the independent navigation load (default) or gameplay control.
   --local-dry-run           Use 4 users for a short local validation.
@@ -127,7 +127,7 @@ require_command() {
 }
 
 is_allowed_users() {
-  [[ "$1" == "1" || "$1" == "10" || "$1" == "40" || "$1" == "50" || "$1" == "100" || "$1" == "200" || "$1" == "280" || "$1" == "300" || "$1" == "500" ]]
+  [[ "$1" == "1" || "$1" == "10" || "$1" == "40" || "$1" == "50" || "$1" == "100" || "$1" == "150" || "$1" == "200" || "$1" == "280" || "$1" == "300" || "$1" == "500" ]]
 }
 
 json_number() {
@@ -352,14 +352,14 @@ assert_safety() {
   require_command node
 
   if ! is_allowed_users "$USERS"; then
-    echo "--users must be one of 1, 10, 40, 50, 100, 200, 280, 300, or 500. Received: $USERS" >&2
+    echo "--users must be one of 1, 10, 40, 50, 100, 150, 200, 280, 300, or 500. Received: $USERS" >&2
     exit 2
   fi
   if [[ "$SCENARIO" != "navigation" && "$SCENARIO" != "gameplay" ]]; then
     echo "--scenario must be navigation or gameplay." >&2; exit 2
   fi
-  if [[ "$SCENARIO" == "gameplay" && ( "$USERS" == "1" || "$USERS" == "10" || "$USERS" == "50" ) ]]; then
-    echo "1, 10 and 50 users are navigation-only phases." >&2; exit 2
+  if [[ "$SCENARIO" == "gameplay" && ( "$USERS" == "1" || "$USERS" == "10" || "$USERS" == "50" || "$USERS" == "150" ) ]]; then
+    echo "1, 10, 50 and 150 users are navigation-only phases." >&2; exit 2
   fi
   if [[ -z "$USER_PASSWORD" ]]; then
     echo "Set LOAD_TEST_USER_PASSWORD or pass --user-password. Do not commit seeded user credentials." >&2

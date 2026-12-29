@@ -18,12 +18,21 @@ var languageLabels = map[string]string{"en": "Ingles", "fr": "Frances", "de": "A
 type catalogCache struct {
 	searches         responseCache
 	searchMatches    responseCache
+	searchResults    responseCache
 	mu               sync.Mutex
 	revision         int64
 	coverageRevision int64
 	options          map[string]any
 	coverage         []languageCoverage
 }
+
+func newCatalogCache() *catalogCache {
+	return &catalogCache{
+		searches:      responseCache{maxEntries: 1024},
+		searchResults: responseCache{maxEntries: 1024},
+	}
+}
+
 type languageCoverage struct {
 	Code       string  `json:"code"`
 	Label      string  `json:"label"`
