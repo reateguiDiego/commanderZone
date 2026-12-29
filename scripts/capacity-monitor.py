@@ -12,8 +12,6 @@ import urllib.request
 ROOT = Path(__file__).resolve().parents[1]
 LEVELS = ('preventive', 'warning', 'critical')
 LIMITS = {
-    'web_recent_users': (70, 85, 100),
-    'active_games': (15, 20, 25),
     'cpu_percent': (70, 80, 90),
     'memory_percent': (70, 80, 90),
     'runtime_queue_utilization_percent': (70, 85, 95),
@@ -52,17 +50,26 @@ def sample(previous):
     actor_counts = {actor['gameId']: actor['actor.queue_full_count'] for actor in runtime['actors']}
     previous_counts = previous.get('actors', {})
     queue_full = any(count > previous_counts.get(game, 0) for game, count in actor_counts.items()) if 'actors' in previous else False
+    canceled = db['canceledAcquireCount']
+    pool_canceled = canceled > previous.get('canceled_acquires', canceled)
     values = {**counts, 'cpu_percent': cpu_percent, 'memory_percent': memory_percent,
               'runtime_queue_utilization_percent': runtime_queue_utilization,
               'api_pool_utilization_percent': 100 * db['acquired'] / db['max'],
               }
-    return values, {'cpu': cpu, 'actors': actor_counts}, queue_full
+    baseline = {'cpu': cpu, 'actors': actor_counts, 'canceled_acquires': canceled}
+    return values, baseline, queue_full, pool_canceled
 
 
-def evaluate(history, queue_full):
+def evaluate(history, queue_full, pool_canceled=False):
     # Five consecutive one-minute samples for each threshold; saturation is immediate.
     level = 0
     reasons = []
+    if len(history) >= 5 and all(
+        s.get('web_recent_users', 0) >= 100 and s.get('active_games', 0) >= 10
+        for s in history[-5:]
+    ):
+        level = 1
+        reasons.append('web_recent_users>=100 and active_games>=10')
     for metric, thresholds in LIMITS.items():
         for index, threshold in enumerate(thresholds, 1):
             if len(history) >= 5 and all(isinstance(s.get(metric), (int, float)) and s[metric] >= threshold for s in history[-5:]):
@@ -71,6 +78,9 @@ def evaluate(history, queue_full):
     if queue_full:
         level = 3
         reasons.append('runtime queue saturation increment')
+    if pool_canceled:
+        level = 3
+        reasons.append('database acquisition canceled')
     return level, reasons
 
 
@@ -79,12 +89,13 @@ def main():
     previous = json.loads(state_path.read_text()) if state_path.exists() else {}
     now = time.time()
     if now - previous.get('timestamp', 0) > 90:
-        previous = {}
-    values, baseline, queue_full = sample(previous)
+        # A sampling gap invalidates the sustained window, not the counter.
+        previous = {key: previous[key] for key in ('canceled_acquires', 'critical_until') if key in previous}
+    values, baseline, queue_full, pool_canceled = sample(previous)
     history = [*previous.get('history', []), values][-5:]
-    level, reasons = evaluate(history, queue_full)
+    level, reasons = evaluate(history, queue_full, pool_canceled)
     # Keep a transient critical event visible across a five-minute HTTP probe.
-    critical_until = max(previous.get('critical_until', 0), now + 360 if queue_full else 0)
+    critical_until = max(previous.get('critical_until', 0), now + 360 if queue_full or pool_canceled else 0)
     if critical_until > now:
         level = 3
     state_path.parent.mkdir(parents=True, exist_ok=True)
