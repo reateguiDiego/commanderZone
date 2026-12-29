@@ -17,20 +17,24 @@ import (
 	"golang.org/x/sync/singleflight"
 )
 
-const communityMaxCacheEntries = 256
-const communityMaxCacheBytes = 32 * 1024 * 1024
+const responseMaxCacheEntries = 256
+const responseMaxCacheBytes = 32 * 1024 * 1024
 
-type communityCacheEntry struct {
+type responseCacheEntry struct {
 	body    []byte
 	expires time.Time
 	used    time.Time
 }
 
+type responseCache struct {
+	mu      sync.Mutex
+	entries map[string]responseCacheEntry
+	bytes   int
+	flights singleflight.Group
+}
+
 type communityReadCache struct {
-	mu        sync.Mutex
-	entries   map[string]communityCacheEntry
-	bytes     int
-	flights   singleflight.Group
+	responseCache
 	revision  communityRevisionCache
 	responses communityCacheMetrics
 	previews  communityCacheMetrics
@@ -118,7 +122,7 @@ func (s service) sharedCommunityRevision(ctx context.Context) (string, error) {
 	}
 }
 
-func (c *communityReadCache) get(key string, now time.Time) ([]byte, bool) {
+func (c *responseCache) get(key string, now time.Time) ([]byte, bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	entry, ok := c.entries[key]
@@ -135,14 +139,14 @@ func (c *communityReadCache) get(key string, now time.Time) ([]byte, bool) {
 	return entry.body, true
 }
 
-func (c *communityReadCache) put(key string, body []byte, now time.Time, ttl time.Duration) {
-	if len(body) > communityMaxCacheBytes {
+func (c *responseCache) put(key string, body []byte, now time.Time, ttl time.Duration) {
+	if len(body) > responseMaxCacheBytes {
 		return
 	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if c.entries == nil {
-		c.entries = map[string]communityCacheEntry{}
+		c.entries = map[string]responseCacheEntry{}
 	}
 	if previous, ok := c.entries[key]; ok {
 		c.bytes -= len(previous.body)
@@ -154,7 +158,7 @@ func (c *communityReadCache) put(key string, body []byte, now time.Time, ttl tim
 			c.bytes -= len(e.body)
 		}
 	}
-	for len(c.entries) >= communityMaxCacheEntries || c.bytes+len(body) > communityMaxCacheBytes {
+	for len(c.entries) >= responseMaxCacheEntries || c.bytes+len(body) > responseMaxCacheBytes {
 		oldest := ""
 		var used time.Time
 		for k, e := range c.entries {
@@ -166,7 +170,7 @@ func (c *communityReadCache) put(key string, body []byte, now time.Time, ttl tim
 		c.bytes -= len(c.entries[oldest].body)
 		delete(c.entries, oldest)
 	}
-	c.entries[key] = communityCacheEntry{body: body, expires: now.Add(ttl), used: now}
+	c.entries[key] = responseCacheEntry{body: body, expires: now.Add(ttl), used: now}
 	c.bytes += len(body)
 }
 

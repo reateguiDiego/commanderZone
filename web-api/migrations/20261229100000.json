@@ -1,0 +1,8 @@
+{
+  "version": "20261229100000",
+  "description": "Invalidate cached search pages when the derived search index changes.",
+  "transactional": true,
+  "statements": [
+    "CREATE TRIGGER card_view_revision_search_entry AFTER INSERT OR UPDATE OR DELETE OR TRUNCATE ON card_search_entry FOR EACH STATEMENT EXECUTE FUNCTION bump_card_view_revision()"
+  ]
+}
