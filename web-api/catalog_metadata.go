@@ -17,6 +17,7 @@ var languageLabels = map[string]string{"en": "Ingles", "fr": "Frances", "de": "A
 
 type catalogCache struct {
 	searches         responseCache
+	searchMatches    responseCache
 	mu               sync.Mutex
 	revision         int64
 	coverageRevision int64

@@ -3,7 +3,7 @@ import { runInNewContext } from 'node:vm';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-function harness({ missingDeck = false, malformedSearch = false, malformedTokens = false, slug = 'fixture-slug' } = {}) {
+function harness({ missingDeck = false, malformedSearch = false, malformedTokens = false, slug = 'fixture-slug', varied = false } = {}) {
   const calls = [], samples = [], logs = [];
   class Metric {
     constructor(name) { this.name = name; }
@@ -16,9 +16,10 @@ function harness({ missingDeck = false, malformedSearch = false, malformedTokens
     .replace(/^import .*;\r?\n/gm, '')
     .replace('export default function (data)', 'function iteration(data)')
     .replaceAll('export ', '');
+  const execution = { vu: { iterationInScenario: 0 } };
   const api = runInNewContext(source + '\n({setup, iteration, options, handleSummary})', {
-    __ENV: { NAVIGATION_MIX: 'web', PROFILE: 'ci', USERS: '1', USER_PASSWORD: 'fixture' }, __VU: 1,
-    execution: { vu: { iterationInScenario: 0 } }, Counter: Metric, Rate: Metric, Trend: Metric,
+    __ENV: { NAVIGATION_MIX: 'web', WEB_VARIETY: varied ? '1' : '0', PROFILE: 'ci', USERS: varied ? '100' : '1', USER_PASSWORD: 'fixture' }, __VU: 1,
+    execution, Counter: Metric, Rate: Metric, Trend: Metric,
     check: () => true, sleep: () => {},
     console: { log: message => logs.push(message) },
     http: {
@@ -33,8 +34,22 @@ function harness({ missingDeck = false, malformedSearch = false, malformedTokens
       },
     },
   });
-  return { ...api, calls, samples, logs };
+  return { ...api, calls, samples, logs, execution };
 }
+
+test('varied searches distinguish new combinations from repetitions', () => {
+  const h = harness({ varied: true });
+  const users = h.setup();
+  for (const iteration of [0, 1, 5]) {
+    h.execution.vu.iterationInScenario = iteration;
+    h.iteration(users);
+  }
+  const searches = h.samples.filter(s => s.name === 'cz_web_search_ms');
+  assert.equal(searches.length, 15);
+  assert.equal(searches.filter(s => s.tags.visit === 'first').length, 10);
+  assert.equal(searches.filter(s => s.tags.visit === 'repeat').length, 5);
+  assert.equal(h.samples.filter(s => s.name === 'cz_navigation_requests').length, 36);
+});
 
 test('web journey exercises each required endpoint and records first visits', () => {
   const h = harness();
