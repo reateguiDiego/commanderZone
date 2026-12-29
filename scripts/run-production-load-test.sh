@@ -35,7 +35,7 @@ Required for production:
 Modes:
   --users 1|10|40|50|100|150|200|280|300|500 Run one phase.
   --all-phases              Navigation: 50, 100, 280, 500. Gameplay: 40, 100, 200, 300, 500.
-  --scenario navigation|gameplay  Select the independent navigation load (default) or gameplay control.
+  --scenario navigation|gameplay|combined  Combined uses --users for players and MIXED_NAVIGATORS for web users.
   --local-dry-run           Use 4 users for a short local validation.
   --skip-server-metrics     Do not collect server-side metrics.
 
@@ -355,8 +355,21 @@ assert_safety() {
     echo "--users must be one of 1, 10, 40, 50, 100, 150, 200, 280, 300, or 500. Received: $USERS" >&2
     exit 2
   fi
-  if [[ "$SCENARIO" != "navigation" && "$SCENARIO" != "gameplay" ]]; then
-    echo "--scenario must be navigation or gameplay." >&2; exit 2
+  if [[ "$SCENARIO" != "navigation" && "$SCENARIO" != "gameplay" && "$SCENARIO" != "combined" ]]; then
+    echo "--scenario must be navigation, gameplay or combined." >&2; exit 2
+  fi
+  if [[ "$SCENARIO" == "combined" ]]; then
+    if [[ "$ALL_PHASES" == 1 || ! "${MIXED_NAVIGATORS:-}" =~ ^[1-9][0-9]{0,2}$ ]] ||
+       (( USERS < 40 || USERS % 4 != 0 || USERS + MIXED_NAVIGATORS > 500 )); then
+      echo "Combined phases require groups of four players and distinct navigators, up to 500 total." >&2; exit 2
+    fi
+    export NAVIGATION_MIX=navigation
+    unset ANALYSIS_STATE ANALYSIS_FIXTURES
+    if [[ "$SKIP_SERVER_METRICS" == 1 ]]; then
+      echo "Combined phases require server metrics." >&2; exit 2
+    fi
+  else
+    unset MIXED_NAVIGATORS
   fi
   if [[ "$SCENARIO" == "gameplay" && ( "$USERS" == "1" || "$USERS" == "10" || "$USERS" == "50" || "$USERS" == "150" ) ]]; then
     echo "1, 10, 50 and 150 users are navigation-only phases." >&2; exit 2
@@ -407,6 +420,7 @@ invoke_phase() {
   local k6_exit_code=0
   local k6_script="commanderzone-navigation.k6.js"
   if [[ "$SCENARIO" == "gameplay" ]]; then k6_script="commanderzone-production.k6.js"; fi
+  if [[ "$SCENARIO" == "combined" ]]; then k6_script="commanderzone-mixed.k6.js"; fi
   local docker_uid docker_gid
   docker_uid="$(id -u)"
   docker_gid="$(id -g)"
@@ -414,7 +428,7 @@ invoke_phase() {
   local config="$phase_dir/supervisor-config.json"
   local -a docker_args=(run --rm --pull=missing --name "$container_name" --user "$docker_uid:$docker_gid"
     -e K6_NO_USAGE_REPORT=true -e "API_BASE_URL=$API_BASE_URL" -e "USERS=$phase_users" -e USER_PASSWORD
-    -e FRIEND_SEARCH_TERMS -e NAVIGATION_MIX -e WEB_VARIETY -e ANALYSIS_STATE -e ANALYSIS_FIXTURES -e DEPLOYED_COMMIT
+    -e FRIEND_SEARCH_TERMS -e NAVIGATION_MIX -e WEB_VARIETY -e ANALYSIS_STATE -e ANALYSIS_FIXTURES -e DEPLOYED_COMMIT -e MIXED_NAVIGATORS
     -e "RUN_ID=$run_id" -e "PHASE_NAME=users-$phase_users" -e "DECK_NAME=$DECK_NAME"
     -e "DURATION=$duration" -e "DRY_RUN=$dry_run_value" -e "COMMAND_INTERVAL_MS=$COMMAND_INTERVAL_MS"
     -v "$REPO_ROOT/load-tests:/scripts:ro" -v "$phase_dir:/reports" "$K6_IMAGE"

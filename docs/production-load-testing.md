@@ -163,3 +163,39 @@ rates. A gameplay-only result represents one command driver per table and cannot
 establish capacity under simultaneous manual actions from all four players or
 mixed web traffic. These alerts are proposed thresholds until the production
 measurements are available.
+
+## Combined navigation and gameplay
+
+Run the combined ladder from the production server with 500 idle, verified
+test accounts and their private load-test decks. The first accounts browse
+and the next accounts play. Each phase creates its own rooms and reports.
+The launcher stops at the first failed phase. A failed setup or an interrupted
+run requires checking for remaining test rooms before starting another phase.
+
+| Phase | Navigators | Tables | Players | Total |
+|---:|---:|---:|---:|---:|
+| 1 | 50 | 10 | 40 | 90 |
+| 2 | 100 | 10 | 40 | 140 |
+| 3 | 100 | 25 | 100 | 200 |
+| 4 | 150 | 25 | 100 | 250 |
+| 5 | 150 | 50 | 200 | 350 |
+| 6 | 200 | 50 | 200 | 400 |
+| 7 | 200 | 75 | 300 | 500 |
+
+```bash
+# Supply LOAD_TEST_USER_PASSWORD through the environment.
+bash scripts/run-production-mixed-capacity.sh --confirm-production
+```
+
+The ten navigation reads start 30 seconds before the gameplay sockets.
+Measure ten minutes of overlap, with one driver per table sending a command
+every two seconds. The final 30 seconds allow the sockets to close. Setup
+and teardown are additional. Use the per-route stable metrics, the connection
+and ready timings, the command acknowledgements and server samples together.
+All players must connect, become ready and complete their hold. Each navigation
+route must stay below 500 ms p95, 1000 ms p99 and 1% errors. The gameplay
+and server gates above also apply. The supervisor stops on a canceled
+acquisition or sustained pool saturation. The last passing phase and first
+failed phase bracket capacity for this traffic mix. If all pass, 500 is the
+highest tested population. Repeat the last passing phase for a longer hold
+before using it to calibrate alerts.

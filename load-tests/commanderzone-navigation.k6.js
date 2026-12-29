@@ -4,7 +4,7 @@ import { check, sleep } from 'k6';
 import { Counter, Rate, Trend } from 'k6/metrics';
 
 const API = (__ENV.API_BASE_URL || 'http://127.0.0.1:8000').replace(/\/+$/, '');
-const USERS = Number.parseInt(__ENV.USERS || '50', 10);
+const USERS = Number.parseInt(__ENV.MIXED_NAVIGATORS || __ENV.USERS || '50', 10);
 const PROFILE = __ENV.PROFILE || 'baseline';
 const MIX = __ENV.NAVIGATION_MIX || 'navigation';
 const COLD = __ENV.ANALYSIS_STATE === 'cold';
@@ -100,6 +100,12 @@ function milliseconds(value) {
   return Number(match[1]) * ({ ms: 1, s: 1000, m: 60000, h: 3600000 })[match[2]];
 }
 function phase() {
+  if (__ENV.MIXED_NAVIGATORS) {
+    const elapsed = Date.now() - execution.scenario.startTime;
+    const lead = 30000;
+    if (elapsed < lead) return 'ramp_up';
+    return elapsed < lead + milliseconds(HOLD) ? 'stable' : 'ramp_down';
+  }
   if (PROFILE === 'ci' || COLD) return 'stable';
   const elapsed = Date.now() - execution.scenario.startTime;
   return elapsed < milliseconds(RAMP) ? 'ramp_up' : elapsed < milliseconds(RAMP) + milliseconds(HOLD) ? 'stable' : 'ramp_down';
@@ -163,6 +169,10 @@ export function setup() {
     const token = body(login)?.token;
     if (login.status !== 200 || !token) throw new Error(`Test-account login failed (${i}, HTTP ${login.status})`);
     const user = { token };
+    if (__ENV.MIXED_NAVIGATORS) {
+      user.refresh = login.cookies['commanderzone.refresh']?.[0]?.value;
+      if (!user.refresh) throw new Error(`Missing refresh cookie for navigator ${i}`);
+    }
     if (MIX === 'web') {
       const response = http.get(`${API}/decks?limit=1`, params(token, 'web_fixture', 'setup'));
       user.deckId = body(response)?.data?.[0]?.id;
@@ -188,8 +198,7 @@ export function setup() {
   }
   return { users };
 }
-export default function (data) {
-  const user = data.users[(__VU - 1) % data.users.length];
+export function navigate(user) {
   if (MIX === 'web') {
     const paths = [...webReads.slice(0, 3),
       [user.deckSlug ? `/decks/by-slug/${encodeURIComponent(user.deckSlug)}` : `/decks/${user.deckId}`, 'deck_detail'],
@@ -229,6 +238,9 @@ export default function (data) {
   }
   incomplete.add(false);
   sleep(Number.parseFloat(__ENV.THINK_SECONDS || '1'));
+}
+export default function (data) {
+  navigate(data.users[(__VU - 1) % data.users.length]);
 }
 export function handleSummary(data) {
   return { '/reports/k6-summary.json': JSON.stringify(data, null, 2),

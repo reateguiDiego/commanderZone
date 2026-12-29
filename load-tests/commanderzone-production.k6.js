@@ -6,6 +6,7 @@ import { Counter, Rate, Trend } from 'k6/metrics';
 const API_BASE_URL = (__ENV.API_BASE_URL || 'https://api.commanderzone.com').replace(/\/+$/, '');
 const USERS_REQUESTED = parseInt(__ENV.USERS || '100', 10);
 const DRY_RUN = (__ENV.DRY_RUN || '') === '1';
+const NAVIGATORS = Number(__ENV.MIXED_NAVIGATORS || 0);
 const ACTIVE_USERS = DRY_RUN ? 4 : USERS_REQUESTED;
 const USER_PASSWORD = __ENV.USER_PASSWORD || '';
 const RUN_ID = __ENV.RUN_ID || `czlt-${Date.now()}`;
@@ -23,6 +24,7 @@ const wsConnectMs = new Trend('cz_ws_connect_ms', true);
 const wsTicketMs = new Trend('cz_ws_ticket_ms', true);
 const wsInitialStateMs = new Trend('cz_ws_initial_state_ms', true);
 const wsReadyMs = new Trend('cz_ws_ready_ms', true);
+const readySockets = new Counter('cz_ws_sockets_ready');
 const wsActorMs = new Trend('cz_ws_actor_ms', true);
 const wsLifecycleMs = new Trend('cz_ws_lifecycle_ms', true);
 const wsCommandAckMs = new Trend('cz_ws_command_ack_ms', true);
@@ -83,14 +85,29 @@ export function setup() {
   }
 
   const games = [];
-  for (let offset = 0; offset < users.length; offset += ROOM_SIZE) {
-    const tableUsers = users.slice(offset, offset + ROOM_SIZE);
-    if (tableUsers.length !== ROOM_SIZE) {
-      throw new Error(`Phase requires groups of ${ROOM_SIZE}; got trailing group size ${tableUsers.length}.`);
+  const rooms = [];
+  try {
+    for (let offset = 0; offset < users.length; offset += ROOM_SIZE) {
+      const tableUsers = users.slice(offset, offset + ROOM_SIZE);
+      if (tableUsers.length !== ROOM_SIZE) {
+        throw new Error(`Phase requires groups of ${ROOM_SIZE}; got trailing group size ${tableUsers.length}.`);
+      }
+      const game = createStartedCommanderGame(tableUsers, games.length + 1, rooms);
+      games.push(game);
+      setupGames.add(1);
     }
-    const game = createStartedCommanderGame(tableUsers, games.length + 1);
-    games.push(game);
-    setupGames.add(1);
+  } catch (error) {
+    for (const room of rooms) {
+      for (const player of [...room.users].reverse()) {
+        try {
+          leaveLoadTestRoom({ ...player, roomId: room.roomId });
+        } catch (_) {
+          cleanupFailureRate.add(true);
+          console.error(`Cleanup failed for room ${room.roomId}`);
+        }
+      }
+    }
+    throw error;
   }
 
   for (const game of games) {
@@ -130,16 +147,16 @@ export function setup() {
   };
 }
 
-export default function (data) {
+export function play(data, slot) {
   if (!data || !Array.isArray(data.users)) {
     setupFailureRate.add(1);
     throw new Error('Load-test setup data is missing. Run the scenario without --no-setup.');
   }
 
-  const user = data.users[__VU - 1];
+  const user = data.users[slot];
   if (!user) {
     setupFailureRate.add(1);
-    throw new Error(`No seeded user data for VU ${__VU}.`);
+    throw new Error(`No seeded user data for player ${slot + 1}.`);
   }
 
   const ticketStarted = Date.now();
@@ -153,6 +170,7 @@ export default function (data) {
     let currentVersion = driverState ? driverState.version : 1;
     let pending = null;
     let closed = false;
+    let ready = false;
     const context = {
       user,
       movedInstanceId: driverState ? driverState.handInstanceId : null,
@@ -172,7 +190,9 @@ export default function (data) {
       if (!frame) {
         return;
       }
-      if (frame.kind === 'connection_state' && frame.status === 'connected') {
+      if (!ready && frame.kind === 'connection_state' && frame.status === 'connected') {
+        ready = true;
+        readySockets.add(1);
         wsReadyMs.add(Date.now() - connectedAt);
       }
       if (frame.kind === 'resync_required' || frame.status === 'resync_required') {
@@ -218,6 +238,7 @@ export default function (data) {
       pending = null;
     });
 
+    const stopAt = Date.now() + HOLD_MS;
     if (user.driver) {
       socket.setInterval(() => {
         if (pending && Date.now() - pending.sentAt > 5000) {
@@ -226,7 +247,8 @@ export default function (data) {
           socket.close();
           return;
         }
-        if (closed || pending) {
+        // Do not race the final command with the socket's scheduled close.
+        if (closed || pending || Date.now() + COMMAND_INTERVAL_MS >= stopAt) {
           return;
         }
         const command = nextDriverCommand(context);
@@ -259,6 +281,10 @@ export default function (data) {
   });
 }
 
+export default function (data) {
+  play(data, __VU - 1);
+}
+
 export function teardown(data) {
   if (!data || !data.manifest || !Array.isArray(data.manifest.games)) {
     cleanupFailureRate.add(1);
@@ -272,14 +298,14 @@ export function teardown(data) {
       cleanupFailureRate.add(1);
       continue;
     }
-    try {
-      for (const player of data.users.filter(user => user.gameId === game.gameId).sort((a, b) => b.seatIndex - a.seatIndex)) {
+    for (const player of data.users.filter(user => user.gameId === game.gameId).sort((a, b) => b.seatIndex - a.seatIndex)) {
+      try {
         leaveLoadTestRoom(player);
+        cleanupFailureRate.add(false);
+      } catch (error) {
+        cleanupFailureRate.add(true);
+        console.error(`Cleanup failed for game ${game.gameId}: ${String(error)}`);
       }
-      cleanupFailureRate.add(false);
-    } catch (error) {
-      cleanupFailureRate.add(true);
-      console.error(`Cleanup failed for game ${game.gameId}: ${String(error)}`);
     }
   }
 }
@@ -314,10 +340,13 @@ function assertConfig() {
   if (!USER_PASSWORD) {
     throw new Error('USER_PASSWORD is required.');
   }
+  if (NAVIGATORS && (!Number.isInteger(NAVIGATORS) || NAVIGATORS < 1 || NAVIGATORS + ACTIVE_USERS > 500)) {
+    throw new Error('Mixed traffic requires distinct accounts within the 500 seeded users.');
+  }
 }
 
 function loginSeedUser(index) {
-  const username = `test${index < 100 ? String(index).padStart(2, '0') : String(index)}`;
+  const username = `test${String(index + NAVIGATORS).padStart(2, '0')}`;
   const email = `${username}@test.com`;
   const response = postJson('/auth/login', {
     email,
@@ -359,6 +388,7 @@ function ensureUserCanJoinNewRoom(user) {
   if (!roomId) {
     return;
   }
+  if (NAVIGATORS) throw new Error(`Player ${user.index} already has a room. Use idle test accounts.`);
   const leave = postJson(`/rooms/${roomId}/leave`, {}, user.token, 'rooms.leave', expectedSuccessOrMissing);
   if (![200, 201, 204, 404].includes(leave.status)) {
     setupFailureRate.add(1);
@@ -379,7 +409,7 @@ function findLoadTestDeckId(user) {
   return String(deck.id);
 }
 
-function createStartedCommanderGame(users, gameIndex) {
+function createStartedCommanderGame(users, gameIndex, rooms) {
   const owner = users[0];
   const roomName = `${RUN_ID}-${PHASE_NAME}-${String(gameIndex).padStart(3, '0')}`;
   const roomResponse = postJson('/rooms', {
@@ -398,12 +428,15 @@ function createStartedCommanderGame(users, gameIndex) {
     throw new Error(`Room creation did not return room id for ${roomName}.`);
   }
 
+  const room = { roomId, users: [owner] };
+  rooms.push(room);
   for (let seat = 1; seat < users.length; seat += 1) {
     const player = users[seat];
     const joinResponse = postJson(`/rooms/${roomId}/join`, {
       deckId: player.deckId,
     }, player.token, 'rooms.join');
     expectOk(joinResponse, `join room ${roomId} as ${player.email}`);
+    room.users.push(player);
   }
 
   resolveTurnOrder(roomId, users);
@@ -758,7 +791,8 @@ function markdownSummary(data, manifest) {
   lines.push('');
   lines.push(`- Run: ${manifest.runId}`);
   lines.push(`- API: ${manifest.apiBaseUrl}`);
-  lines.push(`- Users: ${manifest.activeUsers}`);
+  lines.push(`- ${NAVIGATORS ? 'Players' : 'Users'}: ${manifest.activeUsers}`);
+  if (NAVIGATORS) lines.push(`- Navigators: ${NAVIGATORS}`);
   lines.push(`- Games: ${formatMetric(gamesCreated)}`);
   lines.push(`- Duration: ${manifest.duration}`);
   lines.push(`- Dry run: ${manifest.dryRun ? 'yes' : 'no'}`);
