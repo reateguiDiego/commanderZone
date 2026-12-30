@@ -49,8 +49,15 @@ func TestRulesSearchAcrossPrintings(t *testing.T) {
 	add("a", "Alpha", "en", "Landfall — Draw a card.", "")
 	add("b", "Alpha", "es", "Landfall — Draw a card.", "")
 	add("c", "Alpha", "es", "Landfall — Draw a card.", "Roba una carta. Acción.")
-	add("d", "Beta", "es", "Draw a card.", "", map[string]any{"printed_text": "Acciones"}, map[string]any{"printed_text": "Vuela."})
+	add("d", "Beta", "es", "Draw a card.", "")
 	add("e", "Gamma", "en", "Landfall — Gain life.", "", map[string]any{"name": "Acción", "type_line": "Vuela"})
+	// Older imports escaped non-ASCII characters in the stored JSON.
+	escapedFaces := `[{"oracle_text":"First strike","printed_text":"Acciones. Da\u00f1a primero."},{"printedText":"V\u00ednculo vital. Vuela.","oracleText":"Lifelink"}]`
+	for _, table := range []string{"card", "card_print_locale"} {
+		if _, err := tx.Exec(ctx, "UPDATE "+table+" SET card_faces=$1::json WHERE name='Beta'", escapedFaces); err != nil {
+			t.Fatal(err)
+		}
+	}
 	var oracle, printed string
 	if err := upsertPrintViews(ctx, tx, "c", nil, nil, true); err != nil {
 		t.Fatal(err)
@@ -76,6 +83,10 @@ func TestRulesSearchAcrossPrintings(t *testing.T) {
 		{"oracleTextA=accion", 2, "b"},
 		{"oracleTextA=accion&oracleTextExact=true", 1, "b"},
 		{"oracleTextA=vuela", 1, "d"},
+		{"oracleTextA=da%C3%B1a+primero", 1, "d"},
+		{"oracleTextA=vinculo+vital&oracleTextExact=true", 1, "d"},
+		{"oracleTextA=primero.+lifelink", 0, ""},
+		{"oracleTextA=lifelink", 1, "d"},
 		{"oracleTextA=accion&oracleTextB=landfall", 1, "b"},
 		{"oracleTextA=vuela&oracleTextB=landfall&oracleTextMode=or", 3, "b"},
 		{"oracleTextA=%25", 0, ""},

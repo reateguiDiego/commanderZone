@@ -1,0 +1,8 @@
+{
+  "version": "20261230110000",
+  "description": "Extract decoded rules text from card faces for indexed search.",
+  "transactional": true,
+  "statements": [
+    "CREATE FUNCTION public.card_face_rules_text(faces json) RETURNS text LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$ SELECT CASE WHEN json_typeof(faces) IS DISTINCT FROM 'array' THEN '' WHEN json_array_length(faces) = 0 THEN '' ELSE (SELECT string_agg(concat_ws(' ', coalesce(face->>'oracle_text', face->>'oracleText'), coalesce(face->>'printed_text', face->>'printedText')), ' ' ORDER BY position) FROM json_array_elements(faces) WITH ORDINALITY AS f(face, position)) END $$"
+  ]
+}

@@ -39,12 +39,12 @@ func wholeRulesWord(term string) string {
 	return "(^|[^[:alnum:]_])" + strings.ReplaceAll(regexp.QuoteMeta(term), " ", "[[:space:]]+") + "([^[:alnum:]_]|$)"
 }
 
-// Use the existing trigram index for candidates, then check only rules fields.
-// Face names, types and image URLs also occur in the serialized face JSON.
+// The index uses decoded text. Recheck each field so a phrase cannot span faces
+// or combine Oracle text with a translation.
 func oracleRulesMatch(alias, match string) string {
 	text := "coalesce(" + alias + ".oracle_text,'')"
 	faces := alias + ".card_faces"
-	return "lower(immutable_unaccent(" + text + "||' '||coalesce(" + faces + "::text,'')))" + match +
+	return "lower(immutable_unaccent(" + text + "||' '||public.card_face_rules_text(" + faces + ")))" + match +
 		" AND (lower(immutable_unaccent(" + text + "))" + match +
 		" OR EXISTS (SELECT 1 FROM json_array_elements(CASE WHEN json_typeof(" + faces + ")='array' THEN " + faces + " ELSE '[]'::json END) face" +
 		" WHERE lower(immutable_unaccent(coalesce(face->>'oracle_text',face->>'oracleText','')))" + match +
