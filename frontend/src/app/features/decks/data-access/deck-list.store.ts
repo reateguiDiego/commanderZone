@@ -14,6 +14,8 @@ import { bestCardArtImage, bestCardImage } from '../../../shared/utils/card-imag
 import { commanderColorIdentityUnion, primaryCommander, secondaryCommander } from '../../../shared/utils/deck-commander';
 import { DeckFolderSection } from '../models/deck-list.models';
 import { deckEditorIdentifier } from '../utils/deck-route';
+import { deckImportStats } from '../utils/deck-import-stats';
+import { ImportStats } from '../models/deck-editor.models';
 import { DEFAULT_PLAYMAT_NAME } from '../../../core/assets/playmat-assets';
 
 const DEFAULT_DECK_BACKGROUND_NAME = DEFAULT_PLAYMAT_NAME;
@@ -89,6 +91,7 @@ export class DeckListStore {
   readonly createdDeck = signal<Deck | null>(null);
   readonly createdMissing = signal<string[]>([]);
   readonly createdImportMessage = signal<string | null>(null);
+  readonly createdImportStats = signal<ImportStats | null>(null);
   readonly createSubmitting = signal(false);
   readonly createError = signal<string | null>(null);
   readonly createdDeckFileLoading = signal(false);
@@ -302,6 +305,7 @@ export class DeckListStore {
     this.createdDeck.set(null);
     this.createdMissing.set([]);
     this.createdImportMessage.set(null);
+    this.createdImportStats.set(null);
     this.createSubmitting.set(false);
     this.createError.set(null);
     this.createdDeckFileLoading.set(false);
@@ -695,6 +699,7 @@ export class DeckListStore {
     this.createError.set(null);
     this.createdMissing.set([]);
     this.createdImportMessage.set(null);
+    this.createdImportStats.set(null);
     this.createFormLocked.set(false);
 
     const showCreationLoading = !duplicateSource;
@@ -726,6 +731,7 @@ export class DeckListStore {
       this.createdDeck.set(deck);
       this.createdMissing.set([]);
       this.createdImportMessage.set(null);
+      this.createdImportStats.set(null);
       this.decks.set([deck, ...this.decks()]);
 
       if (this.newDeckCreateEmpty) {
@@ -741,7 +747,7 @@ export class DeckListStore {
         if (showCreationLoading) this.createModalOpen.set(true);
         return;
       }
-      if (this.createdMissing().length > 0) {
+      if (this.createdMissing().length > 0 || this.createdImportStats()?.invalidSize != null) {
         this.createFormLocked.set(true);
         if (showCreationLoading) this.createModalOpen.set(true);
         return;
@@ -775,12 +781,9 @@ export class DeckListStore {
         this.createdDecklist,
         commanderScryfallIds.length > 0 ? { commanderScryfallIds } : {},
       ));
-      const importedCards = response.summary?.importedCards
-        ?? (response.deck.cards ?? []).reduce((total, entry) => total + entry.quantity, 0);
-      const parsedCards = response.summary?.parsedCards ?? 0;
       this.createdDeck.set(response.deck);
       this.createdMissing.set(response.missing);
-      this.createdImportMessage.set(`${parsedCards} parsed cards, ${importedCards} imported, ${response.missing.length} missing.`);
+      this.createdImportStats.set(deckImportStats(response));
       this.decks.set(this.decks().map((candidate) => candidate.id === response.deck.id ? response.deck : candidate));
       return true;
     } catch (error) {

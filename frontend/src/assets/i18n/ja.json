@@ -1677,7 +1677,7 @@
 
       "tokenSourceLabel": "生成元",
       "historyCardsSummary": "{{ count }} カード - {{ commanders }}",
-      "importSummary": "{{ parsed }} 枚を解析、{{ imported }} 枚をインポート、{{ missing }} 枚が見つかりませんでした。",
+      "importSummary": "{{ parsed }} 行を読み込み、{{ imported }} 枚をインポート、{{ missing }} 枚が見つかりませんでした。",
       "noCommander": "統率者なし",
       "noCost": "コストなし",
       "restoreSnapshotQuestion": "このスナップショットを復元しますか?",

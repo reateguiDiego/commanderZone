@@ -1677,7 +1677,7 @@
 
       "tokenSourceLabel": "Da",
       "historyCardsSummary": "Carte {{count}} - {{commanders}}",
-      "importSummary": "Carte analizzate {{parsed}}, {{imported}} importate, {{missing}} mancanti.",
+      "importSummary": "{{ parsed }} righe lette, {{ imported }} carte importate, {{ missing }} mancanti.",
       "noCommander": "Nessun comandante",
       "noCost": "Nessun costo",
       "restoreSnapshotQuestion": "Ripristinare questo snapshot?",

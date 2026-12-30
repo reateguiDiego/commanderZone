@@ -21,6 +21,7 @@ export interface ImportStats {
   parsedCards: number;
   importedCards: number;
   missingCards: number;
+  invalidSize: number | null;
 }
 
 export type DeckImportResult =

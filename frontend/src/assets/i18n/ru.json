@@ -1677,7 +1677,7 @@
 
       "tokenSourceLabel": "Из",
       "historyCardsSummary": "Карты {{ count }} — {{ commanders }}",
-      "importSummary": "Карт разобрано: {{ parsed }}, импортировано: {{ imported }}, отсутствует: {{ missing }}.",
+      "importSummary": "Прочитано строк: {{ parsed }}, импортировано карт: {{ imported }}, не найдено: {{ missing }}.",
       "noCommander": "Нет командира",
       "noCost": "Без стоимости",
       "restoreSnapshotQuestion": "Восстановить этот снимок?",

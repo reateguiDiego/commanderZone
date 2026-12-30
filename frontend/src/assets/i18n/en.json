@@ -1677,7 +1677,7 @@
 
       "tokenSourceLabel": "From",
       "historyCardsSummary": "{{ count }} cards - {{ commanders }}",
-      "importSummary": "{{ parsed }} parsed cards, {{ imported }} imported, {{ missing }} missing.",
+      "importSummary": "{{ parsed }} lines read, {{ imported }} cards imported, {{ missing }} missing.",
       "noCommander": "No commander",
       "noCost": "No cost",
       "restoreSnapshotQuestion": "Restore this snapshot?",

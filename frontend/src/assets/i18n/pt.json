@@ -1677,7 +1677,7 @@
 
       "tokenSourceLabel": "De",
       "historyCardsSummary": "Cartas {{ count }} - {{ commanders }}",
-      "importSummary": "Cartas analisadas: {{ parsed }}, importadas: {{ imported }}, ausentes: {{ missing }}.",
+      "importSummary": "{{ parsed }} linhas lidas, {{ imported }} cartas importadas, {{ missing }} em falta.",
       "noCommander": "Sem Comandante",
       "noCost": "Sem custo",
       "restoreSnapshotQuestion": "Restaurar esta captura?",

@@ -1677,7 +1677,7 @@
 
       "tokenSourceLabel": "来源",
       "historyCardsSummary": "{{ count }} 卡 - {{ commanders }}",
-      "importSummary": "{{ parsed }} 解析卡，{{ imported }} 导入，{{ missing }} 缺失。",
+      "importSummary": "已读取 {{ parsed }} 行，导入 {{ imported }} 张牌，未找到 {{ missing }} 张牌。",
       "noCommander": "无指挥官",
       "noCost": "无费用",
       "restoreSnapshotQuestion": "恢复这个快照吗？",

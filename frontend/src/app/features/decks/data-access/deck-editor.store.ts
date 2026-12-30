@@ -21,6 +21,7 @@ import { DeckCardImageCache } from './deck-card-image-cache.service';
 import { MissingCardsStore } from './missing-cards.store';
 import { DeckAnalysisService } from '../services/deck-analysis.service';
 import { DeckImportExportService, DecklistEntry } from '../services/deck-import-export.service';
+import { deckImportStats, isPlayableDeckEntry } from '../utils/deck-import-stats';
 import { DeckViewModePreferenceService } from '../services/deck-view-mode-preference.service';
 import { normalizedCardTypeLine, resolveCardTypeLine, resolvedDeckCardTypeLine } from '../utils/deck-card-type-line';
 import { balanceDeckCardColumns, deckCardGroupColumnWeight } from '../utils/deck-card-column-layout';
@@ -485,11 +486,7 @@ export class DeckEditorStore implements DeckAnalysisStore {
       this.drawOpeningHand(response.deck);
       this.importResult.set({
         kind: 'success',
-        stats: {
-          parsedCards: response.summary?.parsedCards ?? 0,
-          importedCards: response.summary?.importedCards ?? (response.deck.cards ?? []).reduce((total, entry) => total + entry.quantity, 0),
-          missingCards: response.missing.length,
-        },
+        stats: deckImportStats(response),
         missing: response.missing,
       });
       this.missingSearch.set(null);
@@ -1881,10 +1878,6 @@ function cardTypeSortParts(entry: DeckCard): { primaryType: string; subtype: str
 
 function normalizeSortText(value: string): string {
   return value.trim().replace(/\s+/g, ' ');
-}
-
-function isPlayableDeckEntry(entry: DeckCard): boolean {
-  return entry.section === 'commander' || entry.section === 'main';
 }
 
 function primaryTypeLinePart(typeLine: string): string {

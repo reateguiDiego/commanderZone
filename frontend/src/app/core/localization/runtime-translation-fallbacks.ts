@@ -985,7 +985,7 @@ export const RUNTIME_TRANSLATION_FALLBACKS: Readonly<Record<string, string>> = {
   'deckBuilder.deckEditor.ignoreThisSession': 'Ignore this session',
   'deckBuilder.deckEditor.importDecklist': 'Import decklist',
   'deckBuilder.deckEditor.importSummary':
-    '{{ parsed }} parsed cards, {{ imported }} imported, {{ missing }} missing.',
+    '{{ parsed }} lines read, {{ imported }} cards imported, {{ missing }} missing.',
   'deckBuilder.deckEditor.importDecklistDescription': "Paste a decklist or load a file to replace this deck’s cards.",
   'deckBuilder.deckEditor.importReplacesCards': "Current cards in this deck: {{ count }}. Importing will replace all existing cards.",
   'deckBuilder.deckEditor.loadingDecklistFile': "Loading card names…",
