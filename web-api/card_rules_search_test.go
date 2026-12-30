@@ -7,7 +7,22 @@ import (
 	"testing"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+	"golang.org/x/text/unicode/norm"
 )
+
+func TestFoldSearchPreservesHangul(t *testing.T) {
+	for _, tc := range []struct{ input, want string }{
+		{"대지력", "대지력"},
+		{norm.NFD.String("비행"), "비행"},
+		{"  비행  Vínculo\tVITAL  ", "비행 vinculo vital"},
+		{"Daña primero", "dana primero"},
+		{"ÉCLAIR", "eclair"},
+	} {
+		if got := foldSearch(tc.input); got != tc.want {
+			t.Errorf("foldSearch(%q) = %q, want %q", tc.input, got, tc.want)
+		}
+	}
+}
 
 func TestRulesSearchAcrossPrintings(t *testing.T) {
 	dsn := os.Getenv("AUTH_TEST_DATABASE_URL")
@@ -51,6 +66,8 @@ func TestRulesSearchAcrossPrintings(t *testing.T) {
 	add("c", "Alpha", "es", "Landfall — Draw a card.", "Roba una carta. Acción.")
 	add("d", "Beta", "es", "Draw a card.", "")
 	add("e", "Gamma", "en", "Landfall — Gain life.", "", map[string]any{"name": "Acción", "type_line": "Vuela"})
+	add("f", "Delta", "ko", "Landfall — Draw a card.", "대지력 — 카드를 한 장 뽑는다.")
+	add("g", "Epsilon", "ko", "Flying", "비행")
 	// Older imports escaped non-ASCII characters in the stored JSON.
 	escapedFaces := `[{"oracle_text":"First strike","printed_text":"Acciones. Da\u00f1a primero."},{"printedText":"V\u00ednculo vital. Vuela.","oracleText":"Lifelink"}]`
 	for _, table := range []string{"card", "card_print_locale"} {
@@ -66,7 +83,8 @@ func TestRulesSearchAcrossPrintings(t *testing.T) {
 		t.Fatalf("locale fields: %q, %q, %v", oracle, printed, err)
 	}
 	if _, err := tx.Exec(ctx, `INSERT INTO card_search_entry(lang,dedupe_key,card_id,name,sort_name,normalized_name,updated_at)
-		SELECT 'es',normalized_name,id,name,normalized_name,normalized_name,now() FROM card WHERE scryfall_id IN ('b','d','e')`); err != nil {
+		SELECT CASE WHEN lang='ko' THEN 'ko' ELSE 'es' END,normalized_name,id,name,normalized_name,normalized_name,now()
+		FROM card WHERE scryfall_id IN ('b','d','e','f','g')`); err != nil {
 		t.Fatal(err)
 	}
 	if err := tx.Commit(ctx); err != nil {
@@ -90,17 +108,23 @@ func TestRulesSearchAcrossPrintings(t *testing.T) {
 		{"oracleTextA=accion&oracleTextB=landfall", 1, "b"},
 		{"oracleTextA=vuela&oracleTextB=landfall&oracleTextMode=or", 3, "b"},
 		{"oracleTextA=%25", 0, ""},
+		{"lang=ko&oracleTextA=대지력", 1, "f"},
+		{"lang=ko&oracleTextA=" + norm.NFD.String("비행") + "&oracleTextExact=true", 1, "g"},
 	} {
 		q, err := url.ParseQuery(tc.query)
 		if err != nil {
 			t.Fatal(err)
+		}
+		lang := q.Get("lang")
+		if lang == "" {
+			lang = "es"
 		}
 		for _, entry := range []bool{true, false} {
 			filter, err := buildSearchFilters(q, entry)
 			if err != nil {
 				t.Fatal(err)
 			}
-			result, err := s.searchOrderedCards(ctx, filter, nil, "", "es", "name_asc", false, false, entry, 0, 1)
+			result, err := s.searchOrderedCards(ctx, filter, nil, "", lang, "name_asc", false, false, entry, 0, 1)
 			if err != nil || result.Total != tc.total || (tc.total > 0 && (len(result.IDs) != 1 || result.IDs[0] != tc.first)) {
 				t.Fatalf("%s entry=%v: got %+v, %v", tc.query, entry, result, err)
 			}

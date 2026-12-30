@@ -49,12 +49,14 @@ func enabled(v string) bool {
 func member(v, allowed string) bool { return strings.Contains("|"+allowed+"|", "|"+v+"|") }
 func lowerCSV(v string) []string    { return csv(strings.ToLower(v)) }
 func foldSearch(v string) string {
-	return strings.Map(func(r rune) rune {
+	folded := strings.Map(func(r rune) rune {
 		if unicode.Is(unicode.Mn, r) {
 			return -1
 		}
 		return r
 	}, norm.NFD.String(strings.ToLower(strings.Join(strings.Fields(v), " "))))
+	// Recompose Hangul syllables after removing accents to match stored text.
+	return norm.NFC.String(folded)
 }
 
 const playableSQL = `c.type_line IS NOT NULL AND c.type_line<>'' AND lower(coalesce(c.name,'')) NOT LIKE 'a-%' AND lower(c.type_line) NOT IN ('other','otros') AND lower(c.type_line) !~ '(^|[[:space:]])card([[:space:]]|$)' AND lower(c.type_line) NOT LIKE '%token%' AND lower(c.type_line) NOT LIKE '%emblem%' AND lower(c.type_line) NOT LIKE '%dungeon%' AND lower(coalesce(c.layout,'')) NOT IN ('art_series','double_faced_token','dungeon','emblem','phenomenon','planar','scheme','token','vanguard')`
