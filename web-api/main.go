@@ -576,7 +576,7 @@ func main() {
 		}
 		return
 	}
-	if len(os.Args) > 1 && member(os.Args[1], "catalog-check|catalog-rebuild|search-options-rebuild|search-entry-rebuild|prices-update|metadata-backfill|rulings-backfill|card-print-backfill|language-coverage-check") {
+	if len(os.Args) > 1 && member(os.Args[1], "catalog-check|catalog-rebuild|search-options-rebuild|search-entry-rebuild|prices-update|metadata-backfill|rulings-backfill|card-print-backfill|printed-text-backfill|language-coverage-check") {
 		if err := catalogMaintenance(os.Args[1], os.Args[2:]); err != nil {
 			log.Fatal(err)
 		}

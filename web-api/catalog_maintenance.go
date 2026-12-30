@@ -97,7 +97,7 @@ func catalogMaintenance(command string, args []string) error {
 					return err
 				}
 				for _, id := range ids {
-					if err = upsertPrintViews(ctx, tx, id, nil, true); err != nil {
+					if err = upsertPrintViews(ctx, tx, id, nil, nil, true); err != nil {
 						tx.Rollback(ctx)
 						return err
 					}
@@ -162,6 +162,13 @@ func catalogMaintenance(command string, args []string) error {
 		}
 		sql := ""
 		switch command {
+		case "printed-text-backfill":
+			sql = `UPDATE card_print_locale l SET printed_text=x.printed_text,updated_at=now()
+				FROM jsonb_to_recordset($1::jsonb) x(id varchar,lang varchar,printed_text text)
+				WHERE l.print_scryfall_id=x.id AND l.lang=x.lang AND l.printed_text IS DISTINCT FROM x.printed_text`
+			if *onlyMissing {
+				sql += " AND l.printed_text IS NULL"
+			}
 		case "prices-update":
 			sql = `UPDATE card c SET prices=x.prices FROM jsonb_to_recordset($1::jsonb) x(id varchar,prices json) WHERE c.scryfall_id=x.id AND c.prices::jsonb IS DISTINCT FROM x.prices::jsonb`
 		case "metadata-backfill":
@@ -190,6 +197,10 @@ func catalogMaintenance(command string, args []string) error {
 		id, _ := row["id"].(string)
 		if id != "" {
 			switch command {
+			case "printed-text-backfill":
+				if printed := trimmedScalar(row["printed_text"]); printed != nil {
+					batch[id] = map[string]any{"id": id, "lang": row["lang"], "printed_text": printed}
+				}
 			case "prices-update":
 				if row["prices"] != nil {
 					batch[id] = map[string]any{"id": id, "prices": row["prices"]}

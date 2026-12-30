@@ -1414,10 +1414,12 @@ paths:
             type: boolean
         - name: oracleTextA
           in: query
+          description: Matches Oracle rules and localized printed rules across editions, including individual faces. Known translated ability words also match the corresponding Oracle word for cards printed in that language.
           schema:
             type: string
         - name: oracleTextB
           in: query
+          description: Second rules-text term with the same matching behavior as oracleTextA.
           schema:
             type: string
         - name: oracleTextMode

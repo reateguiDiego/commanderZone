@@ -8,7 +8,6 @@ import (
 	"log"
 	"net/http"
 	"net/url"
-	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -170,14 +169,7 @@ func buildSearchFilters(q url.Values, entry bool) (searchFilter, error) {
 	terms := []string{}
 	for _, key := range []string{"oracleTextA", "oracleTextB"} {
 		if v := foldSearch(q.Get(key)); v != "" {
-			op := "LIKE"
-			pattern := "%" + v + "%"
-			if enabled(q.Get("oracleTextExact")) {
-				op = "~"
-				pattern = "(^|[^[:alnum:]_])" + strings.ReplaceAll(regexp.QuoteMeta(v), " ", "[[:space:]]+") + "([^[:alnum:]_]|$)"
-			}
-			p := f.bind(pattern)
-			terms = append(terms, `c.id IN (SELECT x.id FROM card x WHERE lower(immutable_unaccent(coalesce(x.oracle_text,'')||' '||coalesce(x.card_faces::text,''))) `+op+" "+p+` UNION SELECT x.id FROM card_print_locale l JOIN card x ON x.scryfall_id=l.print_scryfall_id WHERE lower(immutable_unaccent(coalesce(l.oracle_text,'')||' '||coalesce(l.card_faces::text,''))) `+op+" "+p+")")
+			terms = append(terms, rulesTextCandidates(&f, v, enabled(q.Get("oracleTextExact"))))
 		}
 	}
 	if len(terms) > 0 {
@@ -188,7 +180,11 @@ func buildSearchFilters(q url.Values, entry bool) (searchFilter, error) {
 		if !member(mode, "and|or") {
 			return invalid("oracleTextMode")
 		}
-		f.add("(" + strings.Join(terms, " "+strings.ToUpper(mode)+" ") + ")")
+		join := " INTERSECT "
+		if mode == "or" {
+			join = " UNION "
+		}
+		f.add("c.normalized_name IN (" + strings.Join(terms, join) + ")")
 	}
 	if mana := strings.Map(func(r rune) rune {
 		if unicode.IsSpace(r) || r == '{' || r == '}' {
