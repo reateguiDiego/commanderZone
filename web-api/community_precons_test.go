@@ -10,6 +10,7 @@ import (
 	"os"
 	"testing"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -30,7 +31,13 @@ func TestReadPrecons(t *testing.T) {
 		var buffer bytes.Buffer
 		gz := gzip.NewWriter(&buffer)
 		tarFile := tar.NewWriter(gz)
-		for name, data := range map[string]mtgjsonDeck{"Other.json": {Type: "Standard Deck"}, "Partners_TST.json": deck} {
+		collector := deck
+		collector.Name = "Two partners Collector's Edition (FINAL FANTASY X)"
+		for name, data := range map[string]mtgjsonDeck{
+			"Other.json": {Type: "Standard Deck"},
+			"Partners_TST.json": deck,
+			"Collector_TST.json": collector,
+		} {
 			raw, err := json.Marshal(map[string]any{"data": data})
 			if err != nil {
 				t.Fatal(err)
@@ -114,9 +121,18 @@ func TestCommunityPreconCopy(t *testing.T) {
 		VALUES($1,'es',$2,$3,'{}','[]',now())`, leader, cards[0].Name, "Líder "+id)
 	exec(`INSERT INTO commander_precon(id,name,set_code,released_on,source_url,cards)
 		VALUES($1,'Library test','TST','2020-01-01','https://magic.wizards.com/',$2)`, id, cards)
+	collectorID := newID()
+	exec(`INSERT INTO commander_precon(id,name,set_code,released_on,source_url,cards)
+		VALUES($1,'Library test Collector’s Edition','TST','2020-01-01','https://magic.wizards.com/',$2)`, collectorID, cards)
 	page, err := preconPage(ctx, tx, "es", "TST", "Líder "+id, 1, 20)
 	if err != nil || page["total"] != 1 {
 		t.Fatalf("filtered catalog: %v, %v", page, err)
+	}
+	if _, err := preconDetail(ctx, tx, collectorID, "es"); !errors.Is(err, pgx.ErrNoRows) {
+		t.Fatalf("expected hidden collector edition, got %v", err)
+	}
+	if _, err := copyPrecon(ctx, tx, collectorID, viewer, "es"); !errors.Is(err, pgx.ErrNoRows) {
+		t.Fatalf("expected hidden collector edition on copy, got %v", err)
 	}
 	detail, err := preconDetail(ctx, tx, id, "es")
 	if err != nil {

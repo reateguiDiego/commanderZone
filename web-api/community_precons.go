@@ -33,7 +33,8 @@ func preconSummary(row map[string]any, commanders []map[string]any) map[string]a
 }
 
 func preconPage(ctx context.Context, db queryer, lang, search, commander string, page, limit int) (map[string]any, error) {
-	const filter = ` FROM commander_precon p WHERE p.released_on<=CURRENT_DATE
+	// Older imports may still contain Collector's Editions.
+	const filter = ` FROM commander_precon p WHERE p.released_on<=CURRENT_DATE AND p.name !~ $4
 		AND ($1='' OR strpos(lower(p.name),lower($1))>0 OR lower(p.set_code)=lower($1))
 		AND ($2='' OR EXISTS(SELECT 1 FROM jsonb_array_elements(p.cards) c
 			WHERE c->>'section'='commander' AND (strpos(lower(c->>'name'),lower($2))>0 OR EXISTS(
@@ -42,7 +43,7 @@ func preconPage(ctx context.Context, db queryer, lang, search, commander string,
 				JOIN card_print_locale l ON l.print_scryfall_id=target.scryfall_id AND l.lang=$3
 				WHERE source.scryfall_id=c->>'scryfallId' AND strpos(lower(l.printed_name),lower($2))>0))))`
 	var total int
-	if err := db.QueryRow(ctx, "SELECT count(*)"+filter, search, commander, lang).Scan(&total); err != nil {
+	if err := db.QueryRow(ctx, "SELECT count(*)"+filter, search, commander, lang, collectorEditionPattern).Scan(&total); err != nil {
 		return nil, err
 	}
 	pages := max(1, (total+limit-1)/limit)
@@ -50,7 +51,7 @@ func preconPage(ctx context.Context, db queryer, lang, search, commander string,
 	rows, err := readObjects(ctx, db, `SELECT jsonb_build_object('id',p.id,'name',p.name,'set_code',p.set_code,
 		'released_on',p.released_on,'source_url',p.source_url,'updated_at',p.updated_at,
 		'commanders',jsonb_path_query_array(p.cards,'$[*] ? (@.section == "commander")'))`+filter+
-		" ORDER BY p.released_on DESC,p.name,p.id LIMIT $4 OFFSET $5", search, commander, lang, limit, (page-1)*limit)
+		" ORDER BY p.released_on DESC,p.name,p.id LIMIT $5 OFFSET $6", search, commander, lang, collectorEditionPattern, limit, (page-1)*limit)
 	if err != nil {
 		return nil, err
 	}
@@ -83,7 +84,7 @@ func preconPage(ctx context.Context, db queryer, lang, search, commander string,
 var errPreconIncomplete = errors.New("precon cards unavailable")
 
 func preconLines(ctx context.Context, db queryer, id string) (map[string]any, []map[string]any, error) {
-	deck, err := readObject(ctx, db, `SELECT to_jsonb(p) FROM commander_precon p WHERE id=$1 AND released_on<=CURRENT_DATE`, id)
+	deck, err := readObject(ctx, db, `SELECT to_jsonb(p) FROM commander_precon p WHERE id=$1 AND released_on<=CURRENT_DATE AND name !~ $2`, id, collectorEditionPattern)
 	if err != nil {
 		return nil, nil, err
 	}
