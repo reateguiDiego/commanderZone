@@ -201,6 +201,9 @@ func rebuildCatalog(ctx context.Context, conn interface {
 		}
 	}
 	if mode == "all" || mode == "entries" {
+		if err = rebuildRulesGlossary(ctx, tx); err != nil {
+			return err
+		}
 		if err = rebuildEntries(ctx, tx); err != nil {
 			return err
 		}

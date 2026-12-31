@@ -26,6 +26,7 @@ type databaseMigration struct {
 	Version       string   `json:"version"`
 	Description   string   `json:"description"`
 	Transactional bool     `json:"transactional"`
+	Seed          string   `json:"seed"`
 	Statements    []string `json:"statements"`
 }
 
@@ -52,6 +53,9 @@ func loadDatabaseMigrations() ([]databaseMigration, error) {
 		}
 		if !migrationVersionPattern.MatchString(migration.Version) || entry.Name() != migration.Version+".json" {
 			return nil, fmt.Errorf("invalid migration filename %s", entry.Name())
+		}
+		if migration.Seed != "" && (!migration.Transactional || migration.Seed != "card_rules_glossary") {
+			return nil, fmt.Errorf("invalid migration seed in %s", migration.Version)
 		}
 		for _, statement := range migration.Statements {
 			if strings.TrimSpace(statement) == "" {
@@ -217,6 +221,11 @@ func applyDatabaseMigration(ctx context.Context, conn *pgxpool.Conn, m databaseM
 			if _, err = tx.Exec(ctx, statement); err != nil {
 				return fmt.Errorf("statement %d: %w", i+1, err)
 			}
+		}
+	}
+	if m.Seed == "card_rules_glossary" {
+		if err = rebuildRulesGlossary(ctx, tx); err != nil {
+			return err
 		}
 	}
 	if err = recordDatabaseMigration(ctx, tx, m, started); err != nil {

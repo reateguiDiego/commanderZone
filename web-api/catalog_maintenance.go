@@ -38,7 +38,7 @@ func catalogMaintenance(command string, args []string) error {
 	}
 	defer conn.Release()
 	if command == "catalog-check" {
-		for _, table := range []string{"card", "card_print", "card_print_locale", "card_search_option", "card_search_set_option", "card_search_entry", "deck", "deck_card"} {
+		for _, table := range []string{"card", "card_print", "card_print_locale", "card_search_option", "card_search_set_option", "card_search_entry", "card_rules_glossary", "deck", "deck_card"} {
 			var n int64
 			if err = conn.QueryRow(ctx, "SELECT count(*) FROM "+table).Scan(&n); err != nil {
 				return err

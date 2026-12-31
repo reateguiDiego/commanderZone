@@ -2,6 +2,7 @@ FROM golang:1.22.12-bookworm AS build
 WORKDIR /src
 COPY go.mod go.sum ./
 COPY *.go ./
+COPY card_rules_keywords.tsv ./
 COPY migrations ./migrations
 RUN CGO_ENABLED=0 go build -trimpath -o /web-api .
 FROM scratch

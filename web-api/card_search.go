@@ -49,13 +49,19 @@ func enabled(v string) bool {
 func member(v, allowed string) bool { return strings.Contains("|"+allowed+"|", "|"+v+"|") }
 func lowerCSV(v string) []string    { return csv(strings.ToLower(v)) }
 func foldSearch(v string) string {
+	// PostgreSQL unaccent folds ё to е but keeps й and kana voicing marks.
+	v = strings.ReplaceAll(strings.ToLower(strings.Join(strings.Fields(v), " ")), "ё", "е")
+	latin := false
 	folded := strings.Map(func(r rune) rune {
 		if unicode.Is(unicode.Mn, r) {
-			return -1
+			if latin {
+				return -1
+			}
+			return r
 		}
+		latin = unicode.Is(unicode.Latin, r)
 		return r
-	}, norm.NFD.String(strings.ToLower(strings.Join(strings.Fields(v), " "))))
-	// Recompose Hangul syllables after removing accents to match stored text.
+	}, norm.NFD.String(v))
 	return norm.NFC.String(folded)
 }
 
@@ -63,7 +69,7 @@ const playableSQL = `c.type_line IS NOT NULL AND c.type_line<>'' AND lower(coale
 const commanderLegalSQL = `(c.commander_legal=true OR (c.legalities::jsonb->>'future'='legal' AND EXISTS(SELECT 1 FROM jsonb_each_text(coalesce(c.legalities::jsonb,'{}'::jsonb)) l WHERE l.key IN ('duel','gladiator','penny','tlr','paupercommander','predh','premodern','oldschool') AND l.value='legal') AND NOT EXISTS(SELECT 1 FROM jsonb_each_text(coalesce(c.legalities::jsonb,'{}'::jsonb)) l WHERE l.key NOT IN ('future','duel','gladiator','penny','tlr','paupercommander','predh','premodern','oldschool') AND l.value='legal')))`
 const commanderCandidateSQL = `c.commander_legal=true AND ((lower(coalesce(c.type_line,'')) LIKE '%legendary%' AND lower(coalesce(c.type_line,'')) LIKE '%creature%') OR lower(coalesce(c.oracle_text,'')) LIKE '%can be your commander%' OR (lower(coalesce(c.card_faces->0->>'type_line',c.card_faces->0->>'typeLine',split_part(c.type_line,'//',1),'')) ~ '\mlegendary\M' AND (lower(coalesce(c.card_faces->0->>'type_line',c.card_faces->0->>'typeLine',split_part(c.type_line,'//',1),'')) ~ '\mvehicle\M' OR (lower(coalesce(c.card_faces->0->>'type_line',c.card_faces->0->>'typeLine',split_part(c.type_line,'//',1),'')) ~ '\mspacecraft\M' AND nullif(btrim(coalesce(c.card_faces->0->>'power',c.power)),'') IS NOT NULL AND nullif(btrim(coalesce(c.card_faces->0->>'toughness',c.toughness)),'') IS NOT NULL))))`
 
-func buildSearchFilters(q url.Values, entry bool) (searchFilter, error) {
+func buildSearchFilters(q url.Values, entry bool, glossary rulesGlossary) (searchFilter, error) {
 	f := searchFilter{}
 	invalid := func(key string) (searchFilter, error) { return f, fmt.Errorf("%s filter is invalid.", key) }
 	formats := lowerCSV(q.Get("formats"))
@@ -169,9 +175,10 @@ func buildSearchFilters(q url.Values, entry bool) (searchFilter, error) {
 		}
 	}
 	terms := []string{}
+	lang := strings.ToLower(strings.TrimSpace(q.Get("lang")))
 	for _, key := range []string{"oracleTextA", "oracleTextB"} {
 		if v := foldSearch(q.Get(key)); v != "" {
-			terms = append(terms, rulesTextCandidates(&f, v, enabled(q.Get("oracleTextExact"))))
+			terms = append(terms, rulesTextCandidates(&f, v, lang, enabled(q.Get("oracleTextExact")), glossary))
 		}
 	}
 	if len(terms) > 0 {
@@ -417,7 +424,15 @@ func (s service) searchCardPage(ctx context.Context, q url.Values, lang, sort st
 			return nil, err
 		}
 	}
-	base, err := buildSearchFilters(q, entry)
+	var glossary rulesGlossary
+	if q.Get("oracleTextA") != "" || q.Get("oracleTextB") != "" {
+		var err error
+		glossary, err = s.rulesGlossary(ctx, revision)
+		if err != nil {
+			return nil, err
+		}
+	}
+	base, err := buildSearchFilters(q, entry, glossary)
 	if err != nil {
 		return nil, invalidSearchFilter(err.Error())
 	}

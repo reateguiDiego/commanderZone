@@ -1414,7 +1414,7 @@ paths:
             type: boolean
         - name: oracleTextA
           in: query
-          description: Matches Oracle rules and localized printed rules across editions, including individual faces. Known translated ability words also match the corresponding Oracle word for cards printed in that language.
+          description: The rules glossary identifies the language of unambiguous keywords and phrases. Ambiguous terms use the preferred language when available. Translated keywords match their complete Oracle equivalent and printed text in the inferred language. Catalan and Dutch keywords use English printings. The lang parameter still controls display. Without language evidence or lang, literal searches span all languages.
           schema:
             type: string
         - name: oracleTextB
@@ -1430,7 +1430,7 @@ paths:
             default: and
         - name: oracleTextExact
           in: query
-          description: When true, oracleTextA and oracleTextB match whole words only instead of substrings.
+          description: When true, literal terms match whole words. Chinese, Japanese and Korean text matches the complete phrase without requiring spaces around it.
           schema:
             type: boolean
             default: false
