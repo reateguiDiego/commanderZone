@@ -106,6 +106,7 @@ func maintainCatalog(args []string) error {
 	confirm := flags.String("confirm", "", "Reset confirmation")
 	kind := flags.String("bulk-type", "all_cards", "Scryfall bulk type")
 	cards := flags.String("cards-file", "", "Local cards JSON")
+	precons := flags.String("precons-file", "", "Local MTGJSON AllDeckFiles.tar.gz")
 	rulings := flags.String("rulings-file", "", "Local rulings JSON")
 	limit := flags.Int("limit", 0, "Maximum cards")
 	if err := flags.Parse(args); err != nil {
@@ -122,12 +123,18 @@ func maintainCatalog(args []string) error {
 	}
 	maintenanceArgs := []string{"--bulk-type=" + *kind, "--cards-file=" + *cards, "--limit=" + strconv.Itoa(*limit)}
 	importArgs := []string{"--bulk-type=" + *kind, "--file=" + *cards, "--rulings-file=" + *rulings, "--limit=" + strconv.Itoa(*limit)}
+	if *precons != "" {
+		importArgs = append(importArgs, "--precons-file="+*precons)
+	}
 	switch *mode {
 	case "refresh-existing":
 		for _, command := range []string{"metadata-backfill", "card-print-backfill", "search-options-rebuild", "search-entry-rebuild"} {
 			if err := catalogMaintenance(command, maintenanceArgs); err != nil {
 				return err
 			}
+		}
+		if *precons != "" || (*cards == "" && *limit == 0) {
+			return catalogMaintenance("precons-sync", []string{"--precons-file=" + *precons})
 		}
 	case "reset":
 		if !*destructive || *confirm != "RESET-CARD-CATALOG" {
@@ -136,10 +143,15 @@ func maintainCatalog(args []string) error {
 		if err := catalogReset([]string{"--stage=prepare", "--confirm"}); err != nil {
 			return err
 		}
-		if err := syncCatalog(importArgs); err != nil {
+		if err := syncCatalogCards(importArgs, false); err != nil {
 			return err
 		}
-		return catalogReset([]string{"--stage=restore"})
+		if err := catalogReset([]string{"--stage=restore"}); err != nil {
+			return err
+		}
+		if *precons != "" || (*cards == "" && *limit == 0) {
+			return catalogMaintenance("precons-sync", []string{"--precons-file=" + *precons})
+		}
 	case "full-import":
 		if err := syncCatalog(importArgs); err != nil {
 			return err

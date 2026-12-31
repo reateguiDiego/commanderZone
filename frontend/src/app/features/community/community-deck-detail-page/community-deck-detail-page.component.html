@@ -8,6 +8,14 @@
       <p class="notice error">{{ actionError()! | runtimeTranslate }}</p>
     }
 
+    @if (deckDetail.sourceUrl) {
+      <p class="precon-source">
+        {{ deckDetail.setCode }} · {{ deckDetail.releaseDate }} ·
+        {{ deckDetail.owner.displayName }} ·
+        <a [href]="deckDetail.sourceUrl" target="_blank" rel="noopener noreferrer">{{ sourceHost(deckDetail.sourceUrl) }}</a>
+      </p>
+    }
+
     <div class="community-detail-viewer">
       <app-deck-viewer
         [deck]="deckDetail"

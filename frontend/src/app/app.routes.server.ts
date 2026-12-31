@@ -27,6 +27,8 @@ export const serverRoutes: ServerRoute[] = [
   { path: 'dashboard', renderMode: RenderMode.Client },
   { path: 'cards', renderMode: RenderMode.Client },
   { path: 'community', renderMode: RenderMode.Client },
+  { path: 'community/precons', renderMode: RenderMode.Client },
+  { path: 'community/precons/:id', renderMode: RenderMode.Client },
   { path: 'community/decks', renderMode: RenderMode.Client },
   { path: 'community/decks/:slug/analysis', renderMode: RenderMode.Client },
   { path: 'community/decks/:id', renderMode: RenderMode.Client },

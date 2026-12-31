@@ -712,6 +712,7 @@
       },
       "commandersTitle": "Самые популярные командиры",
       "commandersAriaLabel": "Командиры для вдохновения",
+      "preconsTitle": "Готовые колоды",
       "cardsTitle": "Самые популярные карты",
       "mobileCardsTitle": "Лучшие карты",
       "cardsAriaLabel": "Карты для изучения",
@@ -1677,7 +1678,7 @@
 
       "tokenSourceLabel": "Из",
       "historyCardsSummary": "Карты {{ count }} — {{ commanders }}",
-      "importSummary": "Карт разобрано: {{ parsed }}, импортировано: {{ imported }}, отсутствует: {{ missing }}.",
+      "importSummary": "Прочитано строк: {{ parsed }}, импортировано карт: {{ imported }}, не найдено: {{ missing }}.",
       "noCommander": "Нет командира",
       "noCost": "Без стоимости",
       "restoreSnapshotQuestion": "Восстановить этот снимок?",

@@ -69,6 +69,9 @@
           imported: outcome.stats.importedCards,
           missing: outcome.stats.missingCards
         } }}</p>
+        @if (outcome.stats.invalidSize !== null) {
+          <p role="alert">{{ 'deckBuilder.deckEditor.validationReport.invalidSize' | runtimeTranslate: { count: outcome.stats.invalidSize } }}</p>
+        }
         @if (outcome.missing.length > 0) {
           <strong>{{ 'deckBuilder.deckEditor.missingCardsFromLatestImport' | runtimeTranslate }}</strong>
           <ul>

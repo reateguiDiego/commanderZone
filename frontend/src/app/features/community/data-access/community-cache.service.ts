@@ -52,12 +52,14 @@ export class CommunityCacheService {
   private readonly deckFormatsApi = inject(DeckFormatsApi);
   private readonly languagePreferences = inject(LanguagePreferencesService);
   private readonly cache = new Map<string, CommunityCacheEntry<unknown>>();
+  private readonly preconListStateStore = signal<CommunityDeckListViewState>(COMMUNITY_FILTERS_DEFAULT_STATE);
   private readonly deckListStateStore = signal<CommunityDeckListViewState>(COMMUNITY_FILTERS_DEFAULT_STATE);
   private readonly previewStateStore = signal<Record<'commanders' | 'cards', CommunityPreviewViewState>>({
     commanders: COMMUNITY_PREVIEW_DEFAULT_STATE,
     cards: COMMUNITY_PREVIEW_DEFAULT_STATE,
   });
 
+  readonly preconListState = this.preconListStateStore.asReadonly();
   readonly deckListState = this.deckListStateStore.asReadonly();
   readonly previewState = this.previewStateStore.asReadonly();
 
@@ -89,7 +91,11 @@ export class CommunityCacheService {
     return this.load(this.decksKey(filters), () => this.api.decks(filters));
   }
 
-  deck(id: string): Promise<CommunityDeckDetailResponse> {
+  deck(id: string, precon = false): Promise<CommunityDeckDetailResponse> {
+    if (precon) {
+      const lang = this.languagePreferences.cardLanguage();
+      return this.refresh(`precon:${id}:${lang}`, () => this.api.deck(id, lang, true));
+    }
     return this.refresh(`deck:${id}`, () => this.api.deck(id));
   }
 
@@ -118,8 +124,9 @@ export class CommunityCacheService {
     });
   }
 
-  setDeckListState(state: CommunityDeckListViewState): void {
-    this.deckListStateStore.set({
+  setDeckListState(state: CommunityDeckListViewState, precons = false): void {
+    const store = precons ? this.preconListStateStore : this.deckListStateStore;
+    store.set({
       searchQuery: state.searchQuery,
       commanderQuery: state.commanderQuery,
       selectedFormat: state.selectedFormat,
@@ -214,7 +221,7 @@ export class CommunityCacheService {
   }
 
   private decksKey(filters: CommunityDeckListFilters): string {
-    return `decks:${JSON.stringify(Object.entries(filters)
+    return `${filters.precons ? 'precons' : 'decks'}:${JSON.stringify(Object.entries(filters)
       .filter(([, value]) =>
         (typeof value === 'string' && value.trim() !== '')
         || (typeof value === 'number' && Number.isFinite(value) && value > 0)

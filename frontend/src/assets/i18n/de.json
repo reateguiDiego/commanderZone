@@ -712,6 +712,7 @@
       },
       "commandersTitle": "Die meistgespielten Kommandeure",
       "commandersAriaLabel": "Kommandeure zur Inspiration",
+      "preconsTitle": "Vorkonstruierte Decks",
       "cardsTitle": "Die meisten gespielten Karten",
       "mobileCardsTitle": "Top-Karten",
       "cardsAriaLabel": "Karten zum Erkunden",
@@ -1677,7 +1678,7 @@
 
       "tokenSourceLabel": "Von",
       "historyCardsSummary": "{{ count }}-Karten - {{ commanders }}",
-      "importSummary": "{{ parsed }} analysierte Karten, {{ imported }} importiert, {{ missing }} fehlt.",
+      "importSummary": "{{ parsed }} Zeilen gelesen, {{ imported }} Karten importiert, {{ missing }} fehlen.",
       "noCommander": "Kein Kommandeur",
       "noCost": "Keine Kosten",
       "restoreSnapshotQuestion": "Diesen Snapshot wiederherstellen?",

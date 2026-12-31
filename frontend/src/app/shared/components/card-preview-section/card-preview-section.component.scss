@@ -3,6 +3,7 @@
 }
 
 :host(.compact) .top-commanders {
+  height: 100%;
   max-width: 100%;
   margin: 0;
   padding: 0.55rem;
@@ -67,12 +68,14 @@
 
 .top-commanders-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
   gap: 0.75rem;
 }
 
 .top-commanders-copy {
+  min-width: 0;
   display: grid;
   gap: 0.22rem;
 }
@@ -87,6 +90,7 @@
 }
 
 .top-commanders-kicker {
+  overflow-wrap: anywhere;
   display: flex;
   align-items: center;
   gap: 0.42rem;
@@ -161,6 +165,17 @@
   box-shadow:
     inset 0 1px 0 rgb(var(--cz-text-rgb) / 8%),
     0 0.48rem 1.2rem rgb(var(--cz-bg-rgb) / 28%);
+}
+
+.preview-link {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+.preview-link:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -3px;
 }
 
 .commander-card::after {

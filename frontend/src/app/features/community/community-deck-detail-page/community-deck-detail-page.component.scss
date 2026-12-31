@@ -8,6 +8,16 @@
   gap: 1rem;
 }
 
+.precon-source {
+  margin: 0;
+  color: var(--muted);
+  text-align: center;
+}
+
+.precon-source a {
+  color: var(--cz-primary);
+}
+
 .community-detail-viewer {
   min-width: 0;
 }

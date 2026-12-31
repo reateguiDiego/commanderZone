@@ -802,6 +802,7 @@
       },
       "commandersTitle": "Els comandants més jugats",
       "commandersAriaLabel": "Per inspiració",
+      "preconsTitle": "Baralles preconstruïdes",
       "cardsTitle": "Cartes més jugades",
       "mobileCardsTitle": "Cartes més jugades",
       "cardsAriaLabel": "Cartes per explorar",
@@ -1767,7 +1768,7 @@
 
       "tokenSourceLabel": "Des de",
       "historyCardsSummary": "{{ count }} cartes - {{ commanders }}",
-      "importSummary": "{{ parsed }} cartes analitzades, {{ imported }} importades, {{ missing }} falten.",
+      "importSummary": "{{ parsed }} línies llegides, {{ imported }} cartes importades, {{ missing }} sense trobar.",
       "noCommander": "Cap comandant",
       "noCost": "Sense cost",
       "restoreSnapshotQuestion": "Vols restaurar aquesta instantània?",

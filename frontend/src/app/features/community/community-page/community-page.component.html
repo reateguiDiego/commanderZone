@@ -82,6 +82,18 @@
         [mobileHeaderOnly]="true"
         typeDisplayMode="primary"
       />
+
+      <app-card-preview-section
+        class="precons-preview"
+        title="community.home.preconsTitle"
+        viewMoreLink="/community/precons"
+        [items]="featuredPrecons()"
+        icon="layers-3"
+        [linkItems]="true"
+        [compact]="true"
+        [smallScreenTextMode]="true"
+        [mobileHeaderOnly]="true"
+      />
     </section>
 
     <section class="community-section">

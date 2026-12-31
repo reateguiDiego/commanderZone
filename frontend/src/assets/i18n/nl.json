@@ -712,6 +712,7 @@
       },
       "commandersTitle": "Meest gespeelde Commanders",
       "commandersAriaLabel": "Commanders voor inspiratie",
+      "preconsTitle": "Vooraf samengestelde decks",
       "cardsTitle": "Meest gespeelde kaarten",
       "mobileCardsTitle": "Topkaarten",
       "cardsAriaLabel": "Kaarten om te ontdekken",
@@ -1677,7 +1678,7 @@
 
       "tokenSourceLabel": "Van",
       "historyCardsSummary": "{{ count }} kaarten - {{ commanders }}",
-      "importSummary": "{{ parsed }} geparseerde kaarten, {{ imported }} geïmporteerd, {{ missing }} ontbreekt.",
+      "importSummary": "{{ parsed }} regels gelezen, {{ imported }} kaarten geïmporteerd, {{ missing }} ontbreken.",
       "noCommander": "Geen Commander",
       "noCost": "Geen kosten",
       "restoreSnapshotQuestion": "Deze momentopname herstellen?",

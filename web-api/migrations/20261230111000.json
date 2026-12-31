@@ -1,0 +1,11 @@
+{
+  "version": "20261230111000",
+  "description": "Replace serialized JSON trigram indexes with decoded rules text indexes.",
+  "transactional": false,
+  "statements": [
+    "CREATE INDEX CONCURRENTLY idx_card_decoded_rules_trgm ON card USING gin ((lower(immutable_unaccent(coalesce(oracle_text, '') || ' ' || public.card_face_rules_text(card_faces)))) gin_trgm_ops)",
+    "CREATE INDEX CONCURRENTLY idx_card_print_locale_decoded_rules_trgm ON card_print_locale USING gin ((lower(immutable_unaccent(coalesce(oracle_text, '') || ' ' || public.card_face_rules_text(card_faces)))) gin_trgm_ops)",
+    "DROP INDEX CONCURRENTLY idx_card_rules_unaccent_trgm",
+    "DROP INDEX CONCURRENTLY idx_card_print_locale_rules_unaccent_trgm"
+  ]
+}

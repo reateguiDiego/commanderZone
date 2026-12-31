@@ -2,13 +2,13 @@
   <header class="community-hero">
     <app-back-button link="/community" />
     <div class="community-hero-copy">
-      <h1>{{ 'shared.text.searchDecks' | runtimeTranslate }}</h1>
-      <p>{{ 'community.deckList.subtitle' | runtimeTranslate }}</p>
+      <h1>{{ (precons ? 'community.home.preconsTitle' : 'shared.text.searchDecks') | runtimeTranslate }}</h1>
+      <p>{{ precons ? 'Wizards of the Coast (' + total() + ')' : ('community.deckList.subtitle' | runtimeTranslate) }}</p>
       <app-hero-rule />
     </div>
   </header>
 
-  <form class="community-filters" (ngSubmit)="applyFilters()">
+  <form class="community-filters" [class.precon-filters]="precons" (ngSubmit)="applyFilters()">
     <label class="community-filter-field">
       <span>{{ 'shared.text.searchByName' | runtimeTranslate }}</span>
       <input
@@ -32,25 +32,27 @@
       />
     </label>
 
-    <div class="community-filter-select">
-      <app-format-select
-        name="communityDeckBracket"
-        label="community.deckList.filterBracket"
-        [options]="bracketOptions"
-        [value]="selectedBracket()"
-        (valueChange)="setSelectedBracket($event)"
-      />
-    </div>
+    @if (!precons) {
+      <div class="community-filter-select">
+        <app-format-select
+          name="communityDeckBracket"
+          label="community.deckList.filterBracket"
+          [options]="bracketOptions"
+          [value]="selectedBracket()"
+          (valueChange)="setSelectedBracket($event)"
+        />
+      </div>
 
-    <div class="community-filter-select">
-      <app-format-select
-        name="communityDeckFormat"
-        label="shared.text.format"
-        [options]="formatOptions()"
-        [value]="selectedFormat()"
-        (valueChange)="setSelectedFormat($event)"
-      />
-    </div>
+      <div class="community-filter-select">
+        <app-format-select
+          name="communityDeckFormat"
+          label="shared.text.format"
+          [options]="formatOptions()"
+          [value]="selectedFormat()"
+          (valueChange)="setSelectedFormat($event)"
+        />
+      </div>
+    }
 
     <div class="community-filter-actions">
       <button czButton="primary" czButtonSize="sm" class="primary-button compact" type="submit">
@@ -64,7 +66,7 @@
   } @else if (error()) {
     <p class="notice error">{{ error()! | runtimeTranslate }}</p>
   } @else if (visibleDecks().length === 0) {
-    <p class="notice">{{ 'shared.text.noPublicDecksAvailableYet' | runtimeTranslate }}</p>
+    <p class="notice">{{ (precons ? 'deckBuilder.deckList.noDecksMatchFilters' : 'shared.text.noPublicDecksAvailableYet') | runtimeTranslate }}</p>
   } @else {
     <app-community-deck-grid [decks]="visibleDecks()" (deckSelected)="openDeck($event)" />
 

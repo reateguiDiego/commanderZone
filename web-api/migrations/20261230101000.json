@@ -1,0 +1,8 @@
+{
+  "version": "20261230101000",
+  "description": "Support accent-insensitive searches of translated printed rules.",
+  "transactional": false,
+  "statements": [
+    "CREATE INDEX CONCURRENTLY idx_card_print_locale_printed_text_trgm ON card_print_locale USING gin (lower(immutable_unaccent(printed_text)) gin_trgm_ops) WHERE printed_text IS NOT NULL"
+  ]
+}

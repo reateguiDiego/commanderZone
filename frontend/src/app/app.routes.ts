@@ -117,6 +117,19 @@ export const routes: Routes = [
         title: 'Community Commander Decks | CommanderZone',
       },
       {
+        path: 'community/precons',
+        loadComponent: () => import('./features/community/community-deck-list-page/community-deck-list-page.component')
+          .then((component) => component.CommunityDeckListPageComponent),
+        data: { pageKey: 'publicCommunity', precon: true },
+        title: 'Commander Preconstructed Decks | CommanderZone',
+      },
+      {
+        path: 'community/precons/:id',
+        loadComponent: () => import('./features/community/community-deck-detail-page/community-deck-detail-page.component')
+          .then((component) => component.CommunityDeckDetailPageComponent),
+        data: { pageKey: 'publicCommunity', precon: true },
+      },
+      {
         path: 'community/decks',
         loadComponent: () => import('./features/community/community-deck-list-page/community-deck-list-page.component')
           .then((component) => component.CommunityDeckListPageComponent),

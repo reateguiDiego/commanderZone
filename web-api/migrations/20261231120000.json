@@ -1,0 +1,10 @@
+{
+  "version": "20261231120000",
+  "description": "Keep official Commander lists independent of user decks and card reset operations.",
+  "transactional": true,
+  "statements": [
+    "CREATE TABLE commander_precon (id text PRIMARY KEY, name text NOT NULL, set_code text NOT NULL, released_on date NOT NULL, source_url text NOT NULL, cards jsonb NOT NULL CHECK (jsonb_typeof(cards)='array'), updated_at timestamptz NOT NULL DEFAULT now())",
+    "CREATE INDEX idx_commander_precon_release ON commander_precon (released_on DESC, name, id)",
+    "CREATE TRIGGER card_view_revision_precon AFTER INSERT OR UPDATE OR DELETE OR TRUNCATE ON commander_precon FOR EACH STATEMENT EXECUTE FUNCTION bump_card_view_revision()"
+  ]
+}

@@ -151,5 +151,9 @@ func (s service) communityHomePayload(ctx context.Context, q queryer, lang strin
 	if err != nil {
 		return nil, err
 	}
-	return map[string]any{"commanders": previews.Commanders, "cards": previews.Cards, "decks": decks, "publicDeckCount": count}, nil
+	precons, err := preconPage(ctx, q, lang, "", "", 1, 3)
+	if err != nil {
+		return nil, err
+	}
+	return map[string]any{"commanders": previews.Commanders, "cards": previews.Cards, "decks": decks, "publicDeckCount": count, "precons": precons["decks"], "preconCount": precons["total"]}, nil
 }

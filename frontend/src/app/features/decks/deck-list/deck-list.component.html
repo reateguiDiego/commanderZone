@@ -424,6 +424,14 @@
           @if (store.createdImportMessage()) {
             <p>{{ store.createdImportMessage() }}</p>
           }
+          @if (store.createdImportStats(); as stats) {
+            <p>{{ 'deckBuilder.deckEditor.importSummary' | runtimeTranslate: {
+              parsed: stats.parsedCards, imported: stats.importedCards, missing: stats.missingCards
+            } }}</p>
+            @if (stats.invalidSize !== null) {
+              <p>{{ 'deckBuilder.deckEditor.validationReport.invalidSize' | runtimeTranslate: { count: stats.invalidSize } }}</p>
+            }
+          }
           @if (store.createdMissing().length > 0) {
             <div class="create-import-missing">
               <strong>{{ 'deckBuilder.deckList.missingCards' | runtimeTranslate }}</strong>

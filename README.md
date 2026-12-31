@@ -66,6 +66,8 @@ docker compose exec -T api /web-api catalog-check
 
 For a small Scryfall import, run `docker compose exec -T api /web-api scryfall-sync --limit=100`. A full import and catalog refresh can be expensive. See the Go command implementation before running maintenance against existing data. Catalog reset requires explicit destructive flags.
 
+Full catalog updates also refresh the official Commander lists from [MTGJSON](https://mtgjson.com/downloads/all-files/). To populate Community on an existing card catalog, apply the database migrations and run `docker compose exec -T api /web-api precons-sync`. Local imports can supply `--precons-file=/path/to/AllDeckFiles.tar.gz`. The catalog keeps the original lists and each saved copy belongs to the player.
+
 The API contract is in [docs/openapi.yaml](docs/openapi.yaml).
 
 ## GitHub Actions (CI/CD)

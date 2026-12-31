@@ -9,6 +9,7 @@ import { AuthStore } from '../../../core/auth/auth.store';
 import { CommunityHome } from '../../../core/models/community.model';
 import { FriendSearchResult } from '../../../core/models/friendship.model';
 import { RuntimeTranslatePipe } from '../../../core/localization/runtime-translate.pipe';
+import { CardPreviewItem } from '../../../core/models/card-preview.model';
 import { CardPreviewSectionComponent } from '../../../shared/components/card-preview-section/card-preview-section.component';
 import { DynamicPublicSeoService } from '../../../core/seo/dynamic-public-seo.service';
 import { DeviceProfileService } from '../../../shared/services/device-profile.service';
@@ -65,6 +66,14 @@ export class CommunityPageComponent implements OnDestroy {
   readonly userSearchReady = computed(() => this.userSearchQuery().trim().length >= 2);
   readonly featuredCommanders = computed(() => sortCardPreviewItemsByTimesPlayed(this.home()?.commanders ?? []).slice(0, 3));
   readonly featuredCards = computed(() => sortCardPreviewItemsByTimesPlayed(this.home()?.cards ?? []).slice(0, 3));
+  readonly featuredPrecons = computed(() => (this.home()?.precons ?? []).map((deck) => ({
+    id: deck.id,
+    name: deck.name,
+    canonicalPath: deck.canonicalPath,
+    cropImage: deck.cropImage,
+    label: deck.setCode,
+    colors: deck.colorIdentity as CardPreviewItem['colors'],
+  })));
   readonly featuredDecks = computed(() => this.home()?.decks.slice(0, 6) ?? []);
   readonly publicDeckCount = computed(() => this.home()?.publicDeckCount ?? 0);
   readonly commandersTitleKey = computed(() => this.device.isMobileLayout()

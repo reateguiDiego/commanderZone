@@ -76,6 +76,8 @@ export class CommunityDeckDetailPageComponent implements OnDestroy {
   private readonly playtest = inject(PlaytestLaunchService);
   private readonly importExport = inject(DeckImportExportService);
   private readonly deckViewerStore = inject(CommunityDeckViewerStore);
+  private readonly precon = this.route.snapshot.data?.['precon'] === true;
+  private readonly listPath = this.precon ? '/community/precons' : '/community/decks';
   private readonly deckId = this.route.snapshot.paramMap.get('id');
   private copiedShareHandle?: number;
 
@@ -101,7 +103,7 @@ export class CommunityDeckDetailPageComponent implements OnDestroy {
   });
   constructor() {
     this.seo.apply({
-      path: `/community/decks/${this.deckId ?? ''}/`,
+      path: `${this.listPath}/${this.deckId ?? ''}/`,
       title: 'Community Commander Deck | CommanderZone',
       description: 'View a public Commander decklist shared on CommanderZone.',
     });
@@ -124,10 +126,10 @@ export class CommunityDeckDetailPageComponent implements OnDestroy {
         commanderNames: communityCommanderNames(deck),
         bracket,
         heroRule: true,
-        deckMetrics: deck
-          ? { likes: deck.likes, copies: deck.copies }
+        deckMetrics: deck && !this.precon
+          ? { likes: deck.likes ?? 0, copies: deck.copies ?? 0 }
           : null,
-        sharedBy: deck
+        sharedBy: deck && !this.precon
           ? {
             id: deck.owner.id ?? null,
             displayName: deck.owner.displayName,
@@ -145,7 +147,7 @@ export class CommunityDeckDetailPageComponent implements OnDestroy {
           this.backToCommunityDecksAction(),
           ...(deck
             ? [
-              {
+              ...(this.precon ? [] : [{
                 id: 'like-deck',
                 label: 'community.detail.like',
                 icon: 'heart',
@@ -157,7 +159,7 @@ export class CommunityDeckDetailPageComponent implements OnDestroy {
                 execute: () => {
                   void this.likeDeck();
                 },
-              },
+              }]),
               {
                 id: 'save-deck',
                 label: 'shared.text.save',
@@ -226,10 +228,12 @@ export class CommunityDeckDetailPageComponent implements OnDestroy {
     }
 
     try {
-      const response = await this.cache.deck(id);
+      const response = this.precon ? await this.cache.deck(id, true) : await this.cache.deck(id);
       this.deck.set(response.deck);
       this.applyDeckSeo(response.deck);
-      await this.loadBracket(response.deck.publicSlug ?? response.deck.id);
+      if (!this.precon) {
+        await this.loadBracket(response.deck.publicSlug ?? response.deck.id);
+      }
     } catch (error) {
       if (error instanceof HttpErrorResponse && (error.status === 403 || error.status === 404)) {
         this.notFoundNavigation.markUrlAsNotFound(this.router.url);
@@ -252,7 +256,7 @@ export class CommunityDeckDetailPageComponent implements OnDestroy {
     this.seo.apply({
       path: deck.canonicalPath ?? `/community/decks/${deck.publicSlug ?? deck.id}/`,
       title: `${deck.name} Commander Deck | CommanderZone`,
-      description,
+      description: this.precon ? `${deck.name} · Wizards of the Coast · ${deck.setCode}` : description,
       image: deck.cropImage ?? deck.secondaryCropImage,
       type: 'article',
     });
@@ -265,6 +269,10 @@ export class CommunityDeckDetailPageComponent implements OnDestroy {
     } catch {
       this.bracket.set(null);
     }
+  }
+
+  sourceHost(url: string): string {
+    return new URL(url).hostname;
   }
 
   exportDeck(): void {
@@ -308,8 +316,13 @@ export class CommunityDeckDetailPageComponent implements OnDestroy {
     this.actionError.set(null);
     this.saving.set(true);
     try {
-      const response = await firstValueFrom(this.communityApi.copyDeck(deck.id));
-      this.deck.update((current) => current ? { ...current, copies: response.source.copies } : current);
+      const response = this.precon
+        ? await firstValueFrom(this.communityApi.copyPrecon(deck.id))
+        : await firstValueFrom(this.communityApi.copyDeck(deck.id));
+      const source = response.source;
+      if (source) {
+        this.deck.update((current) => current ? { ...current, copies: source.copies } : current);
+      }
       this.savedDeckIdentifier.set(deckEditorIdentifier(response.deck));
       this.saveSuccessModalOpen.set(true);
     } catch {
@@ -321,7 +334,7 @@ export class CommunityDeckDetailPageComponent implements OnDestroy {
 
   async likeDeck(): Promise<void> {
     const deck = this.deck();
-    if (!deck || this.liking() || this.viewerOwnsDeck()) {
+    if (this.precon || !deck || this.liking() || this.viewerOwnsDeck()) {
       return;
     }
 
@@ -332,7 +345,7 @@ export class CommunityDeckDetailPageComponent implements OnDestroy {
 
     this.actionError.set(null);
     const nextLikedByViewer = !deck.likedByViewer;
-    const nextLikes = Math.max(0, deck.likes + (nextLikedByViewer ? 1 : -1));
+    const nextLikes = Math.max(0, (deck.likes ?? 0) + (nextLikedByViewer ? 1 : -1));
     this.liking.set(true);
     this.deck.update((current) => current ? {
       ...current,
@@ -504,7 +517,7 @@ export class CommunityDeckDetailPageComponent implements OnDestroy {
       isBack: true,
       variant: 'secondary' as const,
       execute: () => {
-        void this.router.navigate(['/community/decks']);
+        void this.router.navigate([this.listPath]);
       },
     };
   }

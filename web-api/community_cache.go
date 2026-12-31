@@ -217,7 +217,7 @@ func communityCacheScope(r *http.Request) (string, []string, time.Duration, bool
 	switch {
 	case path == "/community":
 		tags = []string{"community.home"}
-	case path == "/community/decks":
+	case path == "/community/decks" || path == "/community/precons":
 		tags = []string{"community.decks"}
 	case path == "/community/indexable":
 		tags = []string{"community.decks", "community.profiles"}
@@ -231,7 +231,7 @@ func communityCacheScope(r *http.Request) (string, []string, time.Duration, bool
 	default:
 		return "", nil, 0, false
 	}
-	if path == "/community/decks" || communityUserPath(path) {
+	if path == "/community/decks" || path == "/community/precons" || communityUserPath(path) {
 		for _, key := range []string{"q", "commander", "format", "colors", "bracket"} {
 			if key == "bracket" && communityUserPath(path) {
 				continue

@@ -505,6 +505,31 @@ Deck
     expect(store.importResult()).toBeNull();
   });
 
+  it('warns about 119 playable cards even when all Archidekt entries resolve', async () => {
+    const deck = buildDeckWithSingleCard();
+    await setup({ id: 'deck-1' }, deck, {}, {
+      importDecklist: vi.fn().mockReturnValue(of({
+        deck,
+        missing: [],
+        summary: {
+          format: 'archidekt', parsedCards: 86, totalCards: 119, importedCards: 119,
+          resolvedCards: 119, missingCards: 0, commanderCount: 1, mainCount: 118, playableTotal: 119,
+        },
+      })),
+    });
+    const fixture = TestBed.createComponent(DeckEditorComponent);
+    const store = fixture.componentInstance.store;
+    await store.load();
+    store.decklist = '1x Ghyrson Starn, Kelermorph (40k) 124 [Commander{top}]\n118x Island (dft) 280 [Land]';
+    await store.importDeck('deck-1');
+    fixture.detectChanges();
+
+    expect(store.importResult()).toMatchObject({
+      kind: 'success', stats: { importedCards: 119, missingCards: 0, invalidSize: 119 },
+    });
+    expect(fixture.nativeElement.querySelector('.import-results [role="alert"]').textContent).toContain('119');
+  });
+
   it('refreshes deck tokens only after playable card changes', async () => {
     const deck: Deck = {
       id: 'deck-1',

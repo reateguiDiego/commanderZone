@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
+import { LanguagePreferencesService } from '../../../core/localization/language-preferences.service';
+import { CommunityDeckListFilters } from '../../../core/api/community.api';
 import { RuntimeTranslatePipe } from '../../../core/localization/runtime-translate.pipe';
 import { CommunityDeckSummary } from '../../../core/models/community.model';
 import { DynamicPublicSeoService } from '../../../core/seo/dynamic-public-seo.service';
@@ -28,12 +30,16 @@ export class CommunityDeckListPageComponent {
   private readonly router = inject(Router);
   private readonly seo = inject(DynamicPublicSeoService);
 
-  readonly searchQuery = signal(this.cache.deckListState().searchQuery);
-  readonly commanderQuery = signal(this.cache.deckListState().commanderQuery);
-  readonly selectedFormat = signal(this.cache.deckListState().selectedFormat);
-  readonly selectedBracket = signal(this.cache.deckListState().selectedBracket);
-  readonly page = signal(this.cache.deckListState().page);
-  readonly loading = signal(this.cache.peekDecks(this.filters()) === null || this.cache.peekFormats() === null);
+  readonly precons = inject(ActivatedRoute).snapshot.data['precon'] === true;
+  private readonly language = inject(LanguagePreferencesService);
+  private readonly state = this.precons ? this.cache.preconListState() : this.cache.deckListState();
+
+  readonly searchQuery = signal(this.state.searchQuery);
+  readonly commanderQuery = signal(this.state.commanderQuery);
+  readonly selectedFormat = signal(this.state.selectedFormat);
+  readonly selectedBracket = signal(this.state.selectedBracket);
+  readonly page = signal(this.state.page);
+  readonly loading = signal(this.cache.peekDecks(this.filters()) === null || (!this.precons && this.cache.peekFormats() === null));
   readonly error = signal<string | null>(null);
   readonly decks = signal<readonly CommunityDeckSummary[]>(this.cache.peekDecks(this.filters())?.decks ?? []);
   readonly total = signal(this.cache.peekDecks(this.filters())?.total ?? 0);
@@ -55,7 +61,11 @@ export class CommunityDeckListPageComponent {
   ];
 
   constructor() {
-    this.seo.apply({
+    this.seo.apply(this.precons ? {
+      path: '/community/precons/',
+      title: 'Commander Preconstructed Decks | CommanderZone',
+      description: 'Browse Commander decks released by Wizards of the Coast.',
+    } : {
       path: '/community/decks/',
       title: 'Public Commander Decks | CommanderZone',
       description: 'Search public Commander decklists shared on CommanderZone and open shareable deck pages.',
@@ -122,7 +132,7 @@ export class CommunityDeckListPageComponent {
   }
 
   private async loadInitialState(): Promise<void> {
-    if (this.formats().length > 0 && this.decks().length > 0) {
+    if ((this.precons || this.formats().length > 0) && this.decks().length > 0) {
       this.loading.set(false);
       return;
     }
@@ -132,7 +142,7 @@ export class CommunityDeckListPageComponent {
 
     try {
       const [formatsResponse, response] = await Promise.all([
-        this.cache.formats(),
+        this.precons ? [] : this.cache.formats(),
         this.cache.decks(this.filters()),
       ]);
       this.formats.set(formatsResponse);
@@ -158,8 +168,9 @@ export class CommunityDeckListPageComponent {
     }
   }
 
-  private filters(): { q?: string; commander?: string; format?: string; bracket?: string; page: number } {
+  private filters(): CommunityDeckListFilters {
     return {
+      ...(this.precons ? { precons: true, lang: this.language.cardLanguage() } : {}),
       q: this.searchQuery().trim() || undefined,
       commander: this.commanderQuery().trim() || undefined,
       format: this.selectedFormat() || undefined,
@@ -175,7 +186,7 @@ export class CommunityDeckListPageComponent {
       selectedFormat: this.selectedFormat(),
       selectedBracket: this.selectedBracket(),
       page: this.page(),
-    });
+    }, this.precons);
   }
 
   private applyDeckResponse(response: { decks: readonly CommunityDeckSummary[]; page: number; total: number; totalPages: number; hasMore: boolean }): void {

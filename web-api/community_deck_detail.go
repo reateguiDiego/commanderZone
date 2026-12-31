@@ -119,6 +119,10 @@ func communityDeckPayload(ctx context.Context, q queryer, deck map[string]any, l
 	if err != nil {
 		return nil, err
 	}
+	return communityDeckLines(ctx, q, deck, lines, lang)
+}
+
+func communityDeckLines(ctx context.Context, q queryer, deck map[string]any, lines []map[string]any, lang string) (map[string]any, error) {
 	ids := []string{}
 	for _, line := range lines {
 		ids = append(ids, deckString(analysisMap(line["card"])["scryfall_id"]))

@@ -201,7 +201,7 @@ func (s service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.login(w, r)
 		return
 	}
-	if r.Method == http.MethodGet && (r.URL.Path == "/landing/preview" || r.URL.Path == "/community" || r.URL.Path == "/community/indexable" || r.URL.Path == "/community/decks" || communityDiscoveryPath(r.URL.Path) || communityUserPath(r.URL.Path) || communityDeckDetailPath(r.URL.Path)) {
+	if r.Method == http.MethodGet && (r.URL.Path == "/landing/preview" || r.URL.Path == "/community" || r.URL.Path == "/community/indexable" || r.URL.Path == "/community/decks" || communityPreconPath(r.URL.Path) || communityDiscoveryPath(r.URL.Path) || communityUserPath(r.URL.Path) || communityDeckDetailPath(r.URL.Path)) {
 		if r.Header.Get("Authorization") == "" {
 			ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
 			defer cancel()
@@ -576,7 +576,7 @@ func main() {
 		}
 		return
 	}
-	if len(os.Args) > 1 && member(os.Args[1], "catalog-check|catalog-rebuild|search-options-rebuild|search-entry-rebuild|prices-update|metadata-backfill|rulings-backfill|card-print-backfill|language-coverage-check") {
+	if len(os.Args) > 1 && member(os.Args[1], "catalog-check|catalog-rebuild|precons-sync|search-options-rebuild|search-entry-rebuild|prices-update|metadata-backfill|rulings-backfill|card-print-backfill|printed-text-backfill|language-coverage-check") {
 		if err := catalogMaintenance(os.Args[1], os.Args[2:]); err != nil {
 			log.Fatal(err)
 		}

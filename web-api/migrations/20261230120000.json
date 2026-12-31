@@ -1,0 +1,11 @@
+{
+  "version": "20261230120000",
+  "description": "Store the multilingual rules glossary and invalidate cached searches on changes.",
+  "transactional": true,
+  "seed": "card_rules_glossary",
+  "statements": [
+    "CREATE TABLE card_rules_glossary (term text NOT NULL, lang varchar(8) NOT NULL, label text NOT NULL, oracle_term text NOT NULL, source text NOT NULL DEFAULT 'manual' CHECK (source IN ('manual','glossary','catalog')), PRIMARY KEY(term,lang), CHECK (term<>'' AND label<>'' AND oracle_term<>''))",
+    "CREATE INDEX idx_card_rules_glossary_lang_oracle ON card_rules_glossary (lang,oracle_term)",
+    "CREATE TRIGGER card_view_revision_rules_glossary AFTER INSERT OR UPDATE OR DELETE OR TRUNCATE ON card_rules_glossary FOR EACH STATEMENT EXECUTE FUNCTION bump_card_view_revision()"
+  ]
+}

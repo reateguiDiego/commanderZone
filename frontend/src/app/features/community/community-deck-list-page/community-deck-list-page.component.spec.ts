@@ -1,15 +1,16 @@
 import { importProvidersFrom } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter, Router } from '@angular/router';
+import { ActivatedRoute, provideRouter, Router } from '@angular/router';
 import { ChevronDown, ChevronLeft, ChevronRight, Copy, Globe, Heart, LucideAngularModule, Search } from 'lucide-angular';
 import { of } from 'rxjs';
 import { CommunityApi } from '../../../core/api/community.api';
 import { DeckFormatsApi } from '../../../core/api/deck-formats.api';
 import { LanguagePreferencesService } from '../../../core/localization/language-preferences.service';
+import { CommunityCacheService } from '../data-access/community-cache.service';
 import { CommunityDeckListPageComponent } from './community-deck-list-page.component';
 
 describe('CommunityDeckListPageComponent', () => {
-  it('loads the public deck list and can open a community deck', async () => {
+  it.each([false, true])('loads the right deck list with precons=%s', async (precons) => {
     const firstPage = {
         decks: [
           {
@@ -69,6 +70,7 @@ describe('CommunityDeckListPageComponent', () => {
       imports: [CommunityDeckListPageComponent],
       providers: [
         provideRouter([]),
+        { provide: ActivatedRoute, useValue: { snapshot: { data: { precon: precons } } } },
         importProvidersFrom(LucideAngularModule.pick({ ChevronDown, ChevronLeft, ChevronRight, Copy, Globe, Heart, Search })),
         { provide: CommunityApi, useValue: api },
         { provide: DeckFormatsApi, useValue: deckFormatsApi },
@@ -82,6 +84,18 @@ describe('CommunityDeckListPageComponent', () => {
     fixture.detectChanges();
     await vi.waitFor(() => expect(fixture.componentInstance.loading()).toBe(false));
     fixture.detectChanges();
+
+    if (precons) {
+      expect(api.decks).toHaveBeenCalledWith({ page: 1, precons: true, lang: 'es' });
+      expect(deckFormatsApi.list).not.toHaveBeenCalled();
+      expect(fixture.nativeElement.textContent).toContain('Preconstructed decks');
+      expect(fixture.nativeElement.querySelector('app-format-select')).toBeNull();
+      fixture.componentInstance.setSearchQuery('TST');
+      await fixture.componentInstance.applyFilters();
+      expect(api.decks).toHaveBeenLastCalledWith({ page: 1, q: 'TST', precons: true, lang: 'es' });
+      expect(TestBed.inject(CommunityCacheService).deckListState().searchQuery).toBe('');
+      return;
+    }
 
     expect(api.decks).toHaveBeenCalledWith({ page: 1 });
     expect(deckFormatsApi.list).toHaveBeenCalledTimes(1);

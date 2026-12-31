@@ -22,6 +22,8 @@ type catalogCache struct {
 	mu               sync.Mutex
 	revision         int64
 	coverageRevision int64
+	glossaryRevision int64
+	glossary         rulesGlossary
 	options          map[string]any
 	coverage         []languageCoverage
 }

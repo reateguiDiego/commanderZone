@@ -427,7 +427,7 @@ describe('CommunityDeckDetailPageComponent', () => {
     expect(TestBed.inject(PageHeaderStore).state()?.bracket).toBeDefined();
   });
 
-  it('likes and copies the community deck through CommunityApi actions', async () => {
+  it.each([false, true])('copies the deck with precon=%s', async (precon) => {
     vi.stubGlobal('matchMedia', vi.fn().mockImplementation(() => ({
       matches: false,
       media: '',
@@ -443,6 +443,7 @@ describe('CommunityDeckDetailPageComponent', () => {
       deck: vi.fn().mockReturnValue(of({
         deck: {
           id: 'deck-1',
+          sourceUrl: precon ? 'https://magic.wizards.com/' : undefined,
           name: 'Readonly Deck',
           format: 'commander',
           valid: true,
@@ -470,6 +471,7 @@ describe('CommunityDeckDetailPageComponent', () => {
       likeDeck: vi.fn()
         .mockReturnValueOnce(of({ deck: { id: 'deck-1', likes: 7, likedByViewer: true } }))
         .mockReturnValueOnce(of({ deck: { id: 'deck-1', likes: 6, likedByViewer: false } })),
+      copyPrecon: vi.fn().mockReturnValue(of({ deck: { id: 'saved-deck', slug: 'saved-slug' } })),
       copyDeck: vi.fn().mockReturnValue(of({
         deck: { id: 'saved-deck', slug: 'saved-slug', name: 'Readonly Deck', format: 'commander', folderId: null, cards: [] },
         source: { id: 'deck-1', copies: 3 },
@@ -500,7 +502,7 @@ describe('CommunityDeckDetailPageComponent', () => {
         { provide: LanguagePreferencesService, useValue: { cardLanguage: () => 'es' } },
         {
           provide: ActivatedRoute,
-          useValue: { snapshot: { paramMap: convertToParamMap({ id: 'deck-1' }) } },
+          useValue: { snapshot: { data: { precon }, paramMap: convertToParamMap({ id: 'deck-1' }) } },
         },
       ],
     }).compileComponents();
@@ -510,6 +512,18 @@ describe('CommunityDeckDetailPageComponent', () => {
     await vi.waitFor(() => expect(fixture.componentInstance.loading()).toBe(false));
 
     const header = TestBed.inject(PageHeaderStore).state();
+    if (precon) {
+      expect(header?.actions?.some((action) => action.id === 'like-deck')).toBe(false);
+      expect(header?.deckMetrics).toBeNull();
+      expect(communityApi.getCommunityDeckBracketAnalysis).not.toHaveBeenCalled();
+      expect(communityApi.deck).toHaveBeenCalledWith('deck-1', 'es', true);
+      await fixture.componentInstance.saveDeck();
+      expect(communityApi.copyPrecon).toHaveBeenCalledWith('deck-1');
+      expect(communityApi.copyDeck).not.toHaveBeenCalled();
+      expect(fixture.componentInstance.savedDeckIdentifier()).toBe('saved-slug');
+      return;
+    }
+
     header?.actions?.find((action) => action.id === 'like-deck')?.execute();
     await vi.waitFor(() => expect(communityApi.likeDeck).toHaveBeenCalledWith('deck-1'));
     expect(fixture.componentInstance.deck()?.likes).toBe(7);

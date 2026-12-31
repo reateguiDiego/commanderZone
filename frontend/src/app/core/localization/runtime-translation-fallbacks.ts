@@ -329,6 +329,7 @@ export const RUNTIME_TRANSLATION_FALLBACKS: Readonly<Record<string, string>> = {
   'community.detail.unknownCommander': 'Unknown commander',
   'community.home.cardsAriaLabel': 'Cards to explore',
   'community.home.cardsSubtitle': 'Based on games played by the community',
+  'community.home.preconsTitle': 'Preconstructed decks',
   'community.home.cardsTitle': 'Most played cards',
   'community.home.commandersAriaLabel': 'Commanders for inspiration',
   'community.home.commandersTitle': 'Most played commanders',
@@ -985,7 +986,7 @@ export const RUNTIME_TRANSLATION_FALLBACKS: Readonly<Record<string, string>> = {
   'deckBuilder.deckEditor.ignoreThisSession': 'Ignore this session',
   'deckBuilder.deckEditor.importDecklist': 'Import decklist',
   'deckBuilder.deckEditor.importSummary':
-    '{{ parsed }} parsed cards, {{ imported }} imported, {{ missing }} missing.',
+    '{{ parsed }} lines read, {{ imported }} cards imported, {{ missing }} missing.',
   'deckBuilder.deckEditor.importDecklistDescription': "Paste a decklist or load a file to replace this deck’s cards.",
   'deckBuilder.deckEditor.importReplacesCards': "Current cards in this deck: {{ count }}. Importing will replace all existing cards.",
   'deckBuilder.deckEditor.loadingDecklistFile': "Loading card names…",

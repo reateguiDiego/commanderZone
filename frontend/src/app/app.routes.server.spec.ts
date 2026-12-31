@@ -93,6 +93,8 @@ describe('server routes', () => {
       'cards',
       'community',
       'community/decks',
+      'community/precons',
+      'community/precons/:id',
       'community/decks/:slug/analysis',
       'community/decks/:id',
       'community/top-commanders',

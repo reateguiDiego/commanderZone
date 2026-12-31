@@ -679,18 +679,54 @@ describe('DeckListComponent', () => {
   });
 
   it('shows a saved deck confirmation after a successful create flow', async () => {
+    vi.mocked(TestBed.inject(DecksApi).importDecklist).mockReturnValueOnce(of({
+      deck: savedDeck(),
+      missing: [],
+      summary: {
+        format: 'archidekt', parsedCards: 86, totalCards: 119, importedCards: 119,
+        resolvedCards: 119, missingCards: 0, commanderCount: 1, mainCount: 99,
+        maybeboardCount: 19, playableTotal: 100,
+      },
+    }));
     const fixture = TestBed.createComponent(DeckListComponent);
     fixture.detectChanges();
     await fixture.whenStable();
 
     fixture.componentInstance.store.newDeckName = 'Saved Deck';
-    fixture.componentInstance.store.createdDecklist = '1 Sol Ring';
+    fixture.componentInstance.store.createdDecklist = '1x Ghyrson Starn, Kelermorph (40k) 124 [Commander{top}]';
     fixture.componentInstance.store.openCreateModal();
     await fixture.componentInstance.store.create();
 
     expect(fixture.componentInstance.store.createModalOpen()).toBe(false);
     expect(fixture.componentInstance.store.createSuccessModalOpen()).toBe(true);
     expect(fixture.componentInstance.store.createSuccessMessage()).toBe('deckBuilder.deckList.createSuccessMessage');
+  });
+
+  it('shows the playable count when an import resolves every card but has only 83 playable cards', async () => {
+    vi.mocked(TestBed.inject(DecksApi).importDecklist).mockReturnValueOnce(of({
+      deck: savedDeck(),
+      missing: [],
+      summary: {
+        format: 'plain', parsedCards: 75, totalCards: 83, importedCards: 83,
+        resolvedCards: 83, missingCards: 0, commanderCount: 1, mainCount: 82, playableTotal: 83,
+      },
+    }));
+    const fixture = TestBed.createComponent(DeckListComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const store = fixture.componentInstance.store;
+    store.openCreateModal();
+    store.newDeckName = 'Zombies';
+    store.createdDecklist = 'Commander\n1 Muldrotha, the Gravetide\nDeck\n82 Island';
+    await store.create();
+    fixture.detectChanges();
+
+    expect(store.createFormLocked()).toBe(true);
+    expect(store.hasCreateImportError()).toBe(false);
+    expect(store.createdImportStats()).toEqual({
+      parsedCards: 75, importedCards: 83, missingCards: 0, invalidSize: 83,
+    });
+    expect(fixture.nativeElement.querySelector('.create-import-result').textContent).toContain('83');
   });
 
   it('reloads the deck list when returning from the saved deck confirmation', async () => {
