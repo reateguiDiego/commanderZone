@@ -47,6 +47,11 @@ type mtgjsonDeck struct {
 
 var preconID = regexp.MustCompile(`^[a-zA-Z0-9_-]+$`)
 
+// MTGJSON sometimes places the edition before a subtitle, e.g. (FINAL FANTASY X).
+const collectorEditionPattern = `(?i)(^|[[:space:]])collector['’]?s[[:space:]]+edition($|[[:space:]])`
+
+var collectorEdition = regexp.MustCompile(collectorEditionPattern)
+
 func (d mtgjsonDeck) precon(id string) (precon, error) {
 	p := precon{ID: id, Name: strings.TrimSpace(d.Name), Code: d.Code, Release: d.ReleaseDate, Source: d.Source}
 	if !preconID.MatchString(id) || p.Name == "" || p.Code == "" || len(d.Commander) == 0 || len(d.Commander) > 2 {
@@ -106,7 +111,7 @@ func readPrecons(input io.Reader) ([]precon, error) {
 		if err = json.NewDecoder(archive).Decode(&file); err != nil {
 			return nil, err
 		}
-		if file.Data.Type != "Commander Deck" {
+		if file.Data.Type != "Commander Deck" || collectorEdition.MatchString(file.Data.Name) {
 			continue
 		}
 		id := strings.TrimSuffix(path.Base(header.Name), ".json")
