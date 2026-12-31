@@ -712,6 +712,7 @@
       },
       "commandersTitle": "最もプレイされた統率者",
       "commandersAriaLabel": "参考用の統率者",
+      "preconsTitle": "構築済みデッキ",
       "cardsTitle": "最もプレイされたカード",
       "mobileCardsTitle": "トップカード",
       "cardsAriaLabel": "探索するカード",

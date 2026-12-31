@@ -329,6 +329,7 @@ export const RUNTIME_TRANSLATION_FALLBACKS: Readonly<Record<string, string>> = {
   'community.detail.unknownCommander': 'Unknown commander',
   'community.home.cardsAriaLabel': 'Cards to explore',
   'community.home.cardsSubtitle': 'Based on games played by the community',
+  'community.home.preconsTitle': 'Preconstructed decks',
   'community.home.cardsTitle': 'Most played cards',
   'community.home.commandersAriaLabel': 'Commanders for inspiration',
   'community.home.commandersTitle': 'Most played commanders',

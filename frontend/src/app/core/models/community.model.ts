@@ -10,16 +10,19 @@ export interface CommunityDeckSummary {
   canonicalPath?: string | null;
   name: string;
   format: 'commander' | string;
-  valid: boolean;
+  valid?: boolean;
   cropImage: string | null;
   secondaryCropImage?: string | null;
   commanderName: string | null;
   colorIdentity: string[];
   updatedAt: string;
-  likes: number;
-  copies: number;
+  likes?: number;
+  copies?: number;
   bracket?: DeckBracketLabel | null;
-  creatorUserId: string;
+  creatorUserId?: string;
+  setCode?: string;
+  releaseDate?: string;
+  sourceUrl?: string;
 }
 
 export interface CommunityDeckOwner {
@@ -39,6 +42,7 @@ export interface CommunityDeckSections {
 }
 
 export interface CommunityDeckDetail extends CommunityDeckSummary {
+  valid: boolean;
   visibility: DeckVisibility;
   backgroundName?: string;
   sleevesName?: string;
@@ -55,6 +59,8 @@ export interface CommunityHome {
   cards: CardPreviewItem[];
   decks: CommunityDeckSummary[];
   publicDeckCount: number;
+  precons?: CommunityDeckSummary[];
+  preconCount?: number;
 }
 
 export interface CommunityPreviewCards {

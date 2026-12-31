@@ -1,7 +1,7 @@
 import { importProvidersFrom, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
-import { ChevronRight, Copy, Globe, Heart, LucideAngularModule, Search, Sparkles, Trophy } from 'lucide-angular';
+import { ChevronRight, Copy, Globe, Heart, Layers3, LucideAngularModule, Search, Sparkles, Trophy } from 'lucide-angular';
 import { of } from 'rxjs';
 import { CommunityApi } from '../../../core/api/community.api';
 import { DeckFormatsApi } from '../../../core/api/deck-formats.api';
@@ -19,7 +19,7 @@ describe('CommunityPageComponent', () => {
       imports: [CommunityPageComponent],
       providers: [
         provideRouter([]),
-        importProvidersFrom(LucideAngularModule.pick({ ChevronRight, Copy, Globe, Heart, Search, Sparkles, Trophy })),
+        importProvidersFrom(LucideAngularModule.pick({ ChevronRight, Copy, Globe, Heart, Layers3, Search, Sparkles, Trophy })),
         {
           provide: CommunityApi,
           useValue: {
@@ -37,6 +37,7 @@ describe('CommunityPageComponent', () => {
                 { id: 'card-4', scryfallId: 'card-scryfall-4', name: 'Should Not Render', cropImage: 'https://cards.test/extra-card.jpg', cardType: 'Artifact', cardTypeIcon: 'artifact', timesPlayed: 1200 },
               ],
               publicDeckCount: 7,
+              precons: [{ id: 'test', name: 'Test precon', setCode: 'TST', colorIdentity: [], canonicalPath: '/community/precons/test/' }],
               decks: Array.from({ length: 7 }, (_, index) => ({
                 id: `deck-${index + 1}`,
                 name: `Deck ${index + 1}`,
@@ -98,7 +99,9 @@ describe('CommunityPageComponent', () => {
     expect(element.textContent).toContain('Search decks');
     expect(element.textContent).toContain(formatTimesPlayed(3000));
     expect(element.textContent).toContain('Legendary Creature');
-    expect(element.querySelectorAll('.commander-card')).toHaveLength(6);
+    expect(element.querySelectorAll('.commander-card')).toHaveLength(7);
+    expect(element.textContent).toContain('Preconstructed decks');
+    expect(element.querySelector('.preview-link')?.getAttribute('href')).toBe('/community/precons/test');
     expect(element.querySelectorAll('app-deck-list-card')).toHaveLength(6);
     expect(element.textContent).not.toContain('Should Not Render');
     expect(
@@ -110,10 +113,12 @@ describe('CommunityPageComponent', () => {
       'Sol Ring',
       'Cyclonic Rift',
       'Swords to Plowshares',
+      'Test precon',
     ]);
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
       '/community/top-commanders',
       '/community/top-cards',
+      '/community/precons',
     ]);
   });
 

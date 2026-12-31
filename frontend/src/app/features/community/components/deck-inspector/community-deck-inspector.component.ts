@@ -22,7 +22,7 @@ export class CommunityDeckInspectorComponent {
   readonly deck = input.required<CommunityDeckDetail>();
   readonly clientIssues = computed(() => this.validationService.validate(this.deck()));
   readonly commanderNames = computed(() => this.deck().commanders.map((commander) => commander.name).join(' / '));
-  readonly advancedAnalysisLink = computed<readonly string[]>(() => [
+  readonly advancedAnalysisLink = computed<readonly string[] | null>(() => this.deck().sourceUrl ? null : [
     '/community/decks',
     this.deck().publicSlug ?? this.deck().id,
     'analysis',

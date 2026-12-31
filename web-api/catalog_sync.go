@@ -285,8 +285,13 @@ func importPrinting(ctx context.Context, tx pgx.Tx, data map[string]any, rulings
 	return true, nil
 }
 func syncCatalog(args []string) error {
+	return syncCatalogCards(args, true)
+}
+
+func syncCatalogCards(args []string, includePrecons bool) error {
 	flags := flag.NewFlagSet("scryfall-sync", flag.ContinueOnError)
 	file := flags.String("file", "", "Local cards JSON or JSONL gzip")
+	precons := flags.String("precons-file", "", "Local MTGJSON AllDeckFiles.tar.gz")
 	rulingsFile := flags.String("rulings-file", "", "Local rulings JSON")
 	kind := flags.String("bulk-type", "all_cards", "Bulk type")
 	limit := flags.Int("limit", 0, "Maximum imported cards, zero means unlimited")
@@ -366,6 +371,9 @@ func syncCatalog(args []string) error {
 	fmt.Printf("Imported %d cards. Rebuilding derived catalog.\n", count)
 	if err := rebuildCatalog(ctx, conn, "all"); err != nil {
 		return err
+	}
+	if includePrecons && (*precons != "" || (*file == "" && *limit == 0)) {
+		return syncPrecons(ctx, conn, *precons)
 	}
 	return nil
 }

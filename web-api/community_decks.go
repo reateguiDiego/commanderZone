@@ -315,6 +315,10 @@ func (s service) communityPublicRead(ctx context.Context, w http.ResponseWriter,
 		s.communityDeckList(ctx, w, r)
 		return
 	}
+	if communityPreconPath(r.URL.Path) {
+		s.communityPrecons(ctx, w, r)
+		return
+	}
 	if communityUserPath(r.URL.Path) {
 		s.communityUser(ctx, w, r)
 		return

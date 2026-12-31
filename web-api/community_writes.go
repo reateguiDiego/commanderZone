@@ -10,7 +10,8 @@ import (
 
 func communityDeckWritePath(method, path string) bool {
 	p := strings.Split(strings.Trim(path, "/"), "/")
-	return method == http.MethodPost && len(p) == 4 && p[0] == "community" && p[1] == "decks" && (p[3] == "like" || p[3] == "copy")
+	return method == http.MethodPost && len(p) == 4 && p[0] == "community" &&
+		(p[1] == "decks" && (p[3] == "like" || p[3] == "copy") || p[1] == "precons" && p[3] == "copy" && preconID.MatchString(p[2]))
 }
 
 func (s service) communityDeckWrite(ctx context.Context, w http.ResponseWriter, r *http.Request, viewer string) {
@@ -31,6 +32,18 @@ func (s service) communityDeckWrite(ctx context.Context, w http.ResponseWriter, 
 		return
 	}
 	defer tx.Rollback(context.Background())
+	if parts[1] == "precons" {
+		result, err := copyPrecon(ctx, tx, parts[2], viewer, lang)
+		if err == nil {
+			err = tx.Commit(ctx)
+		}
+		if err != nil {
+			preconError(w, err)
+			return
+		}
+		writeJSON(w, 201, result)
+		return
+	}
 	// Lock the source before validating eligibility, toggling likes or copying.
 	source, err := readObject(ctx, tx, `SELECT to_jsonb(d) FROM deck d WHERE d.visibility='public' AND d.is_valid AND (id=$1 OR public_slug=$1) ORDER BY (id=$1) DESC LIMIT 1 FOR UPDATE`, strings.TrimSpace(parts[2]))
 	if err == pgx.ErrNoRows {

@@ -1896,6 +1896,95 @@ paths:
                 $ref: '#/components/schemas/CommunityHomeResponse'
         '400':
           $ref: '#/components/responses/Error'
+  /community/precons:
+    get:
+      tags: [Community]
+      security: []
+      summary: List released Commander preconstructed decks, newest first.
+      parameters:
+        - $ref: '#/components/parameters/PreconLanguage'
+        - name: q
+          in: query
+          description: Deck name fragment or exact set code.
+          schema: {type: string}
+        - name: commander
+          in: query
+          description: Commander name fragment.
+          schema: {type: string}
+        - name: page
+          in: query
+          schema: {type: integer, minimum: 1, default: 1}
+      responses:
+        '200':
+          description: Up to 20 official lists per page.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [decks, page, limit, total, totalPages, hasMore]
+                properties:
+                  decks:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/CommunityPreconSummary'
+                  page: {type: integer, minimum: 1}
+                  limit: {type: integer, enum: [20]}
+                  total: {type: integer, minimum: 0}
+                  totalPages: {type: integer, minimum: 1}
+                  hasMore: {type: boolean}
+        '400':
+          $ref: '#/components/responses/Error'
+  /community/precons/{id}:
+    get:
+      tags: [Community]
+      security: []
+      summary: View an original Commander list with its current validation status.
+      parameters:
+        - $ref: '#/components/parameters/PreconId'
+        - $ref: '#/components/parameters/PreconLanguage'
+      responses:
+        '200':
+          description: Original list and publisher.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [deck]
+                properties:
+                  deck:
+                    $ref: '#/components/schemas/CommunityPreconDetail'
+        '400':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+  /community/precons/{id}/copy:
+    post:
+      tags: [Community]
+      summary: Save a private editable copy for the authenticated user.
+      parameters:
+        - $ref: '#/components/parameters/PreconId'
+        - $ref: '#/components/parameters/PreconLanguage'
+      responses:
+        '201':
+          description: Private copy validated against the current catalog.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [deck]
+                properties:
+                  deck:
+                    $ref: '#/components/schemas/Deck'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
   /community/decks:
     get:
       tags: [Community]
@@ -4448,6 +4537,16 @@ components:
       in: cookie
       name: commanderzone.refresh
   parameters:
+    PreconId:
+      name: id
+      in: path
+      required: true
+      schema: {type: string, pattern: '^[a-zA-Z0-9_-]+$'}
+    PreconLanguage:
+      name: lang
+      in: query
+      description: Optional card language for names and artwork.
+      schema: {type: string}
     VersionId:
       name: versionId
       in: path
@@ -6412,8 +6511,16 @@ components:
           minimum: 0
     CommunityHomeResponse:
       type: object
-      required: [commanders, cards, decks, publicDeckCount]
+      required: [commanders, cards, decks, publicDeckCount, precons, preconCount]
       properties:
+        precons:
+          type: array
+          maxItems: 3
+          items:
+            $ref: '#/components/schemas/CommunityPreconSummary'
+        preconCount:
+          type: integer
+          minimum: 0
         commanders:
           type: array
           items:
@@ -6429,6 +6536,47 @@ components:
         publicDeckCount:
           type: integer
           minimum: 0
+    CommunityPreconSummary:
+      type: object
+      required: [id, name, setCode, releaseDate, sourceUrl, canonicalPath, format, commanderName, colorIdentity, cropImage, updatedAt]
+      properties:
+        id: {type: string}
+        name: {type: string}
+        setCode: {type: string}
+        releaseDate: {type: string, format: date}
+        sourceUrl: {type: string, format: uri}
+        canonicalPath: {type: string}
+        format: {type: string, enum: [commander]}
+        commanderName: {type: [string, 'null']}
+        colorIdentity:
+          type: array
+          items: {type: string}
+        cropImage: {type: [string, 'null'], format: uri}
+        secondaryCropImage: {type: [string, 'null'], format: uri}
+        updatedAt: {type: string, format: date-time}
+    CommunityPreconDetail:
+      allOf:
+        - $ref: '#/components/schemas/CommunityPreconSummary'
+        - type: object
+          required: [valid, visibility, owner, commanders, cards, sections]
+          properties:
+            valid: {type: boolean}
+            visibility: {type: string, enum: [public]}
+            owner:
+              type: object
+              required: [displayName]
+              properties:
+                displayName: {type: string}
+            commanders:
+              type: array
+              items:
+                $ref: '#/components/schemas/Card'
+            cards:
+              type: array
+              items:
+                $ref: '#/components/schemas/DeckCard'
+            sections:
+              $ref: '#/components/schemas/CommunityDeckSections'
     CommunityDeckListResponse:
       type: object
       required: [decks, page, limit, total, totalPages, hasMore]

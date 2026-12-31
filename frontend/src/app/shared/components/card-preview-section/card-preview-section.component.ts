@@ -5,7 +5,10 @@ import { RuntimeTranslatePipe } from '../../../core/localization/runtime-transla
 import { MTGIconComponent } from '../../mtg/mtg-icon/mtg-icon.component';
 import { ManaSymbolsComponent } from '../../mana/mana-symbols/mana-symbols.component';
 import { CardPreviewItem } from './card-preview-section.models';
+
 import { primaryCardPreviewTypeLabel, resolveCardPreviewTypeIcon } from '../../utils/card-preview-item';
+
+type PreviewItem = Omit<CardPreviewItem, 'scryfallId'>;
 
 @Component({
   selector: 'app-card-preview-section',
@@ -25,7 +28,8 @@ export class CardPreviewSectionComponent {
   readonly viewMoreLabel = input('shared.text.viewMore');
   readonly viewMoreLink = input<string | readonly unknown[] | null>(null);
   readonly footerNote = input<string | null>(null);
-  readonly items = input<readonly CardPreviewItem[]>([]);
+  readonly linkItems = input(false);
+  readonly items = input<readonly PreviewItem[]>([]);
   readonly showRank = input(false);
   readonly icon = input('trophy');
   readonly ariaLabel = input<string | null>(null);
@@ -34,7 +38,7 @@ export class CardPreviewSectionComponent {
   readonly mobileHeaderOnly = input(false);
   readonly typeDisplayMode = input<'full' | 'primary'>('full');
 
-  resolveTypeIcon(item: CardPreviewItem): string | null {
+  resolveTypeIcon(item: PreviewItem): string | null {
     return resolveCardPreviewTypeIcon(item);
   }
 
@@ -44,7 +48,7 @@ export class CardPreviewSectionComponent {
       : '';
   }
 
-  displayCardType(item: CardPreviewItem): string | null {
+  displayCardType(item: PreviewItem): string | null {
     const typeLabel = this.typeDisplayMode() === 'primary'
       ? primaryCardPreviewTypeLabel(item)
       : (item.cardType?.trim() || null);

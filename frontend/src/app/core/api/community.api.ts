@@ -16,9 +16,11 @@ import {
   CommunityUserResponse,
 } from '../models/api-responses.model';
 import { AdvancedAnalysisResponse } from '../models/deck-advanced-analysis.model';
+import { Deck } from '../models/deck.model';
 import { DeckAnalysis, DeckBracketAnalysisResponse } from '../models/deck-analysis.model';
 
 export interface CommunityDeckListFilters {
+  precons?: boolean;
   q?: string;
   commander?: string;
   format?: string;
@@ -46,13 +48,13 @@ export class CommunityApi {
   }
 
   decks(filters: CommunityDeckListFilters = {}): Observable<CommunityDeckListResponse> {
-    return this.http.get<CommunityDeckListResponse>(`${API_BASE_URL}/community/decks`, {
+    return this.http.get<CommunityDeckListResponse>(`${API_BASE_URL}/community/${filters.precons ? 'precons' : 'decks'}`, {
       params: this.deckListParams(filters),
     });
   }
 
-  deck(id: string, lang?: string): Observable<CommunityDeckDetailResponse> {
-    return this.http.get<CommunityDeckDetailResponse>(`${API_BASE_URL}/community/decks/${id}`, {
+  deck(id: string, lang?: string, precon = false): Observable<CommunityDeckDetailResponse> {
+    return this.http.get<CommunityDeckDetailResponse>(`${API_BASE_URL}/community/${precon ? 'precons' : 'decks'}/${id}`, {
       context: withGlobalLoading(),
       params: this.langParams(lang),
     });
@@ -84,6 +86,14 @@ export class CommunityApi {
 
   likeDeck(id: string): Observable<CommunityDeckLikeResponse> {
     return this.http.post<CommunityDeckLikeResponse>(`${API_BASE_URL}/community/decks/${id}/like`, {});
+  }
+
+  copyPrecon(id: string): Observable<{ deck: Deck; source?: never }> {
+    return this.http.post<{ deck: Deck }>(
+      `${API_BASE_URL}/community/precons/${id}/copy`, {}, {
+        params: this.langParams(this.languagePreferences.cardLanguage()),
+      },
+    );
   }
 
   copyDeck(id: string, lang?: string): Observable<CommunityDeckCopyResponse> {

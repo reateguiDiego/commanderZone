@@ -16,7 +16,7 @@ import (
 // Only fixed labels are exported. Paths can contain private slugs and IDs.
 var readMetricRoutes = [...]string{
 	"/me", "/rooms", "/rooms/current", "/decks", "/decks/summary", "/deck-folders",
-	"/friends/summary", "/messages/summary", "/community", "/community/decks",
+	"/friends/summary", "/messages/summary", "/community", "/community/decks", "/community/precons",
 	"/readyz", "/healthz", "/cards/search",
 }
 

@@ -109,6 +109,14 @@ type commanderValidation struct {
 }
 
 func validateCommanderDeck(ctx context.Context, q queryer, id, format string) (commanderValidation, error) {
+	rows, err := readObjects(ctx, q, `SELECT jsonb_build_object('entryId',dc.id,'quantity',dc.quantity,'section',dc.section,'card',to_jsonb(c)) FROM deck_card dc JOIN card c ON c.id=dc.card_id WHERE dc.deck_id=$1 ORDER BY dc.id`, id)
+	if err != nil {
+		return commanderValidation{}, err
+	}
+	return validateCommanderRows(rows, format)
+}
+
+func validateCommanderRows(rows []map[string]any, format string) (commanderValidation, error) {
 	result := commanderValidation{Format: format, Counts: map[string]int{"total": 0, "main": 0, "commander": 0, "sideboard": 0, "maybeboard": 0}, Commander: map[string]any{"mode": "invalid", "names": []string{}, "colorIdentity": []string{}}, Errors: []commanderIssue{}, Warnings: []commanderIssue{}}
 	seen := map[string]bool{}
 	issue := func(code, title, detail string, cards ...string) {
@@ -126,10 +134,6 @@ func validateCommanderDeck(ctx context.Context, q queryer, id, format string) (c
 		return result, nil
 	}
 	result.Format = "commander"
-	rows, err := readObjects(ctx, q, `SELECT jsonb_build_object('entryId',dc.id,'quantity',dc.quantity,'section',dc.section,'card',to_jsonb(c)) FROM deck_card dc JOIN card c ON c.id=dc.card_id WHERE dc.deck_id=$1 ORDER BY dc.id`, id)
-	if err != nil {
-		return result, err
-	}
 	commanders := []map[string]any{}
 	main := []map[string]any{}
 	copies := map[string]int{}

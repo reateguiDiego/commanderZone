@@ -14,6 +14,7 @@ import (
 func catalogMaintenance(command string, args []string) error {
 	flags := flag.NewFlagSet(command, flag.ContinueOnError)
 	file := flags.String("cards-file", "", "Local cards file")
+	precons := flags.String("precons-file", "", "Local MTGJSON AllDeckFiles.tar.gz")
 	rulingsFile := flags.String("rulings-file", "", "Local rulings file")
 	kind := flags.String("bulk-type", "all_cards", "Bulk type")
 	limit := flags.Int("limit", 0, "Max scanned cards")
@@ -38,7 +39,7 @@ func catalogMaintenance(command string, args []string) error {
 	}
 	defer conn.Release()
 	if command == "catalog-check" {
-		for _, table := range []string{"card", "card_print", "card_print_locale", "card_search_option", "card_search_set_option", "card_search_entry", "card_rules_glossary", "deck", "deck_card"} {
+		for _, table := range []string{"card", "card_print", "card_print_locale", "card_search_option", "card_search_set_option", "card_search_entry", "card_rules_glossary", "commander_precon", "deck", "deck_card"} {
 			var n int64
 			if err = conn.QueryRow(ctx, "SELECT count(*) FROM "+table).Scan(&n); err != nil {
 				return err
@@ -127,8 +128,13 @@ func catalogMaintenance(command string, args []string) error {
 		return json.NewEncoder(os.Stdout).Encode(coverage)
 	}
 	switch command {
+	case "precons-sync":
+		return syncPrecons(ctx, conn, *precons)
 	case "catalog-rebuild":
-		return rebuildCatalog(ctx, conn, "all")
+		if err := rebuildCatalog(ctx, conn, "all"); err != nil {
+			return err
+		}
+		return syncPrecons(ctx, conn, *precons)
 	case "search-options-rebuild":
 		return rebuildCatalog(ctx, conn, "options")
 	case "search-entry-rebuild":

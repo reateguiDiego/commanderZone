@@ -23,6 +23,9 @@
   <ol class="commander-grid" [attr.aria-label]="(ariaLabel() || title()) | runtimeTranslate">
     @for (item of items(); track item.id) {
       <li class="commander-card">
+        @if (linkItems() && item.canonicalPath) {
+          <a class="preview-link" [routerLink]="item.canonicalPath" [attr.aria-label]="item.name" [attr.title]="item.name"></a>
+        }
         @if (showRank() && item.rank) {
           <span class="commander-rank" [attr.aria-label]="'shared.cardPreview.rank' | runtimeTranslate: { rank: item.rank }">
             {{ item.rank }}

@@ -10,10 +10,13 @@
         [hasCommanderArt]="hasCommanderArt(deck)"
         [hasDualCommanderArt]="hasDualCommanderArt(deck)"
         [bracket]="deck.bracket ?? null"
-        metricsMode="community"
+        [metricsMode]="deck.setCode ? 'none' : 'community'"
         [showVisibility]="false"
         (openDeck)="openDeck(deck)"
       />
+      @if (deck.setCode) {
+        <p class="precon-edition">{{ deck.setCode }} · {{ deck.releaseDate }}</p>
+      }
     </article>
   }
 </div>
